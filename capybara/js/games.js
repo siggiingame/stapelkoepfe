@@ -1,0 +1,81 @@
+// Rahmen für die Minispiele: Leinwand, Punkte, Pause, Ergebnis.
+
+import { h, ico, pop, close, bump } from './ui.js';
+import { Effects } from './fx.js';
+import { play } from './sound.js';
+import { pace } from './pace.js';
+import { regen } from './games/regen.js';
+import { huepfer } from './games/huepfer.js';
+import { turm } from './games/turm.js';
+import { memo } from './games/memo.js';
+
+export const GAMES = { regen, huepfer, turm, memo };
+
+let run = null;
+export const gameOpen = () => !!run;
+/** Die App verschwindet in den Hintergrund: laufende Spiele warten. */
+export function pauseGame(hidden) { if (hidden) run?.pause(); }
+export function startGame(id, root, ctx) { run = window.__run = new Run(id, root, ctx); }
+
+class Run {
+  constructor(id, root, ctx) {
+    Object.assign(this, { root, ctx, spec: GAMES[id], capy: ctx.capy, band: ctx.band, place: ctx.place, best: ctx.best, results: [], playing: false, going: false, live: true, steer: 0, last: 0 });
+    this.back = h('canvas', { 'aria-hidden': 'true' }); this.k = h('canvas', { role: 'img', 'aria-label': this.spec.name }); this.scoreEl = h('div', { class: 'score', text: '0' });
+    this.side = this.spec.timed ? h('div', { class: 'time', role: 'img', 'aria-label': 'Zeit' }, h('i', {})) : h('div', { class: 'lives' });
+    this.hud = h('div', { class: 'hud' }, h('button', { class: 'round', 'aria-label': 'Pause', icon: 'close', onclick: () => this.pause() }), this.scoreEl, this.side);
+    root.replaceChildren(this.back, this.k, this.hud); root.hidden = false; this.c = this.k.getContext('2d'); this.fx = new Effects();
+    this.k.addEventListener('pointerdown', e => { if (this.pid !== undefined) return; this.pid = e.pointerId; try { this.k.setPointerCapture(e.pointerId); } catch { /* egal */ } if (this.playing) this.g.down(...this.point(e)); });
+    this.k.addEventListener('pointermove', e => { if (e.pointerId === this.pid || e.pointerType === 'mouse') { if (this.playing) this.g.move(...this.point(e)); } });
+    for (const n of ['pointerup', 'pointercancel']) this.k.addEventListener(n, e => { if (e.pointerId === this.pid) this.pid = undefined; });
+    this.keys = e => { const on = e.type === 'keydown', d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) this.steer = on ? d : this.steer === d ? 0 : this.steer; else if (on && (e.key === ' ' || e.key === 'ArrowDown') && this.playing && !e.repeat && this.spec === turm) { e.preventDefault(); this.g.down(0, 0); } }; addEventListener('keydown', this.keys); addEventListener('keyup', this.keys);
+    this.size(); this.reset(); this.ro = new ResizeObserver(() => { const b = root.getBoundingClientRect(); if (Math.abs(b.width - this.W) > 1 || Math.abs(b.height - this.H) > 1) this.turned(); }); this.ro.observe(root);
+    this.intro(); requestAnimationFrame(t => this.frame(t));
+  }
+
+  /** Maße: 400 Einheiten breit auf dem Telefon, Nullpunkt unten in der Mitte. */
+  size() {
+    const b = this.root.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, pace.quality), css = getComputedStyle(this.hud); this.W = b.width; this.H = b.height; this.d = d;
+    this.u = Math.min(b.width / 400, b.height / 620); this.w = b.width / this.u; this.h = b.height / this.u; this.fw = Math.min(this.w, 480); this.top = (parseFloat(css.top) + 52) / this.u; this.bot = Math.max(0, parseFloat(css.top) - 8 > 30 ? 22 : 0) / this.u;
+    for (const k of [this.back, this.k]) { k.width = Math.round(b.width * d); k.height = Math.round(b.height * d); }
+  }
+  frameOf(c) { c.setTransform(this.d * this.u, 0, 0, this.d * this.u, this.W * this.d / 2, this.H * this.d); }
+  point(e) { const b = this.k.getBoundingClientRect(); return [(e.clientX - b.left - this.W / 2) / this.u, (e.clientY - b.top - this.H) / this.u]; }
+
+  /** Der Bildschirm hat eine andere Größe. Eine laufende Runde geht nach dem Drehen weiter, Punkte und Herzen bleiben. */
+  turned() {
+    const wide = this.W > this.H; this.size(); if (!this.going) return this.reset();
+    this.g.resize?.(); this.paint(); if (wide !== this.W > this.H) this.pause();
+  }
+  go() { this.playing = this.going = true; }
+  reset() {
+    this.score = 0; this.bonus = 0; this.lives = this.spec.lives; this.over = false; this.quake = 0; this.fx.clear(); this.g = new this.spec.Play(this); this.paint(); this.show(); if (this.spec.timed) this.time(1);
+  }
+  paint() { const c = this.back.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.back.width, this.back.height); this.frameOf(c); this.g.paint(c); }
+  show() { this.scoreEl.textContent = this.score + (this.spec.suffix || ''); if (!this.spec.timed && this.spec.lives) this.side.replaceChildren(...Array.from({ length: this.spec.lives }, (_, i) => ico(i < this.lives ? 'heart' : 'heart0'))); }
+
+  /* Von den Spielen gerufen */
+  add(n) { this.score += n; this.scoreEl.textContent = this.score; bump(this.scoreEl); }
+  set(n) { if (n === this.score) return; this.score = n; this.scoreEl.textContent = n + (this.spec.suffix || ''); }
+  time(k) { this.side.firstChild.style.width = `${Math.max(0, Math.min(1, k)) * 100}%`; this.side.classList.toggle('low', k < 0.25); }
+  hurt() { this.lives--; this.show(); if (this.lives <= 0) { play('over'); this.end(); } }
+  heal() { this.lives = Math.min(this.spec.lives, this.lives + 1); this.show(); }
+  shake(n) { this.quake = n; }
+  end() { if (this.over) return; this.over = true; setTimeout(() => { this.playing = false; if (this.live) this.result(); }, 1000); }
+
+  frame(ms) {
+    if (!this.live) return; const raw = this.last ? (ms - this.last) / 1000 : 0.016, dt = Math.min(0.034, raw); this.last = ms; const c = this.c;
+    if (this.playing) { if (!this.over || this.spec !== huepfer) { if (!this.over) this.g.update(dt); } } this.fx.update(dt); this.quake *= Math.pow(0.002, dt);
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.k.width, this.k.height); this.frameOf(c); if (this.quake > 0.3) c.translate(Math.sin(ms * 0.09) * this.quake, Math.cos(ms * 0.11) * this.quake * 0.6); this.g.draw(c); this.fx.draw(c);
+    requestAnimationFrame(t => this.frame(t));
+  }
+
+  intro() { const go = () => { close(); play('yay'); this.go(); }; pop(this.spec.name, [h('h2', { text: this.spec.name }), h('p', { text: this.spec.how }), this.best ? h('p', { class: 'note', text: `Dein Rekord: ${this.best} ${this.spec.unit}` }) : null, h('div', { class: 'row' }, h('button', { class: 'btn pale', onclick: () => { close(); this.quit(); } }, 'Zurück'), h('button', { class: 'btn green', onclick: go }, 'Los!'))], { locked: true }); }
+  pause() { if (!this.playing || this.over) return; this.playing = false; pop('Pause', [h('h2', { text: 'Pause' }), h('div', { class: 'row' }, h('button', { class: 'btn pale', onclick: () => { close(); if (this.score > 0) this.result(); else this.quit(); } }, 'Beenden'), h('button', { class: 'btn green', onclick: () => { close(); this.playing = true; } }, 'Weiter'))], { locked: true }); }
+  result() {
+    this.going = false; const r = this.ctx.finish(this.score, this.bonus); this.results.push(r); if (r.record) this.best = this.score; play(r.record ? 'level' : 'yay'); if (r.record) this.fx.confetti(-this.w / 2, this.w / 2, -this.h + 40, 70);
+    const n = this.score, u = this.spec.unit === 'Capys' && n === 1 ? 'Capy' : this.spec.unit === 'Paare' && n === 1 ? 'Paar' : this.spec.unit === 'Punkte' && n === 1 ? 'Punkt' : this.spec.unit;
+    pop('Ergebnis', [h('h2', { text: r.record ? 'Super gemacht!' : n ? 'Gut gespielt!' : 'Beim nächsten Mal!' }), h('div', { class: 'big', text: n + (this.spec.suffix || '') }), this.spec.suffix ? null : h('p', { text: u }), r.record ? h('div', { class: 'record', text: 'Neuer Rekord!' }) : this.best ? h('p', { class: 'note', text: `Rekord: ${this.best}` }) : null, h('div', { class: 'reward' }, ico('coin'), `+${r.coins}`),
+      h('div', { class: 'row' }, h('button', { class: 'btn pale', onclick: () => { close(); this.quit(); } }, 'Fertig'), this.ctx.again() ? h('button', { class: 'btn green', onclick: () => { close(); this.reset(); this.go(); play('tap'); } }, 'Nochmal') : null)], { locked: true });
+  }
+  quit() { this.live = false; this.playing = false; this.ro.disconnect(); removeEventListener('keydown', this.keys); removeEventListener('keyup', this.keys); this.root.hidden = true; this.root.replaceChildren(); run = null; this.ctx.quit(this.results); }
+}

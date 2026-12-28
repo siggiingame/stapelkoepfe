@@ -21,13 +21,15 @@ const FILES = {
 };
 
 const PREFIX = 'stapelkoepfe-', CACHE = PREFIX + VERSION;
+/** Im Ordner capybara/ liegt die App Capybande mit ihrem eigenen Offline-Speicher. */
+const NEIGHBOUR = new URL('capybara', self.registration.scope).href;
 
 self.addEventListener('install', (event) => event.waitUntil(download()));
 self.addEventListener('activate', (event) => event.waitUntil(removeOldVersions()));
 self.addEventListener('message', (event) => { if (event.data === 'activate') self.skipWaiting(); });
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  if (request.method === 'GET' && request.url.startsWith(self.registration.scope)) event.respondWith(answer(request));
+  if (request.method === 'GET' && request.url.startsWith(self.registration.scope) && !request.url.startsWith(NEIGHBOUR)) event.respondWith(answer(request));
 });
 
 /** Alles oder nichts: Passt eine Prüfsumme nicht, bleibt die alte Version in Betrieb. */

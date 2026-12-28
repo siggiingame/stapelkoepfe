@@ -1,0 +1,63 @@
+// Herzen, Krümel, Blasen und Comic-Wörter.
+
+import { INK, TAU, P, E, ink, line, flat, at, starPath, HEART, rand, pick, clamp, glow } from './pen.js';
+
+export class Effects {
+  constructor() { this.list = []; this.words = []; }
+  clear() { this.list.length = 0; this.words.length = 0; }
+
+  add(kind, x, y, o = {}) {
+    if (this.list.length > 220) this.list.shift();
+    this.list.push({ kind, x, y, vx: 0, vy: 0, g: 0, t: 0, life: 1, s: 1, rot: 0, vr: 0, ...o });
+  }
+  hearts(x, y, n = 1) { for (let i = 0; i < n; i++) this.add('heart', x + rand(-34, 34), y + rand(-16, 16), { vx: rand(-26, 26), vy: rand(-120, -70), life: rand(0.9, 1.4), s: rand(0.8, 1.5), sway: rand(TAU) }); }
+  crumbs(x, y, cols, n = 9) { for (let i = 0; i < n; i++) this.add('crumb', x + rand(-24, 24), y + rand(-10, 10), { vx: rand(-130, 130), vy: rand(-190, -40), g: 760, life: rand(0.5, 0.85), s: rand(3, 7), col: pick(cols), vr: rand(-9, 9) }); }
+  stars(x, y, n = 10, r = 150) { for (let i = 0; i < n; i++) { const a = rand(TAU); this.add('star', x + Math.cos(a) * 30, y + Math.sin(a) * 30, { vx: Math.cos(a) * rand(r * 0.6, r * 1.5), vy: Math.sin(a) * rand(r * 0.6, r * 1.5), g: 90, life: rand(0.6, 1.1), s: rand(6, 13), col: pick(['#ffd23f', '#fff3b0', '#ff8fab', '#7fe0d2']), vr: rand(-5, 5) }); } }
+  drops(x, y, n = 6, spread = 170, up = -160) { for (let i = 0; i < n; i++) this.add('drop', x + rand(-12, 12), y, { vx: rand(-spread, spread), vy: rand(up, up * 0.2), g: 820, life: rand(0.45, 0.8), s: rand(4, 8) }); }
+  bubbles(x, y, n = 3) { for (let i = 0; i < n; i++) this.add('bubble', x + rand(-22, 22), y + rand(-12, 12), { vx: rand(-24, 24), vy: rand(-80, -32), life: rand(0.8, 1.8), s: rand(6, 15), sway: rand(TAU) }); }
+  zzz(x, y) { this.add('z', x, y, { vx: 16, vy: -34, life: 2.4, s: rand(0.8, 1.25), sway: rand(TAU) }); }
+  notes(x, y) { this.add('note', x + rand(-30, 30), y, { vx: rand(-20, 20), vy: -56, life: 1.5, s: 1, sway: rand(TAU) }); }
+  confetti(l, r, y, n = 60) { for (let i = 0; i < n; i++) this.add('confetti', rand(l, r), y - rand(0, 220), { vx: rand(-40, 40), vy: rand(60, 200), g: 90, life: rand(1.8, 3), s: rand(6, 11), col: pick(['#ff6f91', '#ffd23f', '#5cc8f2', '#8fd96a', '#c79bff']), vr: rand(-8, 8), rot: rand(TAU) }); }
+
+  /** Ein Wort wie im Comic: MAMPF! */
+  word(text, x, y, { col = '#ffd23f', size = 40, life = 0.95, rot = rand(-0.16, 0.16), burst = false } = {}) { if (this.words.length > 5) this.words.shift(); this.words.push({ text, x, y, col, size, life, rot, burst, t: 0 }); }
+
+  update(dt) {
+    for (const p of this.list) { p.t += dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt; if (p.sway !== undefined) p.x += Math.sin(p.t * 5 + p.sway) * 22 * dt; }
+    this.list = this.list.filter(p => p.t < p.life);
+    for (const w of this.words) w.t += dt; this.words = this.words.filter(w => w.t < w.life);
+  }
+
+  draw(c) {
+    for (const p of this.list) {
+      const k = p.t / p.life, a = k > 0.7 ? (1 - k) / 0.3 : 1;
+      c.save(); c.globalAlpha = p.kind === 'steam' ? 1 : clamp(a); c.translate(p.x, p.y); if (p.rot) c.rotate(p.rot);
+      switch (p.kind) {
+        case 'heart': { const s = p.s * Math.min(1, p.t * 7); c.scale(s, s); ink(c, P(HEART), '#ff5d7e', 3.4); flat(c, E(-5, -5, 2.4, 1.8, -0.6), '#fff'); break; }
+        case 'crumb': c.fillStyle = p.col; c.strokeStyle = INK; c.lineWidth = 2; c.beginPath(); c.rect(-p.s / 2, -p.s / 2, p.s, p.s); c.fill(); c.stroke(); break;
+        case 'star': ink(c, starPath(p.s), p.col, 3); break;
+        case 'drop': ink(c, P('M0 -9 C5 -1 6 3 0 7 C-6 3 -5 -1 0 -9Z'), '#8fe3ff', 2.6, '#2b8aa3'); break;
+        case 'bubble': flat(c, E(0, 0, p.s), '#e6fbff', 0.55); line(c, E(0, 0, p.s), 2.4, '#7fc9dd'); flat(c, E(-p.s * 0.35, -p.s * 0.35, p.s * 0.24), '#fff'); break;
+        case 'confetti': c.scale(1, Math.cos(p.t * 9 + p.x)); c.fillStyle = p.col; c.fillRect(-p.s / 2, -p.s / 3, p.s, p.s * 0.66); break;
+        case 'note': { const s = p.s; c.scale(s, s); line(c, 'M-4 6 V-14 L8 -18 V2', 4); flat(c, E(-8, 7, 5.5, 4.4, -0.3), INK); flat(c, E(4, 3, 5.5, 4.4, -0.3), INK); break; }
+        case 'z': { const s = p.s * (0.5 + Math.min(1, p.t) * 0.7); c.scale(s, s); c.rotate(-0.12); const z = 'M-9 -10 H9 L-9 10 H9'; line(c, z, 10, '#fff'); line(c, z, 4.6, '#5b4bb5'); break; }
+        case 'puff': flat(c, E(0, 0, p.s * (1 + k)), '#fff', 0.7 * (1 - k)); break;
+        case 'steam': glow(c, 0, 0, p.s * (1 + k * 0.9), '255,255,255', 0.5 * Math.sin(k * Math.PI)); break;
+        case 'leaf': case 'petal': case 'snow':
+          if (p.kind === 'snow') flat(c, E(0, 0, p.s * 0.5), '#fff', 0.95);
+          else ink(c, P('M0 0 C4 -8 12 -8 16 0 C12 6 4 6 0 0Z'), p.col, 2, p.kind === 'leaf' ? '#8a4a1a' : '#d9709a');
+          break;
+        case 'coin': { c.scale(Math.cos(p.t * 9) * p.s, p.s); ink(c, E(0, 0, 12), '#ffd23f', 3.4); flat(c, E(0, 0, 6), '#ffb52e'); break; }
+      }
+      c.restore();
+    }
+    for (const w of this.words) {
+      const k = w.t / w.life, pop = k < 0.18 ? 0.4 + k / 0.18 * 0.78 : k < 0.3 ? 1.18 - (k - 0.18) / 0.12 * 0.18 : 1;
+      c.save(); c.translate(w.x, w.y - k * 20); c.rotate(w.rot); c.scale(pop, pop); c.globalAlpha = k > 0.75 ? (1 - k) / 0.25 : 1;
+      c.font = `400 ${w.size}px "Lilita One", "Nunito", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+      if (w.burst) { const r = c.measureText(w.text).width * 0.62 + 16; c.save(); c.scale(1, 0.62); ink(c, starPath(r, 0.78, 14), '#fff', 6); c.restore(); }
+      c.lineJoin = 'round'; c.lineWidth = w.size * 0.24; c.strokeStyle = INK; c.strokeText(w.text, 0, 0); c.fillStyle = w.col; c.fillText(w.text, 0, 0);
+      c.restore();
+    }
+  }
+}

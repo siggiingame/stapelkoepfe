@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Capybande</title>
+<meta name="claude:search" content="Capybande is a cute comic-style pet care game about capybaras, in German. Feed them, wash them in a hot spring, put them to bed, stroke them, dress them up with hats and clothes, and play ball. Four mini games earn coins for food, outfits, fur colours, landscapes and up to six capybaras.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="description" content="Süße Capybaras pflegen, füttern, anziehen und mit ihnen spielen. Läuft auch ohne Internet.">
+<meta name="theme-color" content="#58c1f2">
+<meta name="format-detection" content="telephone=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Capybande">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preload" href="fonts/lilita-one.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/nunito-900.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/app.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<main id="app">
+  <div id="stage">
+    <canvas id="bga" aria-hidden="true"></canvas>
+    <canvas id="bgb" aria-hidden="true"></canvas>
+    <canvas id="fg" role="img" aria-label="Dein Capybara"></canvas>
+    <div class="shade" aria-hidden="true"></div>
+  </div>
+  <div id="ui" hidden>
+    <header class="top" id="top"></header>
+    <div class="side" id="side"></div>
+    <p class="tip" id="tip" hidden></p>
+    <section class="tools" id="tools" aria-label="Werkzeuge"></section>
+    <nav class="tabs" id="tabs" aria-label="Räume"></nav>
+  </div>
+  <section id="game" hidden></section>
+</main>
+<div id="toasts" role="status" aria-live="polite"></div>
+<div id="splash"><b>Capybande</b><span>Die Capybaras wachen auf …</span></div>
+<noscript><p class="nojs">Capybande braucht JavaScript. Bitte schalte es in den Einstellungen deines Browsers ein.</p></noscript>
+</body>
+</html>

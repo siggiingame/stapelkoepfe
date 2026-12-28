@@ -1,0 +1,46 @@
+// Gezeichnete Symbole für die Oberfläche, alle im selben Strich wie die Capybaras.
+
+const K = '#3b2317';
+const gear = (() => {
+  let d = ''; const n = 8;
+  for (let i = 0; i < n; i++) for (const [o, r] of [[-0.3, 9.2], [-0.19, 13], [0.19, 13], [0.3, 9.2]]) { const a = (i + o) * Math.PI * 2 / n - Math.PI / 2; d += `${d ? 'L' : 'M'}${(16 + Math.cos(a) * r).toFixed(1)} ${(16 + Math.sin(a) * r).toFixed(1)}`; }
+  return d + 'Z';
+})();
+const petals = Array.from({ length: 5 }, (_, i) => { const a = i * Math.PI * 0.4 - Math.PI / 2; return `<ellipse cx="${(16 + Math.cos(a) * 6.4).toFixed(1)}" cy="${(12.5 + Math.sin(a) * 6.4).toFixed(1)}" rx="4.7" ry="4.7" fill="#ff8fab"/>`; }).join('');
+
+const ART = {
+  wiese: `<path d="M16 17V30M16 26C11 26 9 23 8.5 20.5C13 20.5 15.5 22.5 16 26" fill="#7ccf5f"/>${petals}<circle cx="16" cy="12.5" r="3.9" fill="#ffd23f"/>`,
+  kueche: '<path d="M2.5 10.5H29.5C29.5 19 24 26 16 26C8 26 2.5 19 2.5 10.5Z" fill="#4fae54"/><path d="M6.8 10.8H25.2C25 17 21.5 21.5 16 21.5C10.5 21.5 7 17 6.8 10.8Z" fill="#ff5d6c" stroke="#fff6e5" stroke-width="1.8"/><path d="M11.5 14v1.2M16 16.5v1.2M20.5 14v1.2" stroke-width="2.2"/>',
+  bad: '<path d="M16 3C21 10 25.5 14.5 25.5 20A9.5 9.5 0 0 1 6.5 20C6.5 14.5 11 10 16 3Z" fill="#6fd3f0"/><path d="M11 20.5C11.2 22.8 12.5 24.3 14.5 25" stroke="#fff" stroke-width="2.6"/>',
+  bett: '<path d="M18.5 3.5C8.5 4 3.5 12.5 6.5 20C9.5 28 20 30.5 27.5 23C18 23.5 12.5 13 18.5 3.5Z" fill="#ffd23f"/><path d="M24 6.5l1.5 3.2 3.3 1.5-3.3 1.5L24 16l-1.5-3.3-3.3-1.5 3.3-1.5Z" fill="#fff6e5" stroke-width="1.9"/>',
+  schrank: '<path d="M11.5 4.5L3.5 9L7 16L10 14.5V27.5H22V14.5L25 16L28.5 9L20.5 4.5C19 8.5 13 8.5 11.5 4.5Z" fill="#5cc8f2"/><path d="M10 19.5H22" stroke="#fff" stroke-width="3"/>',
+  spiele: '<path d="M9.5 8.5H22.5C27.5 8.5 30 15 30 20.5C30 25 26 26 23.5 23L21.3 20.5H10.7L8.5 23C6 26 2 25 2 20.5C2 15 4.5 8.5 9.5 8.5Z" fill="#c79bff"/><path d="M10.5 11.8v5.4M7.8 14.5h5.4"/><circle cx="20.5" cy="16.2" r="1.3" fill="#3b2317"/><circle cx="23.8" cy="12.9" r="1.3" fill="#3b2317"/>',
+  ball: '<circle cx="16" cy="16" r="12.5" fill="#fff"/><path d="M16 16L16 3.5A12.5 12.5 0 0 1 26.8 9.8Z" fill="#ff6f91"/><path d="M16 16L26.8 22.2A12.5 12.5 0 0 1 16 28.5Z" fill="#ffd23f"/><path d="M16 16L5.2 22.2A12.5 12.5 0 0 1 5.2 9.8Z" fill="#5cc8f2"/><circle cx="16" cy="16" r="3" fill="#fff"/>',
+  coin: '<circle cx="16" cy="16" r="12.7" fill="#ffd23f"/><path d="M6.5 20.5A10.3 10.3 0 0 0 25.5 20.5" stroke="#e8a317" stroke-width="2.6"/><g fill="#a8640a" stroke="none"><ellipse cx="16" cy="18.7" rx="4.6" ry="3.7"/><ellipse cx="10.6" cy="14.2" rx="1.9" ry="2.4"/><ellipse cx="21.4" cy="14.2" rx="1.9" ry="2.4"/><ellipse cx="14" cy="11" rx="1.9" ry="2.5"/><ellipse cx="18" cy="11" rx="1.9" ry="2.5"/></g>',
+  gear: `<path d="${gear}" fill="#cfd8e0"/><circle cx="16" cy="16" r="4.2" fill="#fff6e5"/>`,
+  heart: '<path d="M16 28C11 22.5 3 18.5 3 11.5C3 4.5 12 3 16 9.5C20 3 29 4.5 29 11.5C29 18.5 21 22.5 16 28Z" fill="#ff5d7e"/><path d="M8 11.5C8 9.5 9.2 8.4 10.6 8.2" stroke="#fff" stroke-width="2.4"/>',
+  heart0: '<path d="M16 28C11 22.5 3 18.5 3 11.5C3 4.5 12 3 16 9.5C20 3 29 4.5 29 11.5C29 18.5 21 22.5 16 28Z" fill="#efdfc6" stroke="#c9b190"/>',
+  star: '<path d="M16 3l3.9 8.3 9 1.2-6.6 6.3 1.7 9L16 23.4 8 27.8l1.7-9L3.1 12.5l9-1.2Z" fill="#ffd23f"/>',
+  plus: '<path d="M16 6V26M6 16H26" stroke-width="5"/>',
+  close: '<path d="M8 8L24 24M24 8L8 24" stroke-width="5"/>',
+  check: '<path d="M6 17L13 24L26 8.5" stroke-width="5"/>',
+  back: '<path d="M20 6L10 16L20 26" stroke-width="5"/>',
+  pencil: '<path d="M5 27L7 19.5L21.5 5L27 10.5L12.5 25Z" fill="#ffb02e"/><path d="M18.5 8L24 13.5M7 19.5L12.5 25" />',
+  dice: '<rect x="4.5" y="4.5" width="23" height="23" rx="5.5" fill="#fff"/><g fill="#3b2317" stroke="none"><circle cx="10.8" cy="10.8" r="2.3"/><circle cx="21.2" cy="21.2" r="2.3"/><circle cx="16" cy="16" r="2.3"/><circle cx="21.2" cy="10.8" r="2.3"/><circle cx="10.8" cy="21.2" r="2.3"/></g>',
+  bag: '<path d="M6 11H26L28 28H4Z" fill="#ff8a1f"/><path d="M11 14.5V9.5A5 5 0 0 1 21 9.5V14.5"/>',
+  hill: '<circle cx="23" cy="9" r="4.5" fill="#ffd23f"/><path d="M2.5 27C5 16 9 11.5 13 11.5C17 11.5 18.5 16 20 19C22 16 25 16 26.5 19C28 22 29 25 29.5 27Z" fill="#7ccf5f"/>',
+  speaker: '<path d="M4 12H9.5L17 5.5V26.5L9.5 20H4Z" fill="#7ad0ff"/><path d="M21 11.5C23 14 23 18 21 20.5M24.5 8C28.5 12.5 28.5 19.5 24.5 24"/>',
+  note: '<path d="M11.5 23V7L26 4V20" /><path d="M11.5 11.5L26 8.5" /><ellipse cx="8.2" cy="23.5" rx="4.2" ry="3.5" fill="#c79bff"/><ellipse cx="22.7" cy="20.5" rx="4.2" ry="3.5" fill="#c79bff"/>',
+  gift: '<rect x="5" y="13" width="22" height="15" rx="2.5" fill="#ff6f91"/><rect x="3" y="8.5" width="26" height="6.5" rx="2.5" fill="#ff8fab"/><path d="M16 8.5V28" stroke="#ffd23f" stroke-width="4"/><path d="M16 8.5C10 8.5 7.5 3 11.5 2.5C14.5 2.2 16 6 16 8.5C16 6 17.5 2.2 20.5 2.5C24.5 3 22 8.5 16 8.5Z" fill="#ffd23f"/>',
+  lock: '<rect x="6" y="14" width="20" height="14" rx="4" fill="#ffb02e"/><path d="M10.5 14V10A5.5 5.5 0 0 1 21.5 10V14"/><path d="M16 19.5V22.5" stroke-width="3"/>',
+  share: '<path d="M11 12.5H7V27.5H25V12.5H21" fill="none" stroke="#1d7ff2"/><path d="M16 19V4M11 8.5L16 3.5L21 8.5" stroke="#1d7ff2"/>',
+  addbox: '<rect x="4.5" y="4.5" width="23" height="23" rx="6" fill="#fff"/><path d="M16 10.5V21.5M10.5 16H21.5" stroke-width="3"/>',
+  dots: '<circle cx="16" cy="6" r="1.8" fill="#3b2317"/><circle cx="16" cy="16" r="1.8" fill="#3b2317"/><circle cx="16" cy="26" r="1.8" fill="#3b2317"/>',
+  sun: '<path d="M16 2.5V6M16 26V29.5M2.5 16H6M26 16H29.5M6.5 6.5L9 9M23 23L25.5 25.5M25.5 6.5L23 9M9 23L6.5 25.5"/><circle cx="16" cy="16" r="6.8" fill="#ffd23f"/>',
+  hand: '<path d="M12.5 28C9 25 6 20.5 5 17.5C4.3 15.3 7 14 8.5 16L11 19V6.5C11 3.5 15.5 3.5 15.5 6.5V14C15.5 11.8 19.5 11.8 19.5 14.3V15.5C19.5 13.5 23.2 13.5 23.2 16V17C23.2 15.2 26.5 15.3 26.5 18C26.5 22 25.5 25.5 23.5 28Z" fill="#fff6e5"/>',
+  paw: '<ellipse cx="16" cy="20.5" rx="7.5" ry="6.5" fill="#d39a62"/><ellipse cx="6.8" cy="14" rx="3" ry="3.9" fill="#d39a62"/><ellipse cx="25.2" cy="14" rx="3" ry="3.9" fill="#d39a62"/><ellipse cx="12.3" cy="8" rx="3" ry="4" fill="#d39a62"/><ellipse cx="19.7" cy="8" rx="3" ry="4" fill="#d39a62"/>',
+  naked: '<path d="M16 9.5C16 6.5 20 7 20 4.8C20 2.6 16 2.3 15 4.8M16 9.5L29 20.5C30.5 22 29.5 24 27.5 24H4.5C2.5 24 1.5 22 3 20.5Z" fill="#ffd0dc"/>',
+};
+
+export const icon = (name, cls = '') => `<svg class="ico ${cls}" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="${K}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">${ART[name] || ''}</svg>`;
+export const ICONS = Object.keys(ART);

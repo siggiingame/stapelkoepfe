@@ -1,0 +1,17 @@
+{
+  "name": "Capybande",
+  "short_name": "Capybande",
+  "description": "Süße Capybaras pflegen, füttern, anziehen und mit ihnen spielen.",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#58c1f2",
+  "theme_color": "#58c1f2",
+  "categories": ["games", "kids"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

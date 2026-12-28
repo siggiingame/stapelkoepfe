@@ -1,0 +1,300 @@
+// Setzt alles zusammen: Kopfzeile, Räume, Läden, Fenster.
+
+import { FUR, drawCapy } from './capy.js';
+import { FOOD } from './food.js';
+import { WEAR, SLOTS } from './wear.js';
+import { ROOMS, PLACES } from './rooms.js';
+import * as S from './state.js';
+import { Stage } from './stage.js';
+import { Actor } from './actor.js';
+import { h, ico, money, sheet, pop, close, dialogOpen, toast, banner, bump } from './ui.js';
+import * as T from './thumbs.js';
+import { play, wakeAudio, setSound, setMusic, audioSleep, musicMode } from './sound.js';
+import { load, write, soon, wipe, alsoSave } from './save.js';
+import { GAMES, startGame, gameOpen, pauseGame } from './games.js';
+import { cloud, handover } from './cloud.js';
+import { installHint, installSteps, registerWorker, standalone, whenOffline } from './install.js';
+
+const $ = id => document.getElementById(id);
+const pick = list => list[Math.floor(Math.random() * list.length)];
+const GAUGE = { food: ['kueche', 'Satt'], fun: ['ball', 'Spaß'], clean: ['bad', 'Sauber'], energy: ['bett', 'Wach'] };
+const STAT_ROOM = { food: 'kueche', fun: 'spiele', clean: 'bad', energy: 'bett' };
+/** Der erste Hinweis, der noch nicht erledigt ist, wird im jeweiligen Raum gezeigt. */
+const TIPS = {
+  wiese: [['streicheln', n => `Streichel ${n} mit dem Finger.`], ['ball', () => 'Wirf den Ball in die Luft!']],
+  kueche: [['fuettern', () => 'Zieh das Essen zum Mund.']], bad: [['waschen', () => 'Erst einseifen, dann abduschen.']],
+  bett: [['schlafen', () => 'Licht aus, dann wird geschlafen.']], schrank: [['anziehen', n => `Such etwas Schönes für ${n} aus.`]], spiele: [],
+};
+
+const app = {
+  s: null, stage: null, slot: 'hat', trying: null, shelfKey: '', idle: 0,
+
+  /* ---------- Rückmeldungen aus Bühne und Spielen ---------- */
+
+  toast(text, sym) { toast(text, sym === 'herz' ? 'heart' : sym); },
+  save() { soon(() => this.s); },
+  /** Zeigt neue Stufen und Wachstum an und speichert. */
+  done(r) {
+    if (r?.grew) { const c = S.active(this.s), g = S.growth(c); banner(g.name === 'Groß' ? `${c.name} ist jetzt groß!` : `${c.name} ist gewachsen!`, 'Danke für deine gute Pflege.', 'heart', () => { play('yay'); this.party(); }); }
+    for (const u of r?.ups || []) banner(`Stufe ${u.level}!`, `Du bekommst ${u.coins} Münzen.`, 'star', () => { play('level'); this.party(); this.pay(); });
+    this.refresh(); this.save();
+  },
+  party() { const v = this.stage?.v; if (v && !gameOpen()) this.stage.fx.confetti(v.l, v.r, v.t + 60, 46); },
+  pay() { bump($('coins')); },
+  earn(n) { this.s.coins += n; play('coin'); this.pay(); this.refresh(); this.save(); },
+  seen(key) { if (this.s.seen[key]) return; this.s.seen[key] = true; this.tip(); this.save(); },
+  touched() { this.idle = 0; },
+
+  /* ---------- Kopfzeile ---------- */
+
+  build() {
+    $('top').append(
+      h('button', { class: 'pill who', id: 'who', 'aria-label': 'Deine Bande', onclick: () => { play('tap'); bandSheet(); } }, h('canvas', { id: 'face' }), h('span', {}, h('b', { id: 'name' }), h('span', { class: 'level' }, h('span', { id: 'lvl' }), h('span', { class: 'xp' }, h('i', { id: 'xp' }))))),
+      h('button', { class: 'pill coins', id: 'coins', onclick: () => { this.go('spiele'); toast('Münzen verdienst du mit den Minispielen.', 'coin'); } }, ico('coin'), h('span', { id: 'cash' })),
+      h('button', { class: 'round', 'aria-label': 'Einstellungen', icon: 'gear', onclick: () => { play('tap'); settings(); } }),
+      h('div', { class: 'gauges' }, S.STATS.map(k => h('button', { class: 'gauge', id: `g-${k}`, onclick: () => this.go(STAT_ROOM[k]) }, ico(GAUGE[k][0]), h('span', {}, h('i', {}))))),
+    );
+    $('tabs').append(...Object.entries(ROOMS).map(([id, r]) => h('button', { class: 'tab', id: `t-${id}`, onclick: e => this.go(id, e.currentTarget) }, ico(id), r.name)));
+  },
+
+  refresh() {
+    const s = this.s, c = S.active(s); if (!c) return;
+    $('name').textContent = c.name; $('lvl').textContent = `Stufe ${s.level}`; $('xp').style.width = `${Math.max(12, s.xp / S.xpFor(s.level) * 100)}%`;
+    $('cash').textContent = s.coins; $('coins').setAttribute('aria-label', `${s.coins} Münzen`);
+    const need = S.need(c);
+    for (const k of S.STATS) { const g = $(`g-${k}`), v = Math.round(c[k]); g.querySelector('i').style.width = `${v}%`; g.classList.toggle('low', v < 25); g.setAttribute('aria-label', `${GAUGE[k][1]}: ${v} von 100`); if (k !== 'fun') $(`t-${STAT_ROOM[k]}`).classList.toggle('alarm', need === k); }
+    const face = JSON.stringify([c.id, c.fur, c.outfit, c.sleeping]); if (face !== this.face) { this.face = face; T.portrait($('face'), c, 44, c.sleeping ? { lid: 1 } : { open: 0.25 }); }
+    $('fg').setAttribute('aria-label', `${c.name}, ${c.sleeping ? 'schläft' : need ? { food: 'hat Hunger', fun: 'möchte spielen', clean: 'möchte baden', energy: 'ist müde' }[need] : 'ist zufrieden'}`);
+    if (this.stage.room === 'kueche') this.shelf(); if (this.stage.room === 'bett') this.bedbar();
+  },
+
+  /* ---------- Räume ---------- */
+
+  go(room, from) {
+    if (room === this.stage.room) { this.stage.me?.do('wave'); return; }
+    this.trying = null; const r = from?.getBoundingClientRect(); this.enter(room);
+    this.stage.go(room, r ? r.left + r.width / 2 : undefined, r ? r.top + r.height / 2 : undefined);
+  },
+  /** Baut die Werkzeuge des Raums auf und misst den freien Platz für die Bühne. */
+  enter(room) {
+    for (const id of Object.keys(ROOMS)) { const t = $(`t-${id}`); if (id === room) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); }
+    const tools = $('tools'), side = $('side'); tools.replaceChildren(); side.replaceChildren(); this.shelfKey = ''; this.bedKey = '';
+    if (room === 'wiese') side.append(h('button', { class: 'round', 'aria-label': 'Landschaft wechseln', icon: 'hill', onclick: () => { play('tap'); placeSheet(); } }));
+    if (room === 'kueche') { tools.append(h('div', { class: 'shelf', id: 'shelf' })); this.shelf(); dragFood($('shelf')); }
+    if (room === 'bett') { tools.append(h('div', { class: 'bedbar', id: 'bedbar' })); this.bedbar(room); }
+    if (room === 'schrank') { tools.append(h('div', { class: 'closet', id: 'closet' })); this.closet(); side.append(h('button', { class: 'round', 'aria-label': 'Zufälliges Outfit', icon: 'dice', onclick: () => this.surprise() }), h('button', { class: 'round', 'aria-label': 'Alles ausziehen', icon: 'naked', onclick: () => this.undress() })); }
+    if (room === 'spiele') tools.append(h('div', { class: 'games' }, Object.entries(GAMES).map(([id, g]) => h('button', { class: 'card', onclick: () => this.playGame(id) }, T.canvas(180, 104, g.thumb), h('span', {}, h('b', { text: g.name }), h('small', { text: this.s.best[id] ? `Rekord: ${this.s.best[id]} ${g.unit}` : g.short }))))));
+    this.measure(room); this.tip(room);
+  },
+  measure(room = this.stage.room) {
+    const side = matchMedia('(orientation: landscape) and (max-height: 520px)').matches, W = $('app').clientWidth, H = $('app').clientHeight;
+    const top = $('top').getBoundingClientRect(), nav = $('tabs').getBoundingClientRect(), tools = $('tools').firstElementChild?.getBoundingClientRect(), th = tools && !side ? tools.height : 0, tw = tools && side ? W - tools.left : 0;
+    document.documentElement.style.setProperty('--nav', `${side ? 0 : nav.height}px`); document.documentElement.style.setProperty('--tool', `${room === 'spiele' ? 0 : th}px`); document.documentElement.style.setProperty('--toolw', `${tw}px`);
+    this.stage.insets = side ? { top: top.bottom + 4, bottom: 8, left: nav.right, right: room === 'spiele' ? 0 : tw } : { top: top.bottom + 6, bottom: nav.height + (room === 'spiele' ? th + 14 : th), left: 0, right: 0 };
+    return H;
+  },
+  tip(room = this.stage.room) {
+    const c = S.active(this.s), t = c && TIPS[room].find(([k]) => !this.s.seen[k]), el = $('tip'); el.hidden = !t; if (t) el.replaceChildren(ico(room === 'bett' ? 'bett' : 'hand'), t[1](c.name));
+  },
+
+  /* ---------- Küche ---------- */
+
+  shelf() {
+    const s = this.s, c = S.active(s), el = $('shelf'); if (!el) return; const ids = Object.keys(FOOD).filter(id => s.pantry[id] > 0), key = JSON.stringify([ids, c.favKnown && c.fav]);
+    if (key !== this.shelfKey) {
+      this.shelfKey = key; const x = el.scrollLeft;
+      el.replaceChildren(h('button', { class: 'shop', onclick: () => { play('tap'); foodSheet(); } }, ico('bag'), 'Laden'), ...ids.map(id => h('button', { class: `food${c.favKnown && c.fav === id ? ' fav' : ''}`, 'data-id': id, 'aria-label': FOOD[id].name }, T.foodThumb(id, 54), h('span', { class: 'badge' }))), ...(ids.length ? [] : [h('p', { class: 'empty', text: 'Nichts mehr da. Kauf etwas ein!' })]));
+      el.scrollLeft = x;
+    }
+    for (const b of el.querySelectorAll('.food')) { const n = s.pantry[b.dataset.id]; const g = b.querySelector('.badge'); if (g.textContent !== String(n)) g.textContent = n; }
+  },
+
+  /* ---------- Bett ---------- */
+
+  bedbar() {
+    const c = S.active(this.s), el = $('bedbar'); if (!el || !c) return; const min = Math.ceil((100 - c.energy) / 200 * 60), text = !c.sleeping ? (c.energy > 94 ? `${c.name} ist hellwach.` : '') : c.energy >= 100 ? `${c.name} ist ausgeschlafen!` : `Noch ${min} ${min === 1 ? 'Minute' : 'Minuten'} bis ausgeschlafen`, key = `${c.sleeping}|${text}`;
+    if (key === this.bedKey) return; this.bedKey = key;
+    el.replaceChildren(...(text ? [h('p', { text })] : []), h('button', { class: `btn ${c.sleeping ? '' : 'blue'}`, onclick: () => this.toggleSleep() }, ico(c.sleeping ? 'sun' : 'bett'), c.sleeping ? 'Aufwecken' : 'Licht aus'));
+  },
+  toggleSleep() {
+    const c = S.active(this.s), me = this.stage.me; play('click');
+    if (c.sleeping) { const r = S.sleep(this.s, c, false); me.do(r.rested ? 'yay' : 'yawn'); play(r.rested ? 'yay' : 'yawn'); if (r.rested) toast(`${c.name} ist ausgeschlafen und topfit!`, 'heart'); this.done(r); }
+    else { S.sleep(this.s, c, true); me.act = null; play('yawn'); this.seen('schlafen'); this.done(); toast(`Gute Nacht, ${c.name}! Schlafen klappt auch, wenn die App zu ist.`, 'bett', 3000); }
+    this.bedbar();
+  },
+
+  /* ---------- Kleiderschrank ---------- */
+
+  closet() {
+    const el = $('closet'); if (!el) return; const s = this.s, c = S.active(s), old = el.querySelector('.grid'), x = old && el.dataset.slot === this.slot ? old.scrollLeft : 0; el.dataset.slot = this.slot;
+    const cell = (kind, id, name, price, mine, on, art) => h('button', { class: `cell${mine ? ' mine' : ''}${on ? ' on' : ''}${this.trying?.id === id ? ' try' : ''}`, 'aria-label': `${name}${mine ? on ? ', angezogen' : '' : `, ${price} Münzen`}`, 'aria-pressed': on ? 'true' : 'false', onclick: () => this.wear(kind, id) }, art, mine ? null : h('span', { class: 'price' }, ico('coin'), String(price)));
+    const cells = this.slot === 'fur' ? Object.keys(FUR).map(id => { const mine = !!s.furs[id]; return cell('fur', id, FUR[id].name, S.FUR_PRICE[id], mine, c.fur === id, T.portrait(document.createElement('canvas'), { fur: id, outfit: {} }, mine ? 62 : 52)); })
+      : Object.values(WEAR).filter(w => w.slot === this.slot).map(w => { const mine = !!s.wear[w.id]; return cell('wear', w.id, w.name, w.price, mine, c.outfit[w.slot] === w.id, T.wearThumb(w.id, 64, mine ? 70 : 52)); });
+    const t = this.trying, price = t && (t.kind === 'fur' ? S.FUR_PRICE[t.id] : WEAR[t.id].price), name = t && (t.kind === 'fur' ? `Fell ${FUR[t.id].name}` : WEAR[t.id].name);
+    if (t) $('tip').hidden = true; else this.tip('schrank');
+    el.replaceChildren(...[t && h('div', { class: `buybar${this.slot === 'body' ? ' up' : ''}` }, h('span', { text: name }), h('button', { class: 'btn small', 'aria-disabled': s.coins < price ? 'true' : null, onclick: () => this.buyTry(price) }, 'Kaufen', money(price))),
+      h('div', { class: 'chips', role: 'group', 'aria-label': 'Fächer' }, [...SLOTS, { id: 'fur', name: 'Fell' }].map(q => h('button', { class: 'chip', 'aria-pressed': q.id === this.slot ? 'true' : 'false', onclick: () => { play('tap'); this.slot = q.id; this.stopTry(); this.closet(); } }, q.name))),
+      h('div', { class: 'grid' }, cells)].filter(Boolean));
+    el.querySelector('.grid').scrollLeft = x;
+  },
+  stopTry() { this.trying = null; const me = this.stage.me; if (me) { me.preview = null; me.previewFur = null; } },
+  wear(kind, id) {
+    const s = this.s, c = S.active(s), me = this.stage.me; if (c.sleeping) S.sleep(s, c, false);
+    if (kind === 'fur' ? s.furs[id] : s.wear[id]) {
+      this.stopTry(); if (kind === 'fur') { if (c.fur !== id) { c.fur = id; this.stage.dressed(true); } } else { S.dress(s, c, id); if (c.outfit[this.slot] === id) this.stage.dressed(true); else { play('pop'); me.poke(4); } } this.seen('anziehen'); this.done();
+    } else if (this.trying?.id === id) { this.stopTry(); play('pop'); } else { this.stopTry(); this.trying = { kind, id }; if (kind === 'fur') me.previewFur = id; else me.preview = { [WEAR[id].slot]: id }; play('pop'); me.poke(5); me.do('surprise'); }
+    this.closet();
+  },
+  buyTry(price) {
+    const { kind, id } = this.trying, s = this.s, c = S.active(s), r = S.buy(s, kind, id); if (!r.ok) return broke(r, price);
+    this.stopTry(); if (kind === 'fur') c.fur = id; else c.outfit[WEAR[id].slot] = id; play('buy'); this.pay(); this.stage.dressed(true); this.seen('anziehen'); this.done(r); this.closet();
+  },
+  surprise() {
+    const s = this.s, c = S.active(s), own = Object.keys(s.wear); this.stopTry(); const before = JSON.stringify(c.outfit); for (let i = 0; i < 8 && JSON.stringify(c.outfit) === before; i++) { c.outfit = {}; for (const { id } of SLOTS) { const list = own.filter(w => WEAR[w].slot === id); if (list.length && Math.random() < (id === 'hat' ? 0.9 : 0.6)) c.outfit[id] = pick(list); } }
+    if (own.length < 3) toast('Kauf ein paar Sachen, dann wird es bunter!', 'schrank'); this.stage.dressed(true); this.done(); this.closet();
+  },
+  undress() { const c = S.active(this.s); this.stopTry(); c.outfit = {}; play('whoosh'); this.stage.me.do('giggle'); this.done(); this.closet(); },
+
+  /* ---------- Die Bande ---------- */
+
+  choose(id) {
+    if (id === this.s.active) return; this.stopTry(); this.s.active = id; this.stage.switched(); this.shelfKey = this.bedKey = ''; this.done(); if (this.stage.room === 'schrank') this.closet(); this.tip(); toast(`Hallo, ${S.active(this.s).name}!`, 'heart', 1500);
+  },
+  openGift() {
+    const g = S.openGift(this.s, Date.now()); if (!g) return; play('yay'); this.party();
+    pop('Geschenk', [h('h2', { text: 'Dein Tagesgeschenk' }), h('div', { class: 'row' }, T.foodThumb(g.food, 104)), h('div', { class: 'reward' }, ico('coin'), `+${g.coins}`), h('p', { text: `Dazu gibt es: ${FOOD[g.food].name}. ${g.streak > 1 ? `Schon ${g.streak} Tage in Folge!` : 'Morgen wartet das nächste Geschenk.'}` }), h('button', { class: 'btn green', onclick: () => close() }, 'Danke!')], { onclose: () => { play('coin'); this.pay(); this.refresh(); this.save(); } });
+  },
+
+  /* ---------- Minispiele ---------- */
+
+  playGame(id) {
+    const c = S.active(this.s); play('tap'); if (c.sleeping) S.sleep(this.s, c, false);
+    if (!S.canPlay(c)) return tooTired(c);
+    this.stage.stop(); $('ui').hidden = true; musicMode('game');
+    startGame(id, $('game'), { capy: c, band: this.s.capys, place: this.s.place, best: this.s.best[id] || 0,
+      finish: (score, bonus) => { const r = S.finishGame(this.s, c, id, score, bonus); this.save(); return r; },
+      again: () => S.canPlay(c),
+      quit: r => { $('ui').hidden = false; musicMode('home'); this.enter('spiele'); this.stage.resize(); this.stage.start(); for (const x of r) this.done(x); this.refresh(); if (r.length) this.pay(); if (!S.canPlay(c)) tooTired(c); } });
+  },
+};
+
+const broke = r => { play('no'); toast(`Dir fehlen noch ${r.missing} Münzen. Spiel ein Minispiel!`, 'coin'); };
+
+function tooTired(c) {
+  play('yawn'); const others = app.s.capys.some(o => o !== c && S.canPlay(o));
+  pop('Zu müde', [h('h2', { text: `${c.name} ist zu müde` }), T.figure(document.createElement('canvas'), c, 150, 170, { lid: 0.55, mouth: 'o' }), h('p', { text: 'Nach einer halben Stunde Schlaf ist die Energie wieder voll. Fruchtsaft und Kakao helfen auch.' }),
+    h('div', { class: 'row' }, h('button', { class: 'btn blue', onclick: () => { close(); app.go('bett'); } }, ico('bett'), 'Ins Bett'), others && h('button', { class: 'btn', onclick: () => bandSheet() }, ico('paw'), 'Wechseln'), h('button', { class: 'btn pale', onclick: () => close() }, 'Okay'))]);
+}
+
+/** Essen aus der Leiste ziehen: hoch zum Mund, seitlich wird geblättert. */
+function dragFood(el) {
+  let d = null, skip = false; const st = () => app.stage;
+  el.addEventListener('pointerdown', e => { const b = e.target.closest('.food'); skip = false; d = b && !d ? { id: b.dataset.id, b, x: e.clientX, y: e.clientY, pid: e.pointerId, on: false } : d; });
+  el.addEventListener('pointermove', e => {
+    if (!d || e.pointerId !== d.pid) return; const [x, y] = st().point(e);
+    if (!d.on) { const dx = Math.abs(e.clientX - d.x), dy = d.y - e.clientY, side = st().insets.right > 0; if (side ? d.x - e.clientX > 12 && dx > Math.abs(dy) : dy > 10 && dy > dx * 0.7) { d.on = skip = true; try { d.b.setPointerCapture(d.pid); } catch { /* egal */ } st().beginFood(d.id, x, y, 'shelf'); app.touched(); } else return; }
+    st().moveFood(x, y);
+  });
+  const end = e => { if (!d || e.pointerId !== d.pid) return; const on = d.on; d = null; if (on) { if (e.type === 'pointerup') st().dropFood(); else { st().drag = null; if (st().me) st().me.wantOpen = 0; } } };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  el.addEventListener('click', e => { const b = e.target.closest('.food'); if (!b || skip) { skip = false; return; } st().serve(b.dataset.id); });
+}
+
+/* ---------- Fenster ---------- */
+
+function foodSheet() {
+  const cash = h('span', { class: 'money' }), c = S.active(app.s), upd = () => cash.replaceChildren(ico('coin'), String(app.s.coins)); upd();
+  sheet('Leckereien', h('div', { class: 'goods' }, Object.entries(FOOD).map(([id, f]) => {
+    const n = h('span', { class: 'badge' }), show = () => { const k = app.s.pantry[id] || 0; n.textContent = k; n.classList.toggle('zero', !k); }; show();
+    const fav = c.favKnown && c.fav === id; return h('div', { class: `good${fav ? ' fav' : ''}` }, fav && h('span', { class: 'love', role: 'img', 'aria-label': `Lieblingsessen von ${c.name}`, icon: 'heart' }), n, T.foodThumb(id, 62), h('b', {}, f.name), h('small', { text: f.wake >= 20 ? `+${f.wake} wach` : `+${f.fill} satt` }), h('button', { class: 'btn small', 'aria-label': `${f.name} kaufen, ${f.price} Münzen`, onclick: () => { const r = S.buy(app.s, 'food', id); if (!r.ok) return r.why === 'voll' ? toast('Davon hast du schon genug.') : broke(r); play('coin'); show(); bump(n); upd(); app.done(r); } }, money(f.price)));
+  })), { extra: cash, onclose: () => app.refresh() });
+}
+
+function placeSheet() {
+  const s = app.s, list = h('div', { class: 'views' }), cash = h('span', { class: 'money' });
+  const draw = () => { cash.replaceChildren(ico('coin'), String(s.coins)); list.replaceChildren(...Object.entries(PLACES).map(([id, p]) => { const on = s.place === id, mine = s.places[id];
+    return h('div', { class: `view${on ? ' on' : ''}` }, T.placeThumb(id, 170, 112), h('div', {}, h('b', { text: p.name }), h('button', { class: `btn small ${on ? 'green' : mine ? 'pale' : ''}`, 'aria-label': on ? `${p.name}, ausgewählt` : mine ? `${p.name} auswählen` : `${p.name} kaufen, ${p.price} Münzen`, onclick: () => { if (on) return close(); if (!mine) { const r = S.buy(s, 'place', id); if (!r.ok) return broke(r); play('buy'); app.done(r); } else play('pop'); s.place = id; app.stage.resize(); app.save(); draw(); } }, on ? 'Hier seid ihr' : mine ? 'Hingehen' : money(p.price)))); })); };
+  draw(); sheet('Landschaften', list, { extra: cash });
+}
+
+function bandSheet() {
+  const s = app.s, price = S.adoptPrice(s);
+  const row = c => { const n = S.hearts(c), f = h('canvas', {}); T.portrait(f, c, 74, c.sleeping ? { lid: 1 } : S.need(c) ? { mouth: 'sad', brow: -1 } : { open: 0.3 });
+    return h('div', { class: `petrow${c.id === s.active ? ' on' : ''}` }, f, h('button', { class: 'pick', 'aria-label': `${c.name} auswählen`, onclick: () => { close(); app.choose(c.id); } }),
+      h('div', {}, h('h3', { text: c.name }), h('div', { class: 'hearts', 'aria-label': `Freundschaft ${n} von 5` }, [1, 2, 3, 4, 5].map(i => ico(i <= n ? 'heart' : 'heart0')), h('span', { text: c.sleeping ? 'schläft' : S.growth(c).name })),
+        h('div', { class: 'minis' }, S.STATS.map(k => { const i = h('i', { class: c[k] < 25 ? 'low' : null }); i.style.width = `${Math.max(6, c[k])}%`; return h('span', { 'aria-label': `${GAUGE[k][1]} ${Math.round(c[k])}` }, ico(GAUGE[k][0]), h('em', {}, i)); })),
+        c.favKnown && h('div', { class: 'fav' }, T.foodThumb(c.fav, 20), `Liebt ${FOOD[c.fav].name}`)),
+      h('button', { class: 'round', 'aria-label': `${c.name} umbenennen`, icon: 'pencil', onclick: () => rename(c) })); };
+  sheet('Deine Bande', h('div', { class: 'pets' }, s.capys.map(row), price === null ? h('p', { class: 'note', text: 'Deine Bande ist komplett. Mehr Platz ist auf der Wiese nicht.' }) : h('button', { class: 'btn wide newpet', onclick: () => { if (s.coins < price) return broke({ missing: price - s.coins }); adoptBox(false); } }, ico('plus'), 'Neues Capybara', money(price))));
+}
+
+function nameField(value) {
+  const input = h('input', { type: 'text', maxlength: 12, value, 'aria-label': 'Name', autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false', enterkeyhint: 'done' }); input.addEventListener('keydown', e => { if (e.key === 'Enter') input.blur(); });
+  const free = () => S.NAMES.filter(n => n !== input.value && !app.s.capys.some(c => c.name === n));
+  return { input, box: h('div', { class: 'namebox' }, input, h('button', { class: 'round', 'aria-label': 'Anderer Vorschlag', icon: 'dice', onclick: () => { input.value = pick(free()); play('tap'); input.dispatchEvent(new Event('input')); } })) };
+}
+function rename(c) {
+  const f = nameField(c.name); pop('Umbenennen', [h('h2', { text: 'Wie soll es heißen?' }), T.portrait(document.createElement('canvas'), c, 110, { open: 0.3 }), f.box, h('div', { class: 'row' }, h('button', { class: 'btn pale', onclick: () => bandSheet() }, 'Zurück'), h('button', { class: 'btn green', onclick: () => { c.name = S.cleanName(f.input.value, c.name); play('star'); app.done(); app.tip(); bandSheet(); } }, 'Fertig'))]);
+}
+
+/** Lebendige Vorschau in einem Fenster. */
+function livePreview(w, ht, look) {
+  const k = document.createElement('canvas'), a = new Actor({ id: 'x', name: '', born: 3, love: 999, food: 90, fun: 90, clean: 100, energy: 100, sleeping: false, outfit: {}, fur: 'klassisch', ...look }); let last = 0;
+  const f = t => { if (!k.isConnected && last) return; const dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016); last = t; a.update(dt); const d = Math.min(3, devicePixelRatio || 1); if (k.width !== Math.round(w * d)) { k.width = Math.round(w * d); k.height = Math.round(ht * d); k.style.width = `${w}px`; k.style.height = `${ht}px`; } const c = k.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, ht); c.translate(w / 2, ht - 12); const z = Math.min(w / 330, ht / 430); c.scale(z, z); a.draw(c); requestAnimationFrame(f); };
+  requestAnimationFrame(f); return { k, a };
+}
+
+/** Ein neues Capybara aussuchen. first = ganz am Anfang, geschenkt. */
+function adoptBox(first) {
+  const s = app.s, price = S.adoptPrice(s), used = s.capys.map(c => c.fur), furs = Object.keys(FUR).filter(f => s.furs[f]); let fur = furs.find(f => !used.includes(f)) || furs[0];
+  const live = livePreview(210, innerHeight < 480 ? 104 : innerHeight < 640 ? 170 : 230, { fur }), f = nameField(pick(S.NAMES.filter(n => !s.capys.some(c => c.name === n)))), dots = h('div', { class: 'furs', role: 'group', 'aria-label': 'Fellfarbe' });
+  const paint = () => dots.replaceChildren(...furs.map(id => { const b = h('button', { class: 'fur', 'aria-label': FUR[id].name, 'aria-pressed': id === fur ? 'true' : 'false', onclick: () => { fur = id; live.a.capy.fur = id; live.a.do(pick(['yay', 'wave', 'surprise'])); play('pop'); paint(); } }); b.style.setProperty('--b', FUR[id].base); b.style.setProperty('--l', FUR[id].light); return b; })); paint(); setTimeout(() => live.a.do('wave'), 500);
+  const go = () => { const r = S.adopt(s, { name: f.input.value, fur }, Date.now()); if (!r.ok) return broke(r); write(s); close(); play('yay'); if (first) return begin(true); app.enter('wiese'); app.stage.room === 'wiese' ? app.stage.seat(true) : app.stage.go('wiese'); app.stage.me.do('yay'); app.party(); app.done(r); app.tip(); toast(`Willkommen in der Bande, ${r.capy.name}!`, 'heart', 2600); };
+  pop('Neues Capybara', [h('h2', { text: first ? 'Such dir ein Capybara aus!' : 'Neues Capybara' }), live.k, dots, f.box, first ? null : h('p', { class: 'note', text: 'Mehr Fellfarben gibt es im Schrank.' }), h('div', { class: 'row' }, first ? null : h('button', { class: 'btn pale', onclick: () => bandSheet() }, 'Zurück'), h('button', { class: 'btn green', onclick: go }, first ? 'Los geht’s!' : 'Aufnehmen', first ? null : money(price)))], { locked: first });
+}
+
+function settings() {
+  const s = app.s, opt = (sym, text, key, set) => h('button', { class: 'opt', role: 'switch', 'aria-checked': String(s[key]), onclick: e => { s[key] = !s[key]; set(s[key]); e.currentTarget.setAttribute('aria-checked', String(s[key])); wakeAudio(); play('tap'); app.save(); } }, ico(sym), h('span', { text }), h('i', { class: 'switch' }));
+  sheet('Einstellungen', h('div', { class: 'opts' }, opt('speaker', 'Töne', 'sound', setSound), opt('note', 'Musik', 'music', setMusic),
+    !standalone() && installHint() && h('button', { class: 'opt', onclick: () => pop('Als App ablegen', [h('h2', { text: 'Auf den Home-Bildschirm' }), installSteps(), h('button', { class: 'btn green', onclick: () => close() }, 'Verstanden')]) }, ico('addbox'), h('span', { text: 'Als App auf den Home-Bildschirm' })),
+    h('button', { class: 'opt', onclick: () => pop('Neu anfangen', [h('h2', { text: 'Ganz von vorne?' }), h('p', { text: 'Deine Bande, alle Münzen und alle Sachen sind dann für immer weg.' }), h('div', { class: 'row' }, h('button', { class: 'btn pale', onclick: () => close() }, 'Lieber nicht'), h('button', { class: 'btn', onclick: () => restart() }, 'Alles löschen'))]) }, ico('close'), h('span', { text: 'Neu anfangen' })),
+    h('p', { class: 'note', text: `${cloud.on ? 'Dein Spielstand liegt privat in deinem Claude-Konto.' : 'Dein Spielstand liegt nur auf diesem Gerät.'} Schriften: Lilita One und Nunito (freie Lizenz OFL).` })));
+}
+/** Setzt einen anderen Spielstand ein und räumt die Bühne. */
+function swap(s) { app.s = s; close(true); $('ui').hidden = true; const st = app.stage; st.stop(); st.actors.clear(); st.room = 'wiese'; st.meal = st.plate = st.drag = null; st.fx.clear(); app.trying = null; }
+function restart() { const { sound, music } = app.s; late = null; swap({ ...S.newGame(Date.now()), sound, music }); wipe(); cloud.wipe(); app.stage.resize(); adoptBox(true); }
+/** Ein neuerer Spielstand aus dem Konto kam erst nach dem Start an. */
+let late = null;
+function arrive() { if (!late || gameOpen()) return; const s = late; late = null; S.tick(s, Date.now()); setSound(s.sound); setMusic(s.music); swap(s); begin(false); app.save(); toast('Dein Spielstand ist wieder da!', 'heart'); }
+
+/* ---------- Start ---------- */
+
+function begin(fresh) {
+  const st = app.stage; $('ui').hidden = false; app.enter('wiese'); st.room = 'wiese'; app.refresh(); st.resize(); st.seat(true); st.start(); st.me.jump(420); st.me.do(fresh ? 'yay' : S.need(S.active(app.s)) ? 'wave' : 'yay');
+  if (fresh) { app.party(); st.fx.word('Hallo!', 0, -400, { size: 56, life: 1.6 }); }
+  if (!app.s.seen.offline) whenOffline(() => setTimeout(() => { if (app.s.seen.offline) return; app.seen('offline'); toast('Läuft jetzt auch ohne Internet!', 'heart', 3200); }, 5000));
+}
+
+function measureAll() { if (!app.stage) return; if (!$('ui').hidden) app.measure(); app.stage.resize(); }
+
+async function boot() {
+  const now = Date.now(), saved = load(now), kept = await handover(() => app.s);
+  app.s = [saved, kept].filter(Boolean).sort((a, b) => b.savedAt - a.savedAt)[0] || S.newGame(now); S.tick(app.s, now); setSound(app.s.sound); setMusic(app.s.music);
+  await Promise.race([Promise.all(['400 30px "Lilita One"', '900 16px "Nunito"', '700 16px "Nunito"'].map(f => document.fonts.load(f))).catch(() => {}), new Promise(r => setTimeout(r, 2500))]);
+  app.build(); app.stage = new Stage(app, $('bga'), $('bgb'), $('fg')); app.stage.resize();
+  for (const e of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, wakeAudio, { capture: true, passive: true });
+  for (const e of ['gesturestart', 'contextmenu']) document.addEventListener(e, q => { if (q.target?.tagName !== 'INPUT') q.preventDefault(); });
+  new ResizeObserver(() => measureAll()).observe($('app')); addEventListener('orientationchange', () => setTimeout(measureAll, 250));
+  document.addEventListener('visibilitychange', () => { const off = document.hidden; audioSleep(off); if (off) { S.tick(app.s, Date.now()); write(app.s); app.stage.stop(); pauseGame(true); } else { S.tick(app.s, Date.now()); app.refresh(); if (!$('ui').hidden) app.stage.start(); pauseGame(false); } });
+  addEventListener('pagehide', () => write(app.s));
+  setInterval(() => { arrive(); if (document.hidden || !app.s.capys.length) return; S.tick(app.s, Date.now()); if (!gameOpen()) app.refresh(); }, 1000); setInterval(() => { if (!document.hidden) app.save(); }, 15000);
+  registerWorker(() => !gameOpen()); navigator.storage?.persist?.().catch(() => {});
+  const other = await cloud.start(app.s, s => { late = s; }); if (other) { app.s = other; S.tick(app.s, Date.now()); setSound(app.s.sound); setMusic(app.s.music); } alsoSave(s => cloud.push(s));
+  if (app.s.capys.length) begin(false); else if (installHint() && !standalone() && matchMedia('(pointer: coarse)').matches) welcome(); else adoptBox(true);
+  $('splash').classList.add('bye'); setTimeout(() => $('splash').remove(), 500);
+}
+/** Auf dem Telefon im Browser: erst zeigen, wie Capybande zur App wird. */
+function welcome() { pop('Capybande als App', [h('h2', { text: 'Hol dir Capybande als App!' }), innerHeight < 480 ? null : T.canvas(300, 146, (c, w, hh) => { for (const [x, z, look, pose] of [[-92, 0.27, { fur: 'honig', outfit: { hat: 'stroh' } }, { eyes: 'happy', open: 0.5, lookX: 0.4 }], [94, 0.27, { fur: 'erdbeer', outfit: { neck: 'fliege' } }, { open: 0.4, lookX: -0.4 }], [0, 0.33, { fur: 'klassisch', outfit: { hat: 'yuzu' } }, { eyes: 'happy', open: 0.7, arm: 2.4 }]]) { c.save(); c.translate(w / 2 + x, hh - 4); c.scale(z, z); drawCapy(c, look, pose); c.restore(); } }), installSteps(), h('button', { class: 'btn pale', onclick: () => { close(); adoptBox(true); } }, 'Erst mal hier spielen')], { locked: true }); }
+
+window.capybande = app; // für die Fehlersuche
+boot();
