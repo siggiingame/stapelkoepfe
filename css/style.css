@@ -1,0 +1,147 @@
+@font-face {
+  font-family: 'Lilita One';
+  src: url('../fonts/LilitaOne-Regular.ttf') format('truetype');
+}
+
+:root {
+  color-scheme: light;
+  --ink: #35143a;
+  --well: #2b1033;
+  --frame: #4a1f52;
+  --card: #fff3e2;
+  --plate: #bf4236;
+  --sun: #ffd166;
+  --sun-plate: #c98a1f;
+  --title: 'Lilita One', ui-rounded, system-ui, sans-serif;
+}
+
+*, ::before, ::after { box-sizing: border-box; touch-action: none; }
+[hidden] { display: none !important; }
+
+/* Die Farbe zeigt das iPhone hinter der Uhrzeit, sie passt zum oberen Rand des Himmels. */
+html { height: 100%; background: #ff7a59; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+body {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  color: var(--ink);
+  font: 700 14px/1.3 ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+canvas { display: block; }
+#backdrop { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+#app {
+  position: absolute;
+  inset: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
+}
+/* Wo jedes Teil steht, rechnet js/layout.js aus. */
+#app > * { position: absolute; margin: 0; }
+#crowd { inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+h1, h2, b { font-family: var(--title); font-weight: 400; }
+h1, #score { line-height: 1; white-space: nowrap; }
+h1 { display: flex; align-items: center; font-size: min(32px, 8.4vw); }
+[data-layout='flat'] h1 { font-size: 26px; }
+
+svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+svg .full { fill: currentColor; stroke-width: 2; }
+
+button { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+button:focus { outline: none; }
+button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+/* Dicke Taste auf einer Platte, die sich eindrücken lässt. */
+.key {
+  display: grid;
+  place-items: center;
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: 0 5px 0 var(--plate);
+  color: var(--ink);
+}
+.key.sun { background: var(--sun); box-shadow: 0 5px 0 var(--sun-plate); }
+.key.is-down, #tools .key:active, #go:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--plate); }
+.key.sun.is-down, #go:active { box-shadow: 0 1px 0 var(--sun-plate); }
+
+#tools { display: flex; align-items: center; gap: 8px; }
+#tools .key { width: 44px; height: 40px; border-radius: 14px; }
+#sound[aria-pressed='true'] .off, #sound[aria-pressed='false'] .on { display: none; }
+[data-phase='paused'] #pause .bars, :not([data-phase='paused']) > #tools #pause .play { display: none; }
+
+.box {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 6px 8px;
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: 0 4px 0 var(--plate);
+  text-align: center;
+}
+.box canvas { flex: 1; width: 100%; min-height: 0; }
+#hold canvas { pointer-events: none; }
+#hold.is-used canvas { opacity: 0.5; }
+
+#stats { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; white-space: nowrap; }
+#stats b { font-size: 20px; font-variant-numeric: tabular-nums; }
+#stats .pair { display: flex; align-items: baseline; gap: 10px; }
+
+#well { border: 6px solid var(--frame); border-radius: 18px; background: var(--well); box-shadow: 0 6px 0 var(--plate); overflow: hidden; }
+#well canvas { width: 100%; height: 100%; }
+
+#pad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+
+/* Tafel für Start, Pause und Spielende. Passt der Text nicht, wächst sie über das Feld hinaus. */
+#menu {
+  --scale: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(13px * var(--scale));
+  padding: 14px 12px;
+  border-radius: 18px;
+  background: rgb(43 16 51 / 0.92);
+  color: #fff;
+  text-align: center;
+  transform: translateY(-50%);
+}
+#menu > * { flex: none; margin: 0; }
+#faces { width: calc(168px * var(--scale)); height: calc(52px * var(--scale)); }
+#headline { font-size: calc(36px * var(--scale)); line-height: 1.05; }
+#message { max-width: calc(300px * var(--scale)); font-size: calc(16px * var(--scale)); white-space: pre-line; }
+#levels { display: flex; align-items: center; gap: 10px; font-size: 17px; font-variant-numeric: tabular-nums; }
+#levels > span { min-width: 112px; }
+#levels button { width: 44px; height: 44px; border-radius: 14px; background: #6a3574; font-size: 24px; line-height: 1; }
+#levels button:disabled { opacity: 0.35; }
+#go { height: calc(56px * var(--scale)); padding: 0 calc(36px * var(--scale)); font: 400 calc(26px * var(--scale))/1 var(--title); }
+#restart { min-height: 44px; padding: 0 12px; font-size: 17px; text-decoration: underline; }
+#install { max-width: 300px; font-size: 14px; color: #ffe1c4; }
+#install svg { width: 18px; height: 18px; stroke-width: 2.2; vertical-align: -3px; }
+
+[data-layout='wide'] { font-size: 18px; }
+[data-layout='wide'] #stats { gap: 8px; justify-content: flex-start; }
+[data-layout='wide'] #stats b { font-size: 28px; }
+[data-layout='wide'] #menu { --scale: 1.35; }
+[data-layout='flat'] #stats { gap: 4px; justify-content: flex-start; }
+[data-layout='wide'] #stats .pair, [data-layout='flat'] #stats .pair { flex-direction: column; align-items: center; gap: 4px; }
+/* Quer ist nur für das Menü oder für die Kästen Platz. */
+[data-layout='flat']:not([data-phase='playing']) :is(#hold, #stats, #next) { visibility: hidden; }
+.is-short #faces { display: none; }
+.is-short #menu { gap: 9px; }

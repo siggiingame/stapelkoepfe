@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stapelköpfe</title>
+<meta name="description" content="Drehe und stapele fallende Blöcke mit Gesichtern, bis die Reihen voll sind.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ff7a59">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Stapelköpfe">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/style.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<canvas id="backdrop" aria-hidden="true"></canvas>
+<main id="app">
+  <canvas id="crowd" aria-hidden="true"></canvas>
+
+  <h1 id="title">Stapelköpfe</h1>
+  <div id="tools">
+    <button id="sound" class="key" aria-label="Ton" aria-pressed="true">
+      <svg viewBox="0 0 24 24"><path class="full" d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16.5 9q2 3 0 6M19.5 7q3.5 5 0 10"/><path class="off" d="M17 9.5l5 5m0-5l-5 5"/></svg>
+    </button>
+    <button id="pause" class="key" aria-label="Pause">
+      <svg viewBox="0 0 24 24"><path class="bars" d="M8.5 6v12M15.5 6v12"/><path class="play full" d="M8 5.5v13l10-6.5z"/></svg>
+    </button>
+  </div>
+
+  <button id="hold" class="box" data-action="hold" aria-label="Stein halten oder tauschen">Halten<canvas></canvas></button>
+  <div id="stats">
+    <b id="score">0</b>
+    <span>Rekord <span id="best">0</span></span>
+    <span class="pair"><span>Level <b id="level">1</b></span> <span>Reihen <b id="lines">0</b></span></span>
+  </div>
+  <div id="next" class="box">Nächste<canvas aria-hidden="true"></canvas></div>
+
+  <div id="well"><canvas role="img" aria-label="Spielfeld"></canvas></div>
+
+  <div id="pad">
+    <button class="key" data-action="left" aria-label="Nach links"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="key" data-action="right" aria-label="Nach rechts"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button class="key sun" data-action="rotate" aria-label="Drehen"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2-5l2 2M19 4v5h-5"/></svg></button>
+    <button class="key" data-action="down" aria-label="Schneller nach unten"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button>
+    <button class="key" data-action="drop" aria-label="Fallen lassen"><svg viewBox="0 0 24 24"><path d="M12 4v11M6.5 9.5l5.5 6 5.5-6M5 20h14"/></svg></button>
+  </div>
+
+  <section id="menu" role="dialog" aria-modal="true" aria-labelledby="headline">
+    <canvas id="faces" aria-hidden="true"></canvas>
+    <h2 id="headline"></h2>
+    <p id="message"></p>
+    <div id="levels">
+      <button id="easier" aria-label="Startlevel senken">−</button>
+      <span>Startlevel <span id="start-level">1</span></span>
+      <button id="harder" aria-label="Startlevel erhöhen">+</button>
+    </div>
+    <button id="go" class="key sun"></button>
+    <button id="restart">Neu beginnen</button>
+    <p id="install" hidden>Als App behalten: Tippe auf Teilen <svg viewBox="0 0 24 24" role="img" aria-label="Symbol: Kasten mit Pfeil nach oben"><path d="M12 15V3M8 6.5L12 3l4 3.5M8.5 10H6v11h12V10h-2.5"/></svg> und dann auf „Zum Home-Bildschirm“.</p>
+  </section>
+</main>
+</body>
+</html>
