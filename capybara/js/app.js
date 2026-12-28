@@ -230,6 +230,8 @@ function bandSheet() {
 
 function nameField(value) {
   const input = h('input', { type: 'text', maxlength: 12, value, 'aria-label': 'Name', autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false', enterkeyhint: 'done' }); input.addEventListener('keydown', e => { if (e.key === 'Enter') input.blur(); });
+  // Das iPhone schiebt die Seite für die Tastatur hoch und lässt sie danach manchmal dort stehen.
+  input.addEventListener('blur', () => setTimeout(() => scrollTo(0, 0), 60));
   const free = () => S.NAMES.filter(n => n !== input.value && !app.s.capys.some(c => c.name === n));
   return { input, box: h('div', { class: 'namebox' }, input, h('button', { class: 'round', 'aria-label': 'Anderer Vorschlag', icon: 'dice', onclick: () => { input.value = pick(free()); play('tap'); input.dispatchEvent(new Event('input')); } })) };
 }

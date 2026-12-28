@@ -2,11 +2,11 @@
 // Nach jeder Änderung an der App einmal `npm run stamp` ausführen, sonst bekommt niemand die neue Version.
 
 /* stamp */
-const VERSION = 'U6NeytVm9F';
+const VERSION = '7QD2myQgIJ';
 const FILES = {
   './': 'sha256-XIMYTtZaZn1X+Jl+SquvQnWYk8VwX80xKM96/eGcLVE=',
   'manifest.webmanifest': 'sha256-tMZnUUFcDOXHd61X631XnNqm7HFJXKP5A6/hJ9ZzhsI=',
-  'css/app.css': 'sha256-CxVVTqk8rKMgOzcHpEGRYe0v4cysU7/orbtuAPTRroU=',
+  'css/app.css': 'sha256-OhQ3P89aQKtpPbCkpygPnHyvS1mbqVDD5i2Lc/RZ6JE=',
   'fonts/lilita-one.woff2': 'sha256-JQ/75na8jPWqdfd/f9KIVP1YxJWaG+bwZQK2ToqswCA=',
   'fonts/nunito-700.woff2': 'sha256-rw3xy6l5LVMF0BGwVZ8MIrD6HvOwOUG3CzKpRrmwRx8=',
   'fonts/nunito-900.woff2': 'sha256-b/5590aBovsu6iAeP76/rHAcPg9ik6Z6HPzZcXEVQ7g=',
@@ -15,7 +15,7 @@ const FILES = {
   'icons/icon-512.png': 'sha256-jZ5F8GW4VM2+hmA60EhYp49jXOZpBSKZ2OiGz6PtnyQ=',
   'icons/icon-maskable.png': 'sha256-Z7fPvt+RQlsQmwOueSKU/lNmlCLw7iUGGUMQCrerna4=',
   'js/actor.js': 'sha256-m1SFJyY2HQMBjkeuYHDBMraECxkI+6FbDPbIHGdib4U=',
-  'js/app.js': 'sha256-3vqY/JeR1TYdf5OtQk5i4xK5MLR1kGkJ2Fyg2/liuJA=',
+  'js/app.js': 'sha256-zT5IdPHqcL0ibc67GGVTUIOjvYsBrCD6Hbg6OHYKQH8=',
   'js/capy.js': 'sha256-NVMFAYCtOe6zL2dG47dcTKEE2XrUcn1Y93BQ6zQi/7E=',
   'js/cloud.js': 'sha256-jmdfmMaYC84iazvA61ptF0e+cbrfC0X0lJx3Yfa7+L8=',
   'js/food.js': 'sha256-zl1fu/Mz+eQR+FAbw4VKnBCBDS7+dZ+1RBPzQNpWK3M=',
