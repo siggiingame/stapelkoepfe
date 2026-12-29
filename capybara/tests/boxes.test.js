@@ -12,13 +12,14 @@ const { WEAR } = await import('../js/wear.js');
 const T0 = Date.UTC(2027, 1, 3, 9), DAY = 864e5;
 const start = () => { const s = S.newGame(T0); S.adopt(s, { name: 'Mochi', fur: 'klassisch' }, T0); return s; };
 
-test('Box: 250 Münzen, 1 oder 5 auf einmal, nie mehr abgebucht als angezeigt', () => {
-  const s = start(); s.coins = 1300;
+// Preis auf Wunsch von 250 auf 500 Münzen erhöht.
+test('Box: 500 Münzen, 1 oder 5 auf einmal, nie mehr abgebucht als angezeigt', () => {
+  const s = start(); s.coins = 2600;
   assert.equal(B.openBoxes(s, 'fur', 3, T0).ok, false, 'nur 1 oder 5');
-  const r = B.openBoxes(s, 'fur', 5, T0, E.seeded('a')); assert.equal(r.ok, true); assert.equal(r.cost, 1250); assert.equal(r.list.length, 5);
-  assert.equal(s.coins, 1300 - 1250 + r.coins);
+  const r = B.openBoxes(s, 'fur', 5, T0, E.seeded('a')); assert.equal(r.ok, true); assert.equal(r.cost, 2500); assert.equal(r.list.length, 5);
+  assert.equal(s.coins, 2600 - 2500 + r.coins);
   assert.equal(B.openBoxes(s, 'fur', 1, T0).why, 'offen', 'erst ansehen, dann die nächste');
-  B.ackBoxes(s); s.coins = 249; assert.equal(B.openBoxes(s, 'wear', 1, T0).why, 'münzen'); assert.equal(s.coins, 249);
+  B.ackBoxes(s); s.coins = 499; assert.equal(B.openBoxes(s, 'wear', 1, T0).why, 'münzen'); assert.equal(s.coins, 499);
 });
 
 test('Chancen stimmen mit festem Zufall: 80 / 16 / 3,5 / 0,5 Prozent', () => {
@@ -31,13 +32,13 @@ test('Chancen stimmen mit festem Zufall: 80 / 16 / 3,5 / 0,5 Prozent', () => {
 test('Glücksschutz: spätestens nach 40 Boxen episch oder besser, nach 200 legendär, je Box-Art getrennt', () => {
   const s = start(), never = () => 0.5; // 0,5 ergibt immer „normal“
   let firstEpic = 0, firstLeg = 0;
-  for (let i = 1; i <= 200; i++) { s.coins = 250; const r = B.openBoxes(s, 'wear', 1, T0, never); B.ackBoxes(s); const t = r.list[0].tier;
+  for (let i = 1; i <= 200; i++) { s.coins = 500; const r = B.openBoxes(s, 'wear', 1, T0, never); B.ackBoxes(s); const t = r.list[0].tier;
     if (!firstEpic && (t === 'episch' || t === 'legendaer')) firstEpic = i; if (t === 'legendaer') { firstLeg = i; break; } }
   assert.equal(firstEpic, 40); assert.equal(firstLeg, 200);
   assert.equal(s.boxes.fur.n, 0, 'die Fell-Box zählt für sich'); assert.equal(s.boxes.wear.leg, 0);
   assert.deepEqual(B.pityLeft(s, 'wear'), { epic: 40, leg: 200 });
   // Der Zähler bleibt beim Speichern erhalten.
-  s.coins = 250; B.openBoxes(s, 'fur', 1, T0, never); B.ackBoxes(s);
+  s.coins = 500; B.openBoxes(s, 'fur', 1, T0, never); B.ackBoxes(s);
   const back = S.restore(JSON.parse(JSON.stringify(s)), T0); assert.deepEqual(back.boxes, s.boxes);
 });
 
@@ -45,16 +46,16 @@ test('Doppeltes wird zu Münzen, auch innerhalb einer 5er-Öffnung', () => {
   const s = start(), id = B.pool('fur').normal[0]; let k = 0;
   // Zufall, der fünfmal dieselbe normale Box mit demselben Fell ergibt.
   const rnd = () => (k++ % 2 === 0 ? 0.5 : 0);
-  s.coins = 1250; const r = B.openBoxes(s, 'fur', 5, T0, rnd);
+  s.coins = 2500; const r = B.openBoxes(s, 'fur', 5, T0, rnd);
   assert.deepEqual(r.list.map(x => x.id), Array(5).fill(id)); assert.deepEqual(r.list.map(x => x.dupe), [false, true, true, true, true]);
   assert.equal(r.coins, 4 * B.DUPE.fur.normal); assert.equal(s.coins, 4 * 75); assert.equal(s.furs[id], true);
-  B.ackBoxes(s); k = 0; s.coins = 250; const w = B.openBoxes(s, 'wear', 1, T0, rnd); assert.equal(w.list[0].dupe, false); B.ackBoxes(s); k = 0; s.coins = 250;
+  B.ackBoxes(s); k = 0; s.coins = 500; const w = B.openBoxes(s, 'wear', 1, T0, rnd); assert.equal(w.list[0].dupe, false); B.ackBoxes(s); k = 0; s.coins = 500;
   assert.equal(B.openBoxes(s, 'wear', 1, T0, rnd).coins, B.DUPE.wear.normal);
   assert.deepEqual(B.DUPE, { fur: { normal: 75, selten: 200, episch: 1000, legendaer: 5000 }, wear: { normal: 75, selten: 150, episch: 500, legendaer: 2000 } });
 });
 
 test('Ergebnis steht vor der Animation fest: neu laden zeigt dasselbe und bucht nichts doppelt ab', () => {
-  const s = start(); s.coins = 1250; const r = B.openBoxes(s, 'wear', 5, T0, E.seeded('neu laden'));
+  const s = start(); s.coins = 2500; const r = B.openBoxes(s, 'wear', 5, T0, E.seeded('neu laden'));
   const saved = JSON.parse(JSON.stringify(s)), back = S.restore(saved, T0 + 1000);
   assert.deepEqual(back.unbox.list.map(x => x.id), r.list.map(x => x.id)); assert.equal(back.coins, s.coins);
   for (const x of r.list) assert.equal(back.wear[x.id], true);

@@ -13,7 +13,7 @@ export const FREE_FURS = ['klassisch', 'honig', 'schoko', 'vanille', 'nebel'];
 /** Das Startteil im Schrank. Es kommt nicht in Boxen. */
 export const STARTER = ['yuzu'];
 
-export const BOX_PRICE = 250, MULTI = 5;
+export const BOX_PRICE = 500, MULTI = 5;
 /** Chancen pro Box. Innerhalb einer Stufe ist jedes Teil gleich wahrscheinlich. */
 export const ODDS = { normal: 0.8, selten: 0.16, episch: 0.035, legendaer: 0.005 };
 const DOWN = ['legendaer', 'episch', 'selten', 'normal'];
