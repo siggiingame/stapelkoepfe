@@ -11,7 +11,7 @@ import { h, ico, money, sheet, pop, close, dialogOpen, toast, banner, bump } fro
 import * as T from './thumbs.js';
 import { play, wakeAudio, setSound, setMusic, audioSleep, musicMode } from './sound.js';
 import { load, write, soon, wipe, alsoSave } from './save.js';
-import { GAMES, startGame, gameOpen, pauseGame } from './games.js';
+import { GAMES, GAME_LEVEL, GROUPS, startGame, gameOpen, pauseGame } from './games.js';
 import { cloud, handover } from './cloud.js';
 import { installHint, installSteps, registerWorker, standalone, whenOffline } from './install.js';
 import { SETS, TIERS } from './sets.js';
@@ -93,7 +93,7 @@ const app = {
     if (room === 'kueche') { tools.append(h('div', { class: 'shelf', id: 'shelf' })); this.shelf(); dragFood($('shelf')); }
     if (room === 'bett') { tools.append(h('div', { class: 'bedbar', id: 'bedbar' })); this.bedbar(room); }
     if (room === 'schrank') { tools.append(h('div', { class: 'closet', id: 'closet' })); this.closet(); side.append(h('button', { class: 'round', 'aria-label': 'Zufälliges Outfit', icon: 'dice', onclick: () => this.surprise() }), h('button', { class: 'round', 'aria-label': 'Alles ausziehen', icon: 'naked', onclick: () => this.undress() })); }
-    if (room === 'spiele') tools.append(h('div', { class: 'games' }, Object.entries(GAMES).map(([id, g]) => h('button', { class: 'card', onclick: () => this.playGame(id) }, T.canvas(180, 104, g.thumb), h('span', {}, h('b', { text: g.name }), h('small', { text: this.s.best[id] ? `Rekord: ${this.s.best[id]} ${g.unit}` : g.short }))))));
+    if (room === 'spiele') { tools.append(h('div', { class: 'gamebox', id: 'gamebox' })); this.gameList(); }
     this.measure(room); this.tip(room); this.news();
   },
   measure(room = this.stage.room) {
@@ -253,12 +253,27 @@ const app = {
 
   /* ---------- Minispiele ---------- */
 
+  /** Die Spieleauswahl: drei Fächer, neue Spiele kommen mit den Stufen dazu. */
+  gameList() {
+    const el = $('gamebox'); if (!el) return; const s = this.s; this.gameTab ||= 'action'; const group = GROUPS.find(g => g.id === this.gameTab), x = el.querySelector('.games')?.scrollLeft || 0;
+    const fresh = id => s.level >= GAME_LEVEL[id] && !s.best[id] && GAME_LEVEL[id] > 0;
+    const card = id => {
+      const g = GAMES[id], need = GAME_LEVEL[id], lock = s.level < need, boss = id === 'socke' && S.bossOf(s, Date.now()).done, daily = S.dailyOpen(s, id, Date.now());
+      const note = lock ? `Ab Stufe ${need}` : boss ? 'Diese Woche schon sauber' : g.puzzle ? (s.best[id] ? `Geschafft: Stufe ${s.best[id]}` : g.short) : s.best[id] ? `Rekord: ${s.best[id]} ${g.unit}` : g.short;
+      return h('button', { class: `card${lock || boss ? ' locked' : ''}`, 'aria-disabled': lock || boss ? 'true' : null, 'aria-label': `${g.name}, ${note}`, onclick: () => { if (lock) { play('no'); return toast(`${g.name} kommt ab Stufe ${need}.`, 'lock'); } if (boss) { play('no'); return toast('Die Socke ist sauber. Nächste Woche kommt eine neue.', 'star'); } this.playGame(id); } },
+        T.canvas(180, 104, g.thumb), h('span', {}, h('b', { text: g.name }), h('small', {}, lock ? ico('lock') : null, note)), fresh(id) ? h('i', { class: 'new', text: 'Neu' }) : daily && !lock ? h('i', { class: 'new', text: 'Tagesrätsel' }) : null);
+    };
+    el.replaceChildren(h('div', { class: 'chips', role: 'group', 'aria-label': 'Spiele' }, GROUPS.map(g => h('button', { class: 'chip', 'aria-pressed': g.id === this.gameTab ? 'true' : 'false', onclick: () => { play('tap'); this.gameTab = g.id; this.gameList(); } }, g.name, g.games.some(fresh) ? h('i', { class: 'dot' }) : null))),
+      h('div', { class: 'games' }, group.games.map(card)));
+    el.querySelector('.games').scrollLeft = x;
+  },
   playGame(id) {
     const c = S.active(this.s); play('tap'); if (c.sleeping) S.sleep(this.s, c, false);
     if (!S.canPlay(c)) return tooTired(c);
     this.stage.stop(); $('ui').hidden = true; musicMode('game');
     startGame(id, $('game'), { capy: c, band: this.s.capys, place: this.s.place, best: this.s.best[id] || 0,
-      finish: (score, bonus) => { const r = S.finishGame(this.s, c, id, score, bonus); this.save(); return r; },
+      finish: (score, bonus, extra) => { const r = S.finishGame(this.s, c, id, score, bonus, extra); this.save(); return r; },
+      dailyOpen: () => S.dailyOpen(this.s, id, Date.now()), boss: () => ({ ...S.bossOf(this.s, Date.now()) }),
       again: () => S.canPlay(c),
       quit: r => { $('ui').hidden = false; musicMode('home'); this.enter('spiele'); this.stage.resize(); this.stage.start(); for (const x of r) this.done(x); this.refresh(); if (r.length) this.pay(); if (!S.canPlay(c)) tooTired(c); } });
   },

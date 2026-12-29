@@ -5,7 +5,8 @@ import { WEAR } from './wear.js';
 import { FUR } from './capy.js';
 import { PLACES } from './rooms.js';
 import { TIERS, SETS, fullSet } from './sets.js';
-import { blankStats, STAT_KEYS, QUESTS, track, gameCoins, canBuy, furUnlocked, eventNow, questsFor, stall, dayKey } from './econ.js';
+import { blankStats, STAT_KEYS, QUESTS, track, gameCoins, canBuy, furUnlocked, eventNow, questsFor, stall, dayKey, weekKey } from './econ.js';
+import { SOCK_HP } from './games/socke.js';
 import { cleanHero } from './costumes/herokit.js';
 import { VARIANTS, cleanGenes, looksOf, variantOf, geneKey, mixName } from './genes.js';
 export { track };
@@ -79,7 +80,7 @@ export function newGame(now) {
     best: { regen: 0, huepfer: 0, turm: 0, memo: 0 }, plays: 0,
     gift: '', streak: 0,
     sound: true, music: true, seen: {},
-    stats: blankStats(), sets: {}, q: null, w: null, earn: null, deals: {},
+    stats: blankStats(), sets: {}, q: null, w: null, earn: null, deals: {}, daily: null, boss: null,
     herd: [], bonds: {}, fed: null, nest: null, album: { v: Object.fromEntries(FREE_FURS.map(f => [f, true])), m: {} },
   };
 }
@@ -286,13 +287,36 @@ export const PAY = {
   huepfer: n => Math.round(n / 5),
   turm: n => n * 2,
   memo: n => n * 2,
+  plumps: n => Math.round(n / 6),
+  kroko: n => Math.round(n / 5),
+  kiste: n => Math.round(n / 8),
+  werkstatt: n => Math.round(n / 10),
+  modenschau: n => n * 3,
+  socke: n => Math.round(n / 10),
+  // Rätsel: Die Zahl ist die geschaffte Stufe. Nicht geschafft bringt nichts.
+  perlen: n => n ? 8 + Math.min(20, Math.floor(n / 2)) : 0,
+  pfeile: n => n ? 8 + Math.min(20, Math.floor(n / 2)) : 0,
+  aufraeumen: n => n ? 8 + Math.min(20, Math.floor(n / 2)) : 0,
+  paare: n => n ? 8 + Math.min(20, Math.floor(n / 2)) : 0,
 };
+export const PUZZLES = ['perlen', 'pfeile', 'aufraeumen', 'paare'];
+export const DAILY_COINS = 40, BOSS_COINS = 150;
+
+/** Das Tagesrätsel: einmal am Tag je Rätsel ein Extra. */
+export const dailyOpen = (s, game, now = s.t) => PUZZLES.includes(game) && !(s.daily?.day === dayKey(now) && s.daily.done[game]);
+function claimDaily(s, game, now) { const day = dayKey(now); if (!dailyOpen(s, game, now)) return 0; if (s.daily?.day !== day) s.daily = { day, done: {} }; s.daily.done[game] = true; return DAILY_COINS; }
+
+/** Die Riesensocke der Woche. Wer sie sauber bekommt, kriegt einmal eine große Belohnung. */
+export function bossOf(s, now = s.t) { const week = weekKey(now); if (s.boss?.week !== week) s.boss = { week, hp: SOCK_HP, max: SOCK_HP, done: false }; return s.boss; }
+function bossHit(s, dmg, now) { const b = bossOf(s, now), before = b.hp; b.hp = Math.max(0, b.hp - Math.min(dmg, 2000)); if (before > 0 && !b.hp && !b.done) { b.done = true; return BOSS_COINS; } return 0; }
 
 export const canPlay = c => c.energy >= 6;
 
-export function finishGame(s, c, game, score, bonus = 0) {
-  score = Math.max(0, Math.floor(score) || 0);
-  const raw = Math.min(200, Math.max(score > 0 ? 3 : 0, PAY[game](score)) + bonus), coins = gameCoins(s, raw, s.t), less = coins < raw;
+export function finishGame(s, c, game, score, bonus = 0, extra = {}) {
+  score = Math.max(0, Math.floor(score) || 0); bonus = Math.max(0, Math.min(40, Math.floor(bonus) || 0));
+  if (PUZZLES.includes(game)) { bonus = 0; if (extra.daily) { bonus = claimDaily(s, game, s.t); score = 0; } }
+  if (game === 'socke') bonus += bossHit(s, score, s.t);
+  const raw = Math.min(200, Math.max(score > 0 ? 3 : 0, PAY[game](score))) + bonus, coins = gameCoins(s, raw, s.t), less = coins < raw;
   const record = score > (s.best[game] || 0) && score > 0; if (record) s.best[game] = score;
   s.coins += coins; s.plays++;
   c.fun = clamp(c.fun + 18); c.energy = clamp(c.energy - 6); c.food = clamp(c.food - 3); c.clean = clamp(c.clean - 4);
@@ -358,6 +382,8 @@ export function restore(raw, now) {
   s.q = raw.q && day(raw.q.day) && Array.isArray(raw.q.list) ? { day: raw.q.day, list: raw.q.list.filter(x => x && typeof x.id === 'string').slice(0, 3).map(x => ({ id: x.id, n: Math.floor(num(x.n, 0)), got: x.got === true })) } : null;
   if (s.q && !s.q.list.every(x => known(QUESTS, x.id))) s.q = null;
   s.w = raw.w && day(raw.w.week) ? { week: raw.w.week, n: Math.floor(num(raw.w.n, 0, 0, 99)), got: raw.w.got === true } : null;
+  s.daily = raw.daily && day(raw.daily.day) && raw.daily.done && typeof raw.daily.done === 'object' ? { day: raw.daily.day, done: Object.fromEntries(PUZZLES.filter(g => raw.daily.done[g] === true).map(g => [g, true])) } : null;
+  s.boss = raw.boss && day(raw.boss.week) ? { week: raw.boss.week, hp: Math.floor(num(raw.boss.hp, SOCK_HP, 0, SOCK_HP)), max: SOCK_HP, done: raw.boss.done === true } : null;
   s.earn = raw.earn && day(raw.earn.day) ? { day: raw.earn.day, coins: num(raw.earn.coins, 0) } : null;
   s.deals = {}; for (const [k, v] of Object.entries(raw.deals || {})) if (day(k) && Array.isArray(v)) s.deals[k] = v.filter(id => known(WEAR, id));
   const ids = new Set();
