@@ -30,7 +30,7 @@ Dann startet Capybande wie eine App mit eigenem Symbol und läuft auch ohne Inte
 3. „App installieren“ oder „Zum Startbildschirm hinzufügen“ wählen und bestätigen.
 4. Einmal mit Internet über das neue Symbol öffnen.
 
-Der Spielstand im Browser zieht nicht mit um, weil Safari und die App auf dem Home-Bildschirm getrennte Speicher haben. Am besten zuerst auf den Home-Bildschirm legen und dann anfangen.
+Safari und die App auf dem Home-Bildschirm haben getrennte Speicher. Zum Umziehen in den Einstellungen „Spielstand übertragen“ öffnen, „Code kopieren“ tippen und den Code am neuen Ort im selben Fenster einfügen. Das geht auch von einem Handy zum anderen, wahlweise mit Freundesname und Freunden.
 
 ## Was es gibt
 
@@ -168,6 +168,7 @@ npm test
 | `js/save.js`, `js/cloud.js` | speichern auf dem Gerät und, in der Claude-App, zusätzlich im eigenen Konto |
 | `js/install.js`, `sw.js` | Betrieb ohne Internet und neue Versionen |
 | `js/notify.js` | Mitteilungen und die Zahl am App-Symbol |
+| `js/transfer.js` | Spielstand als Code sichern und wieder einfügen |
 | `js/sound.js`, `audio/` | berechnet Töne und Musik und spielt die drei Capy-Laute ab |
 | `js/friends/` | Freunde: `crypt.js` verschlüsselt und unterschreibt, `net.js` spricht mit den Servern, `book.js` enthält die Regeln, `view.js` und `visit.js` die Fenster und den Besuch |
 | `js/lib/secp256k1.js` | Unterschriften, aus `@noble/secp256k1` 3.3.0, unverändert (MIT, siehe `js/lib/LIZENZ-secp256k1.txt`) |

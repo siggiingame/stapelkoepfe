@@ -27,7 +27,8 @@ import { familySheet } from './familyview.js';
 import { mixName } from './genes.js';
 import { nestLeft } from './family.js';
 import { FORMS } from './forms.js';
-import { photoSheet } from './photo.js';
+import { photoSheet, keep } from './photo.js';
+import { packSave, unpackSave } from './transfer.js';
 import { HERO_OPTIONS, cleanHero, POWERS } from './costumes/herokit.js';
 
 const $ = id => document.getElementById(id);
@@ -447,11 +448,43 @@ function testBuzz(run) {
   el.addEventListener('pointerup', () => { if (box.disabled) run(); }); return el;
 }
 
+/** Spielstand als Code sichern oder einen Code einfügen, zum Beispiel von Safari in die App auf dem Home-Bildschirm. */
+function moveSheet() {
+  S.tick(app.s, Date.now()); write(app.s);
+  const friendsRaw = () => { try { return JSON.parse(localStorage.getItem('capybande-freunde')); } catch { return null; } };
+  const hasFriends = !!friendsRaw()?.name, take = h('input', { type: 'checkbox', checked: hasFriends });
+  const code = () => packSave(app.s, take.checked ? friendsRaw() : null);
+  const copy = h('button', { class: 'btn green', onclick: async () => { play('tap'); try { await navigator.clipboard.writeText(code()); toast('Code kopiert. Füg ihn auf dem anderen Gerät unter „Spielstand übertragen“ ein.', 'check', 3600); } catch { area.value = code(); area.select(); toast('Kopieren ging nicht. Der Code steht unten im Feld, halte den Finger darauf und wähle Kopieren.', 'share', 4200); } } }, ico('check'), 'Code kopieren');
+  const file = h('button', { class: 'btn pale', onclick: async () => { play('tap'); const day = new Date().toISOString().slice(0, 10); await keep(new File([code()], `capybande-spielstand-${day}.txt`, { type: 'text/plain' })); } }, ico('share'), 'Als Datei');
+  const area = h('textarea', { class: 'field code', rows: 4, placeholder: 'Code hier einfügen', 'aria-label': 'Code zum Einfügen', autocomplete: 'off', autocorrect: 'off', autocapitalize: 'none', spellcheck: 'false' }), error = h('p', { class: 'error', role: 'alert', hidden: true });
+  const pick = h('input', { type: 'file', accept: '.txt,text/plain,application/json', hidden: true, onchange: async () => { const f = pick.files?.[0]; pick.value = ''; if (!f) return; try { area.value = await f.text(); } catch { area.value = ''; } use(); } });
+  const use = () => {
+    error.hidden = true; let got; try { got = unpackSave(area.value, Date.now()); } catch (e) { error.textContent = e.message; error.hidden = false; play('no'); return; }
+    const names = got.s.capys.map(c => c.name).slice(0, 3).join(', ') + (got.s.capys.length > 3 ? ' und mehr' : '');
+    pop('Einfügen', [h('h2', { text: 'Diesen Spielstand nehmen?' }), h('p', { text: `Stufe ${got.s.level}, ${got.s.coins} Münzen, ${got.s.capys.length} ${got.s.capys.length === 1 ? 'Capybara' : 'Capybaras'}: ${names}.${got.f ? ' Dein Freundesname und deine Freunde kommen mit.' : ''}` }),
+      h('p', { class: 'note', text: 'Dein jetziger Spielstand auf diesem Gerät wird dabei ersetzt.' }),
+      h('div', { class: 'row' }, h('button', { class: 'btn pale', onclick: () => moveSheet() }, 'Zurück'), h('button', { class: 'btn green', onclick: () => {
+        if (friends?.book) { friends.book.stop(); friends.book.save = () => {}; } late = null; app.s = got.s; app.s.t = Date.now(); write(app.s); try { if (got.f) localStorage.setItem('capybande-freunde', JSON.stringify(got.f)); } catch { /* kein Platz */ }
+        play('yay'); close(); toast('Spielstand übernommen. Capybande startet neu.', 'check', 2000); setTimeout(() => location.reload(), 900);
+      } }, 'Ja, übernehmen'))]);
+  };
+  sheet('Spielstand übertragen', h('div', { class: 'move' },
+    h('h3', { text: 'Von diesem Gerät mitnehmen' }),
+    h('p', { class: 'note', text: 'Kopier den Code oder speichere ihn als Datei. Auf dem anderen Gerät oder in der App auf dem Home-Bildschirm öffnest du dann auch dieses Fenster und fügst ihn unten ein.' }),
+    hasFriends && h('label', { class: 'check' }, take, h('span', { text: 'Freundesname und Freunde mitnehmen. Spiel dann nur noch auf dem neuen Gerät, sonst kommt Post durcheinander.' })),
+    h('div', { class: 'row' }, copy, file),
+    h('h3', { text: 'Hierher holen' }),
+    area, error,
+    h('div', { class: 'row' }, h('button', { class: 'btn pale', onclick: () => { play('tap'); pick.click(); } }, 'Datei wählen'), h('button', { class: 'btn green', onclick: () => { play('tap'); use(); } }, 'Einfügen')), pick,
+    h('p', { class: 'note', text: 'Der Code ist dein ganzer Spielstand. Gib ihn nur weiter, wenn der andere deine Bande übernehmen soll.' })));
+}
+
 function settings() {
   const s = app.s, opt = (sym, text, key, set) => h('button', { class: 'opt', role: 'switch', 'aria-checked': String(s[key]), onclick: e => { s[key] = !s[key]; set(s[key]); e.currentTarget.setAttribute('aria-checked', String(s[key])); wakeAudio(); play('tap'); app.save(); } }, ico(sym), h('span', { text }), h('i', { class: 'switch' }));
   sheet('Einstellungen', h('div', { class: 'opts' }, opt('speaker', 'Töne', 'sound', setSound), opt('note', 'Musik', 'music', setMusic), opt('heart', 'Capy-Stimmen', 'voice', setVoice), opt('hand', 'Vibration', 'buzz', setBuzz),
     testBuzz(() => { buzz('combo'); if (!s.buzz) toast('Die Vibration ist ausgeschaltet.', 'hand'); else if (!canBuzz()) pop('Vibration', [h('h2', { text: 'Vibration' }), h('p', { text: iosVersion() ? `Auf dem iPhone geht Vibration in einer Webseite erst ab iOS 18. Dein iPhone hat iOS ${iosVersion()}.` : 'Dieses Gerät kann aus einer Webseite heraus nicht vibrieren.' }), h('button', { class: 'btn green', onclick: () => close() }, 'Verstanden')]); else if (iosVersion()) toast('Gespürt? Sonst: Einstellungen, Töne & Haptik, System-Haptik einschalten.', 'hand'); }),
     notifyOpt(),
+    h('button', { class: 'opt', onclick: () => moveSheet() }, ico('share'), h('span', { text: 'Spielstand übertragen' })),
     h('button', { class: 'opt', onclick: () => playerSheet(settings) }, ico('paw'), h('span', { text: `Spielername: ${s.player}` })),
     h('button', { class: 'opt', onclick: () => installGuide() }, ico('addbox'), h('span', { text: standalone() ? 'Capybande ist schon als App da' : 'Als App auf den Home-Bildschirm' })),
     h('button', { class: 'opt', onclick: () => pop('Neu anfangen', [h('h2', { text: 'Ganz von vorne?' }), h('p', { text: `Deine Bande, alle Münzen und alle Sachen sind dann für immer weg.${friends?.name ? ' Deinen Freundesnamen und deine Freunde behältst du.' : ''}` }), h('div', { class: 'row' }, h('button', { class: 'btn pale', onclick: () => close() }, 'Lieber nicht'), h('button', { class: 'btn', onclick: () => restart() }, 'Alles löschen'))]) }, ico('close'), h('span', { text: 'Neu anfangen' })),
