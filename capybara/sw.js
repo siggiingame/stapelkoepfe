@@ -2,14 +2,14 @@
 // Nach jeder Änderung an der App einmal `npm run stamp` ausführen, sonst bekommt niemand die neue Version.
 
 /* stamp */
-const VERSION = 'vUd6ClxiGc';
+const VERSION = 'ThHxEfJTAV';
 const FILES = {
   './': 'sha256-38vOdKgoUDY1VuL5gQga495eEATkLfjH/awFwyUopPA=',
   'manifest.webmanifest': 'sha256-tMZnUUFcDOXHd61X631XnNqm7HFJXKP5A6/hJ9ZzhsI=',
   'audio/chirp.mp3': 'sha256-EyW8ykNAfgixs8ew8Xcgo6n8agBbhxl/QC9bUOuUBic=',
   'audio/happy1.mp3': 'sha256-wV+c0h7rHfxis3FADWmgqqncnPuWFar3i3Mr9vAWL2Q=',
   'audio/happy2.mp3': 'sha256-Vf+uT6QPMxoEQVJwioHN3fqFMy4Eo1EJZ2L6rbfXoMc=',
-  'css/app.css': 'sha256-C7DJIZg7uPnDrC/EWN6RmzWh1FTUfjxZYcGRWRkZpqk=',
+  'css/app.css': 'sha256-yNX1kppw/BvX7G5YC/AkRlULNochgJKIdD74GhqmaME=',
   'fonts/lilita-one.woff2': 'sha256-JQ/75na8jPWqdfd/f9KIVP1YxJWaG+bwZQK2ToqswCA=',
   'fonts/nunito-700.woff2': 'sha256-rw3xy6l5LVMF0BGwVZ8MIrD6HvOwOUG3CzKpRrmwRx8=',
   'fonts/nunito-900.woff2': 'sha256-b/5590aBovsu6iAeP76/rHAcPg9ik6Z6HPzZcXEVQ7g=',
@@ -18,7 +18,7 @@ const FILES = {
   'icons/icon-512.png': 'sha256-jZ5F8GW4VM2+hmA60EhYp49jXOZpBSKZ2OiGz6PtnyQ=',
   'icons/icon-maskable.png': 'sha256-Z7fPvt+RQlsQmwOueSKU/lNmlCLw7iUGGUMQCrerna4=',
   'js/actor.js': 'sha256-9qahGOeGUuu2thlbYfKjvfTEY08xA+wyhGYwx92Sc00=',
-  'js/app.js': 'sha256-w1+uf/ubuAKZnFiC31g4tX/rIRZvMswvDLOCFgnB5yI=',
+  'js/app.js': 'sha256-jAkh0I/+9xenQelAbqjNdtJO58Ch4ho0PbOjdSAc0Aw=',
   'js/boxart.js': 'sha256-iIFBpGS0nmco34W9tOjNSMdw/l76+rZBkvKam7EU7ns=',
   'js/boxes.js': 'sha256-vXcdZ1buz3j9pgTYx5sFomG81vuRLqzwHltP7nlfRE8=',
   'js/boxview.js': 'sha256-ekPK+oMGUwwkwoRsgROLvTTFmT4Vgd/yjnQv4aOp0oE=',
@@ -90,6 +90,7 @@ const FILES = {
   'js/stage.js': 'sha256-F0/gHRa3u1zjrTOsh/HH75AO7meVyKW7EMiFrHbHngs=',
   'js/state.js': 'sha256-wwU3TKXmS5B9dPnt6GjaQL8dCl/yqYkTGGfZoflyxbI=',
   'js/thumbs.js': 'sha256-DVlVFLtDbY1SQVjxgWsi3mxy/eu9U34g2rs/JvYjwYc=',
+  'js/transfer.js': 'sha256-olqSqVIqioT3vG01mvQeiiZUxlcd7QDWqS1jEMKbqTA=',
   'js/travel.js': 'sha256-/l9W4Q20i8ifV+xMWdPzHw/RNiLrNZo62c0ro00cjsw=',
   'js/trends.js': 'sha256-08C6yagNf9LYkXmrrEhAa8Vb7WrpmUqlShxAedCX5l0=',
   'js/tripdata.js': 'sha256-o+fEL26P1xuihOo+nzao/8FFXA+TAan3aTC9bX1jDEw=',
