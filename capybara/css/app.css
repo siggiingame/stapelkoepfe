@@ -433,3 +433,39 @@ dialog::backdrop { background: rgba(45, 24, 40, .5); animation: fade .2s; }
 .good s { font: 800 12px/1 "Nunito", sans-serif; color: var(--soft); }
 .sheet header .cash { display: inline-flex; padding: 6px 10px; border: 3px solid var(--ink); border-radius: 14px; background: #fff; font: 900 14px/1 "Nunito", sans-serif; }
 .btn:disabled { opacity: .55; }
+
+/* ---------- Familie: Weide, Mischen, Album ---------- */
+.family { display: grid; gap: 10px; }
+.family h3 { margin: 6px 2px 0; font-size: 19px; }
+.famrow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.famrow .btn { padding-inline: 6px; gap: 5px; font-size: 14px; }
+.famrow .btn .ico { width: 22px; height: 22px; }
+.herd { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.herdcard { display: grid; grid-template-columns: 64px minmax(0, 1fr); grid-template-rows: auto auto; align-items: center; column-gap: 8px; padding: 6px 8px 8px; background: #fff; border: 3px solid var(--edge); border-radius: 18px; }
+.herdcard canvas { grid-row: span 2; border-radius: 14px; background: var(--water); }
+.herdcard.on { border-color: var(--ink); background: #fff0cf; }
+.herdcard div { display: grid; gap: 2px; min-width: 0; } .herdcard b { font: 400 18px/1.1 var(--title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .herdcard small { font: 700 11.5px/1.15 "Nunito", sans-serif; color: var(--soft); }
+.herdcard .btn { min-height: 38px; padding: 4px 10px 6px; }
+.swap { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0; }
+.swapbtn { display: grid; justify-items: center; gap: 2px; padding: 6px; background: #fff; border: 3px solid var(--edge); border-radius: 16px; font: 900 13px/1.1 "Nunito", sans-serif; }
+.pickrow { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 8px; scrollbar-width: none; touch-action: pan-x; }
+.pickcap { flex: none; display: grid; justify-items: center; gap: 2px; width: 74px; padding: 5px 4px 6px; background: #fff; border: 3px solid var(--edge); border-radius: 16px; font: 900 12px/1.05 "Nunito", sans-serif; }
+.pickcap span { max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pickcap.on { border-color: var(--ink); background: #ffe9a0; }
+.pickcap:disabled { opacity: .35; }
+.bondbar { display: grid; grid-template-columns: 26px auto 1fr; align-items: center; gap: 8px; padding: 8px 12px; background: #fff; border: 3px solid var(--edge); border-radius: 16px; font: 900 13px/1.1 "Nunito", sans-serif; }
+.bondbar .ico { width: 24px; height: 24px; }
+.examples { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.example { display: grid; justify-items: center; gap: 2px; padding: 5px 2px 7px; background: #fff; border: 3px dashed var(--edge); border-radius: 16px; text-align: center; }
+.example small { font: 800 11px/1.1 "Nunito", sans-serif; color: var(--soft); }
+.family .why { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #fff; border: 3px solid var(--edge); border-radius: 16px; font: 800 13.5px/1.25 "Nunito", sans-serif; color: var(--soft); }
+.family .why .ico { flex: none; width: 24px; height: 24px; }
+.nest { display: grid; justify-items: center; gap: 6px; padding: 14px; background: #fff; border: 3px solid var(--ink); border-radius: 20px; text-align: center; }
+.nest .parents { display: flex; align-items: flex-end; gap: 6px; }
+.nest b { font: 400 20px/1.1 var(--title); } .nest small { font: 700 13px/1.25 "Nunito", sans-serif; color: var(--soft); }
+.albumtop { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; font: 800 12px/1.2 "Nunito", sans-serif; color: var(--soft); }
+.albumtop span { padding: 8px 4px; background: #fff; border: 3px solid var(--edge); border-radius: 14px; } .albumtop b { display: block; font: 400 22px/1 var(--title); color: var(--ink); }
+.album { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; }
+.acell { display: grid; justify-items: center; gap: 3px; padding: 5px 3px 7px; background: #fff; border: 3px solid var(--edge); border-radius: 16px; text-align: center; }
+.acell small { font: 800 11px/1.1 "Nunito", sans-serif; }
+.acell.unknown canvas { filter: brightness(0) opacity(.22); } .acell.unknown small { color: var(--soft); }

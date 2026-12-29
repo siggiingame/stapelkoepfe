@@ -65,15 +65,17 @@ test('Anziehen und wieder ausziehen, je Platz ein Teil', () => {
   S.dress(s, c, 'yuzu'); assert.equal(c.outfit.hat, 'yuzu'); S.dress(s, c, 'stroh'); assert.equal(c.outfit.hat, 'stroh'); S.dress(s, c, 'stroh'); assert.equal(c.outfit.hat, undefined);
 });
 
-test('bis zu sechs Capybaras, jedes weitere kostet mehr', () => {
-  const s = start(); s.coins = 5000; let last = -1;
+test('sechs Capybaras zu Hause, jedes weitere kommt auf die große Weide', () => {
+  const s = start(); s.coins = 9000; let last = -1;
   for (let i = 1; i < 6; i++) { const p = S.adoptPrice(s); assert.ok(p > last); last = p; assert.equal(S.adopt(s, { name: 'N' + i, fur: 'honig' }, T0 + i, Math.random).ok, true); }
   assert.equal(s.capys.length, 6); assert.equal(new Set(s.capys.map(c => c.id)).size, 6);
-  assert.equal(S.adopt(s, { name: 'X', fur: 'honig' }, T0).why, 'voll');
+  const r = S.adopt(s, { name: 'X', fur: 'honig' }, T0); assert.equal(r.ok, true); assert.equal(r.home, false);
+  assert.equal(s.capys.length, 6); assert.equal(s.herd.length, 1); assert.equal(s.herd[0].name, 'X');
 });
 
 test('besondere Fellfarben müssen erst gekauft sein', () => {
   const s = start(); s.coins = S.FUR_PRICE.galaxie + 1000; assert.equal(S.adopt(s, { name: 'G', fur: 'galaxie' }, T0).why, 'fell');
+  assert.equal(S.buy(s, 'fur', 'galaxie').why, 'gesperrt', 'seltene Felle erst ab Stufe 8'); s.level = 8;
   S.buy(s, 'fur', 'galaxie'); assert.equal(S.adopt(s, { name: 'G', fur: 'galaxie' }, T0).ok, true);
 });
 

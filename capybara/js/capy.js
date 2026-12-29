@@ -2,25 +2,15 @@
 
 import { INK, P, E, R, ink, line, flat, inside, at, cel, starPath, HEART, clamp } from './pen.js';
 import { WEAR, TOWEL } from './wear.js';
+import { VARIANTS } from './genes.js';
+import { coatOf, drawPattern, drawEar, drawTop, drawFace, heartCheeks, drawHeartCheek, drawSparkle, drawHalo, irisOf, solidBelly } from './coat.js';
 
 /**
  * Fellfarben. base = Fell, shade = Fell im Schatten, light = Bauch,
  * snout = Schnauze, Pfoten, nose = Nasenfeld, ear = Ohr innen.
  */
-export const FUR = {
-  klassisch: { name: 'Klassisch', base: '#d39a62', shade: '#b27841', light: '#ecc592', snout: '#a4693f', snoutS: '#87522f', nose: '#7a4729', ear: '#8d5636' },
-  honig: { name: 'Honig', base: '#f2b84b', shade: '#d5932a', light: '#ffdf97', snout: '#c98434', snoutS: '#a96a24', nose: '#8f5620', ear: '#b06f2b' },
-  schoko: { name: 'Schoko', base: '#8c5a3c', shade: '#6d422a', light: '#b98863', snout: '#6f4631', snoutS: '#583524', nose: '#4a2a1b', ear: '#55311f' },
-  vanille: { name: 'Vanille', base: '#f6e3c4', shade: '#dcc094', light: '#fff6e6', snout: '#cfa878', snoutS: '#b48b5b', nose: '#94683f', ear: '#d9a28a' },
-  nebel: { name: 'Nebelgrau', base: '#aab0bd', shade: '#858c9c', light: '#d6dae2', snout: '#737a8b', snoutS: '#5c6273', nose: '#4b5061', ear: '#6c7284' },
-  erdbeer: { name: 'Erdbeer', base: '#ffabb9', shade: '#ee8398', light: '#ffd9df', snout: '#e0728a', snoutS: '#c65b74', nose: '#a8435c', ear: '#d4637c' },
-  minze: { name: 'Minze', base: '#8fdcc0', shade: '#5fbd9b', light: '#cdf5e5', snout: '#4fa78a', snoutS: '#3d8d73', nose: '#2f725d', ear: '#489c80' },
-  himmel: { name: 'Himmel', base: '#8fc9f5', shade: '#60a5dc', light: '#cfe9fd', snout: '#4f8fc7', snoutS: '#3d77ab', nose: '#2f5f8d', ear: '#4a86bb' },
-  lavendel: { name: 'Lavendel', base: '#c6a8f0', shade: '#a182d6', light: '#e6d8fb', snout: '#8667bd', snoutS: '#7052a4', nose: '#583f86', ear: '#7f60b5' },
-  melone: { name: 'Melone', base: '#6cc56a', shade: '#46a04b', light: '#ff8d97', snout: '#3a8a44', snoutS: '#2d7037', nose: '#235a2c', ear: '#ff8d97', stripes: '#3f9a48' },
-  panda: { name: 'Panda', base: '#fbf7f0', shade: '#d9d3c8', light: '#fffdf9', snout: '#77707f', snoutS: '#5f5967', nose: '#48434f', ear: '#48434f', patch: '#5f5967' },
-  galaxie: { name: 'Galaxie', base: '#5f4fc0', shade: '#44379a', light: '#8f7ce6', snout: '#8a77e0', snoutS: '#6f5dc6', nose: '#3a2d86', ear: '#ff8fd2', stars: true },
-};
+/** Alle Felle zum Kaufen: Name, Farben, Stufe und Anlagen. Aus den Erbanlagen gebaut, siehe genes.js. */
+export const FUR = Object.fromEntries(Object.entries(VARIANTS).map(([id, v]) => [id, { ...coatOf({ fur: id }), name: v.name, tier: v.tier, genes: v.genes }]));
 
 const BODY = P('M-66 -160 C-108 -140 -134 -96 -134 -50 C-134 -12 -108 0 -70 0 L70 0 C108 0 134 -12 134 -50 C134 -96 108 -140 66 -160 Z');
 const BELLY = E(0, -52, 82, 66);
@@ -52,8 +42,9 @@ function eye(c, f, p, side) {
   const rx = wide ? 21 : 19.5, ry = wide ? 25 : 23.5, ball = E(0, 0, rx, ry);
   flat(c, ball, '#2a1610');
   inside(c, ball, () => {
-    flat(c, E(0, 17, 16, 13), '#7d472a', 0.9);
-    flat(c, E(0, 24, 11, 9), '#c98149', 0.8);
+    const [i1, i2] = irisOf(f, side);
+    flat(c, E(0, 17, 16, 13), i1, 0.9);
+    flat(c, E(0, 24, 11, 9), i2, 0.8);
     flat(c, E(-6 + p.lookX * 3, -8 + p.lookY * 3 + lid * 9, 7.6, 8.8), '#fff');
     flat(c, E(7 + p.lookX * 2, 7 + p.lookY * 2 + lid * 4, 3.4, 3.8), '#fff', 0.95);
   });
@@ -118,19 +109,7 @@ function arm(c, f, side, angle, sleeve) {
   });
 }
 
-/** Muster im Fell: Melonenstreifen, Sterne. */
-function pattern(c, f, where) {
-  if (f.stripes) {
-    if (where === 'body') line(c, 'M-116 -120 Q-96 -70 -122 -10 M-86 -150 Q-74 -110 -88 -60 M116 -120 Q96 -70 122 -10 M86 -150 Q74 -110 88 -60', 13, f.stripes);
-    else line(c, 'M-60 -108 Q-44 -80 -58 -52 M-20 -110 Q-8 -82 -20 -48 M20 -110 Q30 -82 18 -48 M58 -108 Q46 -82 56 -56 M-114 6 Q-96 14 -96 40 M114 6 Q96 14 96 40', 12, f.stripes);
-  }
-  if (f.stars) {
-    const list = where === 'body' ? [[-104, -70, 8], [-86, -118, 5], [102, -84, 6], [84, -126, 8], [-52, -30, 5], [40, -84, 6], [-20, -92, 4], [54, -34, 7]]
-      : [[-58, -76, 8], [-14, -70, 5], [34, -80, 7], [70, -66, 4], [-92, 52, 6], [94, 60, 7], [-34, -48, 4], [12, -46, 4]];
-    for (const [x, y, r] of list) at(c, x, y, () => flat(c, starPath(r, 0.45), '#ffe9a8'), x);
-  }
-  if (f.patch && where === 'head') for (const s of [-1, 1]) flat(c, E(s * 73, -22, 31, 36, s * 0.35), f.patch);
-}
+const pattern = (c, f, where, t) => drawPattern(c, f, where, t);
 
 /** Schlammflecken. Je schmutziger, desto mehr davon. */
 function mud(c, where, dirt) {
@@ -145,18 +124,18 @@ function mud(c, where, dirt) {
 
 /** Zeichnet ein Capybara. look: { fur, outfit }, pose: Teilmenge von REST. */
 export function drawCapy(c, look, pose) {
-  const p = { ...REST, ...pose }, f = FUR[look.fur] || FUR.klassisch;
+  const p = { ...REST, ...pose }, f = coatOf(look);
   const lx = p.lookX, ly = p.lookY, o = look.outfit || {};
   const hat = p.topper || (p.towel ? TOWEL : WEAR[o.hat]), face = WEAR[o.face], neck = WEAR[o.neck], body = WEAR[o.body], back = WEAR[o.back];
   c.save();
   c.translate(0, -p.hop); c.rotate(p.lean); c.scale(p.sx, p.sy);
 
   // Körper
+  drawHalo(c, f);
   back?.draw(c, p.t);
   cel(c, BODY, f.base, f.shade, -12, -6, 0);
-  inside(c, BODY, () => { pattern(c, f, 'body'); flat(c, BELLY, f.light, f.stripes ? 1 : 0.75); });
-  if (f.stripes) for (const [x, y] of [[-34, -70], [0, -84], [34, -70], [-18, -44], [18, -44]]) flat(c, E(x, y, 4, 6.5), '#5c2430');
-  if (!f.stripes) line(c, 'M-112 -88 l10 5 M-117 -70 l11 4 M112 -88 l-10 5 M117 -70 l-11 4', 4.5, f.shade);
+  inside(c, BODY, () => { pattern(c, f, 'body', p.t); flat(c, BELLY, f.light, solidBelly(f) ? 1 : 0.75); pattern(c, f, 'over', p.t); });
+  if (f.p === 'keins') line(c, 'M-112 -88 l10 5 M-117 -70 l11 4 M112 -88 l-10 5 M117 -70 l-11 4', 4.5, f.shade);
   if (body?.cloth) inside(c, BODY, () => body.cloth(c));
   if (p.dirt > 0.05) inside(c, BODY, () => mud(c, 'body', p.dirt));
   line(c, BODY, 5.5);
@@ -183,21 +162,22 @@ function drawHead(c, f, p, hat, face) {
   const lx = p.lookX, ly = p.lookY;
   if (!hat?.noEars) for (const s of [-1, 1]) at(c, s * 74 - lx * 5, -90 - ly * 4, () => {
     c.scale(s, 1); c.rotate(0.5 + p.ear);
-    cel(c, E(0, 0, 19, 23), f.base, f.shade, -4, -4, 5.5);
-    flat(c, E(1, 3, 9.5, 12.5), f.ear);
+    drawEar(c, f);
   });
-  if (!hat) cel(c, TUFT, f.base, f.shade, -4, -2, 5);
+  const top = !hat && drawTop(c, f);
+  if (!hat && !top) cel(c, TUFT, f.base, f.shade, -4, -2, 5);
   cel(c, HEAD, f.base, f.shade, -12, -6, 0);
-  if (f.stripes || f.stars || f.patch) inside(c, HEAD, () => pattern(c, f, 'head'));
+  if (f.p !== 'keins' || f.shine) inside(c, HEAD, () => pattern(c, f, 'head', p.t));
+  inside(c, HEAD, () => drawFace(c, f));
   if (p.dirt > 0.05) inside(c, HEAD, () => mud(c, 'head', p.dirt));
   line(c, 'M-96 58 l11 -4 M-91 72 l10 -6 M96 58 l-11 -4 M91 72 l-10 -6', 4.5, f.shade);
   line(c, HEAD, 5.5);
-  if (!hat) flat(c, P('M-17 -101 H17 V-88 Q0 -82 -17 -88Z'), f.base);
+  if (!hat && !top) flat(c, P('M-17 -101 H17 V-88 Q0 -82 -17 -88Z'), f.base);
 
   // Backen
   const mx = lx * 14, my = ly * 9;
   c.save(); c.globalAlpha *= clamp(p.blush);
-  for (const s of [-1, 1]) flat(c, E(s * 92 + lx * 6, 30 + ly * 5, 17, 11), '#ff8b8b', 0.8);
+  for (const s of [-1, 1]) if (heartCheeks(f)) drawHeartCheek(c, s * 92 + lx * 6, 30 + ly * 5); else flat(c, E(s * 92 + lx * 6, 30 + ly * 5, 17, 11), '#ff8b8b', 0.8);
   c.restore();
 
   // Schnauze
@@ -220,12 +200,13 @@ function drawHead(c, f, p, hat, face) {
   }
   if (face) at(c, lx * 7 * (face.move || 1), ly * 6 * (face.move || 1), () => face.draw(c));
   if (hat) at(c, -lx * 4, -97 - ly * 2, () => hat.draw(c, p.t));
+  drawSparkle(c, f, p.t);
 }
 
 const LOAF = P('M-92 0 C-104 -8 -106 -40 -98 -62 C-88 -88 -52 -94 0 -94 C52 -94 88 -88 98 -62 C106 -40 104 -8 92 0 Z');
 /** Liegendes Capybara, rund wie ein Brotlaib: 200 breit, 94 hoch, Nullpunkt unten in der Mitte. */
 export function drawLoaf(c, fur, pose) {
-  const p = { ...REST, ...pose }, f = FUR[fur] || FUR.klassisch;
+  const p = { ...REST, ...pose }, f = coatOf(typeof fur === 'string' ? { fur } : fur);
   cel(c, LOAF, f.base, f.shade, -9, -7, 0);
   inside(c, LOAF, () => { flat(c, E(34, -4, 52, 26), f.light, 0.7); at(c, 0, -40, () => { c.scale(0.8, 0.5); pattern(c, f, 'body'); }); });
   line(c, 'M80 -70 l-9 5 M88 -54 l-10 3', 4.5, f.shade); line(c, LOAF, 5.5);

@@ -17,6 +17,9 @@ import { installHint, installSteps, registerWorker, standalone, whenOffline } fr
 import { SETS, TIERS } from './sets.js';
 import * as E from './econ.js';
 import { market } from './market.js';
+import { familySheet } from './familyview.js';
+import { mixName } from './genes.js';
+import { nestLeft } from './family.js';
 
 const $ = id => document.getElementById(id);
 const pick = list => list[Math.floor(Math.random() * list.length)];
@@ -30,7 +33,7 @@ const TIPS = {
 };
 
 const app = {
-  s: null, stage: null, slot: 'hat', trying: null, shelfKey: '', idle: 0,
+  s: null, stage: null, nestTick: 0, slot: 'hat', trying: null, shelfKey: '', idle: 0,
   get friends() { return friends; }, // für die Fehlersuche
 
   /* ---------- Rückmeldungen aus Bühne und Spielen ---------- */
@@ -85,7 +88,7 @@ const app = {
   enter(room) {
     for (const id of Object.keys(ROOMS)) { const t = $(`t-${id}`); if (id === room) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); }
     const tools = $('tools'), side = $('side'); tools.replaceChildren(); side.replaceChildren(); this.shelfKey = ''; this.bedKey = '';
-    if (room === 'wiese') side.append(h('button', { class: 'round', 'aria-label': 'Landschaft wechseln', icon: 'hill', onclick: () => { play('tap'); placeSheet(); } }), h('button', { class: 'round', id: 'questbtn', 'aria-label': 'Aufgaben und Laden', onclick: () => { play('tap'); market(this); } }, ico('quest'), h('span', { class: 'badge new', hidden: true })), h('button', { class: 'round', id: 'friendsbtn', 'aria-label': 'Freunde', onclick: () => openFriends() }, ico('friends'), h('span', { class: 'badge new', hidden: true })));
+    if (room === 'wiese') side.append(h('button', { class: 'round', 'aria-label': 'Landschaft wechseln', icon: 'hill', onclick: () => { play('tap'); placeSheet(); } }), h('button', { class: 'round', id: 'nestbtn', hidden: !this.s.nest, 'aria-label': 'Nest', onclick: () => { play('tap'); familySheet(this, 'mischen'); } }, ico('nest'), h('span', { class: 'badge new', hidden: true, text: '!' })), h('button', { class: 'round', id: 'questbtn', 'aria-label': 'Aufgaben und Laden', onclick: () => { play('tap'); market(this); } }, ico('quest'), h('span', { class: 'badge new', hidden: true })), h('button', { class: 'round', id: 'friendsbtn', 'aria-label': 'Freunde', onclick: () => openFriends() }, ico('friends'), h('span', { class: 'badge new', hidden: true })));
     if (room === 'kueche') { tools.append(h('div', { class: 'shelf', id: 'shelf' })); this.shelf(); dragFood($('shelf')); }
     if (room === 'bett') { tools.append(h('div', { class: 'bedbar', id: 'bedbar' })); this.bedbar(room); }
     if (room === 'schrank') { tools.append(h('div', { class: 'closet', id: 'closet' })); this.closet(); side.append(h('button', { class: 'round', 'aria-label': 'Zufälliges Outfit', icon: 'dice', onclick: () => this.surprise() }), h('button', { class: 'round', 'aria-label': 'Alles ausziehen', icon: 'naked', onclick: () => this.undress() })); }
@@ -134,11 +137,12 @@ const app = {
   closet() {
     const el = $('closet'); if (!el) return; const s = this.s, c = S.active(s), old = el.querySelector('.grid'), x = old && el.dataset.slot === this.slot ? old.scrollLeft : 0; el.dataset.slot = this.slot;
     const cell = (kind, id, name, price, mine, on, art, tier = 'normal', lock = '') => h('button', { class: `cell t-${tier}${mine ? ' mine' : ''}${on ? ' on' : ''}${lock && !mine ? ' locked' : ''}${this.trying?.id === id ? ' try' : ''}`, 'aria-label': `${name}${mine ? on ? ', angezogen' : '' : lock ? `, gesperrt: ${lock}` : `, ${price} Münzen`}`, 'aria-pressed': on ? 'true' : 'false', onclick: () => this.wear(kind, id) }, art, mine ? null : h('span', { class: 'price' }, ico(lock ? 'lock' : 'coin'), String(price)));
-    const cells = this.slot === 'sets' ? this.setCells(cell) : this.slot === 'fur' ? Object.keys(FUR).map(id => { const mine = !!s.furs[id]; return cell('fur', id, FUR[id].name, S.FUR_PRICE[id], mine, c.fur === id, T.portrait(document.createElement('canvas'), { fur: id, outfit: {} }, mine ? 62 : 52)); })
+    const cells = this.slot === 'sets' ? this.setCells(cell) : this.slot === 'fur' ? [...(c.genes ? [cell('fur', 'eigen', `Eigenes Fell: ${mixName(c.genes)}`, 0, true, c.fur === 'eigen', T.portrait(document.createElement('canvas'), { fur: 'eigen', genes: c.genes, outfit: {} }, 62), 'normal')] : []),
+      ...Object.keys(FUR).map(id => { const mine = !!s.furs[id], lock = mine ? '' : E.furUnlocked(s, FUR[id].tier).why; return cell('fur', id, FUR[id].name, S.FUR_PRICE[id], mine, c.fur === id, T.portrait(document.createElement('canvas'), { fur: id, outfit: {} }, mine ? 62 : 52), FUR[id].tier, lock); })]
       : Object.values(WEAR).filter(w => w.slot === this.slot).map(w => { const mine = !!s.wear[w.id], lock = w.set ? E.unlocked(s, w.set).why : ''; return cell('wear', w.id, w.name, w.price, mine, c.outfit[w.slot] === w.id, T.wearThumb(w.id, 64, mine ? 70 : 52), w.tier, lock); });
     const t = this.trying, set = t?.kind === 'set' && SETS[t.id], missing = set ? set.parts.filter(p => !s.wear[p]) : [];
     const price = t && (t.kind === 'fur' ? S.FUR_PRICE[t.id] : set ? missing.reduce((a, p) => a + WEAR[p].price, 0) : WEAR[t.id].price), name = t && (t.kind === 'fur' ? `Fell ${FUR[t.id].name}` : set ? `${set.name}: ${missing.length} ${missing.length === 1 ? 'Teil fehlt' : 'Teile fehlen'}` : WEAR[t.id].name);
-    const lock = t && (set ? E.unlocked(s, t.id).why : t.kind === 'wear' && WEAR[t.id].set ? E.unlocked(s, WEAR[t.id].set).why : '');
+    const lock = t && (set ? E.unlocked(s, t.id).why : t.kind === 'fur' ? E.furUnlocked(s, FUR[t.id].tier).why : WEAR[t.id].set ? E.unlocked(s, WEAR[t.id].set).why : '');
     if (t) $('tip').hidden = true; else this.tip('schrank');
     el.replaceChildren(...[t && h('div', { class: `buybar${this.slot === 'body' || set ? ' up' : ''}` }, h('span', { text: name }), lock ? h('span', { class: 'why' }, ico('lock'), lock) : h('button', { class: 'btn small', 'aria-disabled': s.coins < price ? 'true' : null, onclick: () => this.buyTry(price) }, set ? 'Alles kaufen' : 'Kaufen', money(price))),
       h('div', { class: 'chips', role: 'group', 'aria-label': 'Fächer' }, [...SLOTS, { id: 'sets', name: 'Sets' }, { id: 'fur', name: 'Fell' }].map(q => h('button', { class: 'chip', 'aria-pressed': q.id === this.slot ? 'true' : 'false', onclick: () => { play('tap'); this.slot = q.id; this.stopTry(); this.closet(); } }, q.name))),
@@ -150,7 +154,7 @@ const app = {
     const s = this.s, c = S.active(s), worn = new Set(Object.values(c.outfit));
     return Object.entries(SETS).map(([id, set]) => {
       const have = set.parts.filter(p => s.wear[p]).length, all = have === set.parts.length, on = set.parts.every(p => worn.has(p)), outfit = Object.fromEntries(set.parts.map(p => [WEAR[p].slot, p]));
-      const b = cell('set', id, `${set.name}, ${TIERS[set.tier].name}, ${have} von ${set.parts.length}`, `${have}/${set.parts.length}`, all, on, T.portrait(document.createElement('canvas'), { fur: c.fur, outfit }, 52, { open: 0.3 }), set.tier, E.unlocked(s, id).why);
+      const b = cell('set', id, `${set.name}, ${TIERS[set.tier].name}, ${have} von ${set.parts.length}`, `${have}/${set.parts.length}`, all, on, T.portrait(document.createElement('canvas'), { fur: c.fur, genes: c.genes, outfit }, 52, { open: 0.3 }), set.tier, E.unlocked(s, id).why);
       const lock = !all && E.unlocked(s, id).why; b.querySelector('.price')?.remove(); b.classList.add('setcell');
       b.prepend(h('small', { class: 'setname', text: set.name })); b.append(h('span', { class: 'price' }, ico(lock ? 'lock' : 'set'), `${have}/${set.parts.length}`));
       b.setAttribute('aria-label', `Set ${set.name}, ${TIERS[set.tier].name}, ${have} von ${set.parts.length} Teilen${on ? ', angezogen' : ''}${lock ? `, gesperrt: ${lock}` : ''}`);
@@ -161,7 +165,7 @@ const app = {
   wear(kind, id) {
     const s = this.s, c = S.active(s), me = this.stage.me; if (c.sleeping) S.sleep(s, c, false);
     if (kind === 'set') return this.wearSet(id);
-    if (kind === 'fur' ? s.furs[id] : s.wear[id]) {
+    if (kind === 'fur' ? s.furs[id] || (id === 'eigen' && c.genes) : s.wear[id]) {
       this.stopTry(); if (kind === 'fur') { if (c.fur !== id) { c.fur = id; this.stage.dressed(true); } } else { S.dress(s, c, id); if (c.outfit[this.slot] === id) this.dressedSet(); else { play('pop'); me.poke(4); } } this.seen('anziehen'); this.done();
     } else if (this.trying?.id === id) { this.stopTry(); play('pop'); } else { this.stopTry(); this.trying = { kind, id }; if (kind === 'fur') me.previewFur = id; else me.preview = { [WEAR[id].slot]: id }; play('pop'); me.poke(5); me.do('surprise'); }
     this.closet();
@@ -190,7 +194,7 @@ const app = {
       let last = null; for (const p of missing) { const r = S.buy(s, 'wear', p); if (!r.ok) return broke(r); last = r; }
       this.stopTry(); for (const p of SETS[id].parts) c.outfit[WEAR[p].slot] = p; play('buy'); this.pay(); this.dressedSet(); this.seen('anziehen'); this.done(last); return this.closet();
     }
-    const r = S.buy(s, kind, id); if (!r.ok) return r.why === 'gesperrt' ? toast(E.unlocked(s, WEAR[id].set).why, 'lock') : broke(r, price);
+    const r = S.buy(s, kind, id); if (!r.ok) return r.why === 'gesperrt' ? toast(kind === 'fur' ? E.furUnlocked(s, FUR[id].tier).why : E.unlocked(s, WEAR[id].set).why, 'lock') : broke(r, price);
     this.stopTry(); if (kind === 'fur') c.fur = id; else c.outfit[WEAR[id].slot] = id; play('buy'); this.pay(); if (kind === 'fur') this.stage.dressed(true); else this.dressedSet(); this.seen('anziehen'); this.done(r); this.closet();
   },
   surprise() {
@@ -216,6 +220,7 @@ const app = {
   /** Zeigt an, wie viel Neues bei den Freunden wartet. */
   news() {
     const n = friends?.count || 0, b = $('friendsbtn'), qn = this.s?.capys.length ? E.ready(this.s) : 0, qb = $('questbtn'); $('t-wiese')?.classList.toggle('post', n + qn > 0);
+    const nb = $('nestbtn'); if (nb) { const ready = !!this.s?.nest && !nestLeft(this.s, Date.now()); nb.hidden = !this.s?.nest; nb.querySelector('.badge').hidden = !ready; nb.setAttribute('aria-label', ready ? 'Nest, das Baby ist da' : 'Nest'); }
     if (qb) { const g = qb.querySelector('.badge'); g.textContent = qn; g.hidden = !qn; qb.setAttribute('aria-label', qn ? `Aufgaben und Laden, ${qn} zum Abholen` : 'Aufgaben und Laden'); }
     if (!b) return;
     const badge = b.querySelector('.badge'); badge.textContent = n > 9 ? '9+' : n; badge.hidden = !n; b.setAttribute('aria-label', n ? `Freunde, ${n} neu` : 'Freunde');
@@ -305,7 +310,10 @@ function bandSheet() {
         h('div', { class: 'minis' }, S.STATS.map(k => { const i = h('i', { class: c[k] < 25 ? 'low' : null }); i.style.width = `${Math.max(6, c[k])}%`; return h('span', { 'aria-label': `${GAUGE[k][1]} ${Math.round(c[k])}` }, ico(GAUGE[k][0]), h('em', {}, i)); })),
         c.favKnown && h('div', { class: 'fav' }, T.foodThumb(c.fav, 20), `Liebt ${FOOD[c.fav].name}`)),
       h('button', { class: 'round', 'aria-label': `${c.name} umbenennen`, icon: 'pencil', onclick: () => rename(c) })); };
-  sheet('Deine Bande', h('div', { class: 'pets' }, s.capys.map(row), price === null ? h('p', { class: 'note', text: 'Deine Bande ist komplett. Mehr Platz ist auf der Wiese nicht.' }) : h('button', { class: 'btn wide newpet', onclick: () => { if (s.coins < price) return broke({ missing: price - s.coins }); adoptBox(false); } }, ico('plus'), 'Neues Capybara', money(price)),
+  const fam = tab => () => { play('tap'); familySheet(app, tab, () => bandSheet()); };
+  sheet('Deine Bande', h('div', { class: 'pets' }, s.capys.map(row),
+    h('div', { class: 'famrow' }, h('button', { class: 'btn small pale', onclick: fam('weide') }, ico('hill'), s.herd.length ? `Weide (${s.herd.length})` : 'Weide'), h('button', { class: 'btn small pale', onclick: fam('mischen') }, ico('heart'), s.nest ? (nestLeft(s, Date.now()) ? 'Nest' : 'Baby da!') : 'Mischen'), h('button', { class: 'btn small pale', onclick: fam('album') }, ico('set'), 'Album')),
+    price === null ? h('p', { class: 'note', text: 'Deine Bande ist komplett. Mehr Platz ist auch auf der großen Weide nicht.' }) : h('button', { class: 'btn wide newpet', onclick: () => { if (s.coins < price) return broke({ missing: price - s.coins }); adoptBox(false); } }, ico('plus'), 'Neues Capybara', money(price)),
     h('button', { class: 'btn wide blue', onclick: () => openFriends() }, ico('friends'), 'Freunde besuchen')));
 }
 
@@ -327,10 +335,10 @@ function livePreview(w, ht, look) {
 
 /** Ein neues Capybara aussuchen. first = ganz am Anfang, geschenkt. */
 function adoptBox(first) {
-  const s = app.s, price = S.adoptPrice(s), used = s.capys.map(c => c.fur), furs = Object.keys(FUR).filter(f => s.furs[f]); let fur = furs.find(f => !used.includes(f)) || furs[0];
-  const live = livePreview(210, innerHeight < 480 ? 104 : innerHeight < 640 ? 170 : 230, { fur }), f = nameField(pick(S.NAMES.filter(n => !s.capys.some(c => c.name === n)))), dots = h('div', { class: 'furs', role: 'group', 'aria-label': 'Fellfarbe' });
+  const s = app.s, price = S.adoptPrice(s), used = S.everyone(s).map(c => c.fur), furs = Object.keys(FUR).filter(f => s.furs[f]); let fur = furs.find(f => !used.includes(f)) || furs[0];
+  const live = livePreview(210, innerHeight < 480 ? 104 : innerHeight < 640 ? 170 : 230, { fur }), free = S.NAMES.filter(n => !S.everyone(s).some(c => c.name === n)), f = nameField(pick(free.length ? free : S.NAMES)), dots = h('div', { class: 'furs', role: 'group', 'aria-label': 'Fellfarbe' });
   const paint = () => dots.replaceChildren(...furs.map(id => { const b = h('button', { class: 'fur', 'aria-label': FUR[id].name, 'aria-pressed': id === fur ? 'true' : 'false', onclick: () => { fur = id; live.a.capy.fur = id; live.a.do(pick(['yay', 'wave', 'surprise'])); play('pop'); paint(); } }); b.style.setProperty('--b', FUR[id].base); b.style.setProperty('--l', FUR[id].light); return b; })); paint(); setTimeout(() => live.a.do('wave'), 500);
-  const go = () => { const r = S.adopt(s, { name: f.input.value, fur }, Date.now()); if (!r.ok) return broke(r); write(s); close(); play('yay'); if (first) return begin(true); app.enter('wiese'); app.stage.room === 'wiese' ? app.stage.seat(true) : app.stage.go('wiese'); app.stage.me.do('yay'); app.party(); app.done(r); app.tip(); toast(`Willkommen in der Bande, ${r.capy.name}!`, 'heart', 2600); };
+  const go = () => { const r = S.adopt(s, { name: f.input.value, fur }, Date.now()); if (!r.ok) return broke(r); write(s); close(); play('yay'); if (first) return begin(true); if (!r.home) { app.done(r); return toast(`${r.capy.name} grast auf der großen Weide. Unter „Deine Bande“ kannst du tauschen.`, 'hill', 3200); } app.enter('wiese'); app.stage.room === 'wiese' ? app.stage.seat(true) : app.stage.go('wiese'); app.stage.me.do('yay'); app.party(); app.done(r); app.tip(); toast(`Willkommen in der Bande, ${r.capy.name}!`, 'heart', 2600); };
   pop('Neues Capybara', [h('h2', { text: first ? 'Such dir ein Capybara aus!' : 'Neues Capybara' }), live.k, dots, f.box, first ? null : h('p', { class: 'note', text: 'Mehr Fellfarben gibt es im Schrank.' }), h('div', { class: 'row' }, first ? null : h('button', { class: 'btn pale', onclick: () => bandSheet() }, 'Zurück'), h('button', { class: 'btn green', onclick: go }, first ? 'Los geht’s!' : 'Aufnehmen', first ? null : money(price)))], { locked: first });
 }
 
@@ -369,7 +377,7 @@ async function boot() {
   new ResizeObserver(() => measureAll()).observe($('app')); addEventListener('orientationchange', () => setTimeout(measureAll, 250));
   document.addEventListener('visibilitychange', () => { const off = document.hidden; audioSleep(off); if (off) { S.tick(app.s, Date.now()); write(app.s); app.stage.stop(); pauseGame(true); friends?.hide(); } else { S.tick(app.s, Date.now()); app.refresh(); if (!$('ui').hidden) app.stage.start(); pauseGame(false); friends?.show(); } });
   addEventListener('pagehide', () => write(app.s));
-  setInterval(() => { arrive(); if (document.hidden || !app.s.capys.length) return; S.tick(app.s, Date.now()); if (!gameOpen()) app.refresh(); }, 1000); setInterval(() => { if (!document.hidden) app.save(); }, 15000);
+  setInterval(() => { arrive(); if (document.hidden || !app.s.capys.length) return; S.tick(app.s, Date.now()); if (!gameOpen()) app.refresh(); if (app.s.nest && ++app.nestTick % 20 === 0) app.news(); }, 1000); setInterval(() => { if (!document.hidden) app.save(); }, 15000);
   registerWorker(() => !gameOpen() && !dialogOpen() && !friends?.visiting); navigator.storage?.persist?.().catch(() => {});
   const other = await cloud.start(app.s, s => { late = s; }); if (other) { app.s = other; S.tick(app.s, Date.now()); setSound(app.s.sound); setMusic(app.s.music); } alsoSave(s => cloud.push(s));
   if (app.s.capys.length) begin(false); else if (installHint() && !standalone() && matchMedia('(pointer: coarse)').matches) welcome(); else adoptBox(true);

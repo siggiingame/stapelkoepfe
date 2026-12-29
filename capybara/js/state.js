@@ -5,14 +5,18 @@ import { WEAR } from './wear.js';
 import { FUR } from './capy.js';
 import { PLACES } from './rooms.js';
 import { TIERS, SETS, fullSet } from './sets.js';
-import { blankStats, STAT_KEYS, QUESTS, track, gameCoins, canBuy, eventNow, questsFor, stall, dayKey } from './econ.js';
+import { blankStats, STAT_KEYS, QUESTS, track, gameCoins, canBuy, furUnlocked, eventNow, questsFor, stall, dayKey } from './econ.js';
+import { VARIANTS, cleanGenes, looksOf, variantOf, geneKey, mixName } from './genes.js';
 export { track };
 
-/** Version 2: neue Preise, Sets, Aufgaben und Tagesladen. Ältere Stände werden beim Laden übernommen. */
-export const VERSION = 2;
+/** Version 2: neue Preise, Sets, Aufgaben und Tagesladen. Version 3: Erbanlagen, Mischen, große Weide, Album.
+ * Ältere Stände werden beim Laden übernommen. */
+export const VERSION = 3;
+/** So viele Capybaras wohnen zu Hause. Alle weiteren grasen auf der großen Weide und können jederzeit tauschen. */
 export const MAX_CAPYS = 6;
-/** Preis für das erste, zweite, dritte … Capybara. */
-export const ADOPT_PRICE = [0, 50, 150, 300, 500, 800];
+export const MAX_HERD = 60;
+/** Preis für das erste, zweite, dritte … Capybara. Danach bleibt es beim letzten Preis. */
+export const ADOPT_PRICE = [0, 50, 150, 300, 500, 800, 1000, 1200, 1400, 1600];
 export const STATS = ['food', 'fun', 'clean', 'energy'];
 
 /** So viel sinkt ein Wert pro Stunde. Es passiert nie etwas Schlimmes, die Capybaras werden nur unzufrieden. */
@@ -25,7 +29,9 @@ const CUDDLES = 24, CUDDLES_PER_HOUR = 20;
 
 /** Fellfarben, die von Anfang an zur Auswahl stehen. Der Rest wird gekauft. */
 export const FREE_FURS = ['klassisch', 'honig', 'schoko', 'vanille', 'nebel'];
-export const FUR_PRICE = { erdbeer: 360, minze: 360, himmel: 360, lavendel: 360, panda: 600, melone: 750, galaxie: 1200 };
+/** Fellpreise nach Stufe. Wer ein Fell schon hat, behält es. */
+export const FUR_TIER_PRICE = { normal: 400, selten: 1500, episch: 4500, legendaer: 15000 };
+export const FUR_PRICE = Object.fromEntries(Object.entries(VARIANTS).filter(([id]) => !FREE_FURS.includes(id)).map(([id, v]) => [id, FUR_TIER_PRICE[v.tier]]));
 
 /** Ab so vielen Freundschaftspunkten gibt es das nächste Herz. */
 export const HEARTS = [0, 40, 130, 280, 500];
@@ -50,10 +56,11 @@ export function today(now) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
-export function newCapy({ name, fur }, now, rnd = Math.random) {
+export function newCapy({ name, fur, genes }, now, rnd = Math.random) {
+  const g = genes && cleanGenes(genes);
   return {
     id: `c${Math.floor(now).toString(36)}${Math.floor(rnd() * 1e6).toString(36)}`,
-    name: cleanName(name), fur: known(FUR, fur) ? fur : 'klassisch', born: now, love: 0,
+    name: cleanName(name), fur: known(FUR, fur) || (fur === 'eigen' && g) ? fur : 'klassisch', ...(g ? { genes: g } : {}), born: now, love: 0,
     fav: pick(Object.keys(FOOD).filter(id => !FOOD[id].drink), rnd), favKnown: false,
     food: 55, fun: 60, clean: 48, energy: 85, sleeping: false, cuddle: CUDDLES,
     outfit: {},
@@ -72,10 +79,37 @@ export function newGame(now) {
     gift: '', streak: 0,
     sound: true, music: true, seen: {},
     stats: blankStats(), sets: {}, q: null, w: null, earn: null, deals: {},
+    herd: [], bonds: {}, fed: null, nest: null, album: { v: Object.fromEntries(FREE_FURS.map(f => [f, true])), m: {} },
   };
 }
 
 export const active = s => s.capys.find(c => c.id === s.active) || s.capys[0] || null;
+/** Alle Capybaras, zu Hause und auf der Weide. */
+export const everyone = s => [...s.capys, ...(s.herd || [])];
+export const find = (s, id) => everyone(s).find(c => c.id === id) || null;
+
+/* ---------- Album ---------- */
+
+/** Trägt ein Aussehen ins Album ein. Gibt true zurück, wenn es neu war. */
+export function discover(s, c, now = s.t) {
+  const g = looksOf(c), id = variantOf(g);
+  if (id) { if (s.album.v[id]) return false; s.album.v[id] = true; return true; }
+  const k = geneKey(g); if (s.album.m[k]) return false;
+  s.album.m[k] = { n: mixName(g), t: now }; return true;
+}
+
+/* ---------- Freundschaft unter Capybaras ---------- */
+
+/** Capybaras werden Freunde, wenn sie am selben Tag gefüttert werden. Ab so vielen Tagen sind sie gute Freunde. */
+export const GOOD_FRIENDS = 3;
+export const pairKey = (a, b) => [a, b].sort().join('|');
+export const bond = (s, a, b) => s.bonds[pairKey(a, b)] || 0;
+function fedToday(s, c) {
+  const day = today(s.t); if (s.fed?.day !== day) s.fed = { day, ids: [] };
+  if (s.fed.ids.includes(c.id)) return;
+  for (const id of s.fed.ids) if (s.capys.some(x => x.id === id)) { const k = pairKey(id, c.id); s.bonds[k] = Math.min(99, (s.bonds[k] || 0) + 1); }
+  s.fed.ids.push(c.id);
+}
 
 /** Lässt die Zeit bis jetzt vergehen, auch die, in der die App zu war. */
 export function tick(s, now) {
@@ -137,6 +171,7 @@ export function feed(s, c, id) {
   c.food = clamp(c.food + f.fill); c.fun = clamp(c.fun + f.fun + (fav ? 12 : 0));
   c.energy = clamp(c.energy + f.wake); c.clean = clamp(c.clean - 1.5);
   const discovered = fav && !c.favKnown; if (fav) c.favKnown = true;
+  fedToday(s, c);
   const grew = love(c, fav ? 6 : 3), quests = [...track(s, 'feed', 1, s.t), ...(fav ? track(s, 'fav', 1, s.t) : [])];
   return { ok: true, fav, discovered, grew, ups: addXp(s, fav ? 6 : 4), quests };
 }
@@ -182,9 +217,10 @@ export function buy(s, kind, id, deal = null) {
   if (q.has(s, id)) return { ok: false, why: 'schon da' };
   if (kind === 'food' && s.pantry[id] >= 99) return { ok: false, why: 'voll' };
   if (kind === 'wear' && !canBuy(s, id)) return { ok: false, why: 'gesperrt' };
+  if (kind === 'fur' && !furUnlocked(s, VARIANTS[id].tier).ok) return { ok: false, why: 'gesperrt' };
   const price = deal ?? q.price(id);
   if (s.coins < price) return { ok: false, why: 'münzen', missing: price - s.coins };
-  s.coins -= price; q.give(s, id);
+  s.coins -= price; q.give(s, id); if (kind === 'fur') s.album.v[id] = true;
   return { ok: true, ups: addXp(s, kind === 'food' ? 0 : 5), quests: track(s, 'buy', 1, s.t) };
 }
 
@@ -209,7 +245,7 @@ export function checkSet(s, c) {
   return { ...set, first };
 }
 
-export const adoptPrice = s => ADOPT_PRICE[s.capys.length] ?? null;
+export const adoptPrice = s => { const n = everyone(s).length; return n >= MAX_CAPYS + MAX_HERD ? null : ADOPT_PRICE[Math.min(n, ADOPT_PRICE.length - 1)]; };
 
 export function adopt(s, who, now, rnd = Math.random) {
   const price = adoptPrice(s);
@@ -217,8 +253,25 @@ export function adopt(s, who, now, rnd = Math.random) {
   if (s.coins < price) return { ok: false, why: 'münzen', missing: price - s.coins };
   if (!s.furs[who.fur]) return { ok: false, why: 'fell' };
   s.coins -= price;
-  const c = newCapy(who, now, rnd); s.capys.push(c); s.active = c.id;
-  return { ok: true, capy: c, ups: addXp(s, s.capys.length > 1 ? 20 : 0) };
+  const c = newCapy(who, now, rnd), home = moveIn(s, c); if (home) s.active = c.id; discover(s, c, now);
+  return { ok: true, capy: c, home, ups: addXp(s, everyone(s).length > 1 ? 20 : 0) };
+}
+/** Ein neues Capybara zieht ein: nach Hause, wenn Platz ist, sonst auf die Weide. */
+export function moveIn(s, c) { if (s.capys.length < MAX_CAPYS) { s.capys.push(c); return true; } s.herd.push(c); return false; }
+
+/** Schickt ein Capybara auf die große Weide. Eins bleibt immer zu Hause. */
+export function toHerd(s, id) {
+  const i = s.capys.findIndex(c => c.id === id); if (i < 0 || s.capys.length < 2 || s.herd.length >= MAX_HERD) return false;
+  const [c] = s.capys.splice(i, 1); c.sleeping = false; s.herd.push(c); if (s.active === id) s.active = s.capys[0].id; return true;
+}
+/** Holt ein Capybara von der Weide nach Hause. swap: wer dafür auf die Weide geht, wenn zu Hause alles voll ist. */
+export function fromHerd(s, id, swap = null) {
+  const i = s.herd.findIndex(c => c.id === id); if (i < 0) return false;
+  if (s.capys.length >= MAX_CAPYS) { if (!swap || !s.capys.some(c => c.id === swap)) return false; const j = s.capys.findIndex(c => c.id === swap), [out] = s.capys.splice(j, 1); out.sleeping = false; s.herd.push(out); }
+  const [c] = s.herd.splice(s.herd.findIndex(x => x.id === id), 1);
+  // Auf der Weide ging es dem Capybara gut: Es kommt satt, sauber und munter zurück.
+  Object.assign(c, { food: Math.max(c.food, 80), fun: Math.max(c.fun, 80), clean: Math.max(c.clean, 80), energy: Math.max(c.energy, 80) });
+  s.capys.push(c); s.active = c.id; return true;
 }
 
 /* ---------- Spiele und Geschenke ---------- */
@@ -304,17 +357,30 @@ export function restore(raw, now) {
   s.earn = raw.earn && day(raw.earn.day) ? { day: raw.earn.day, coins: num(raw.earn.coins, 0) } : null;
   s.deals = {}; for (const [k, v] of Object.entries(raw.deals || {})) if (day(k) && Array.isArray(v)) s.deals[k] = v.filter(id => known(WEAR, id));
   const ids = new Set();
-  s.capys = raw.capys.filter(c => c && typeof c === 'object').slice(0, MAX_CAPYS).map((c, i) => {
-    const n = newCapy({ name: c.name, fur: c.fur }, num(c.born, now, 0, now));
+  const all = [...raw.capys, ...(Array.isArray(raw.herd) ? raw.herd : [])].filter(c => c && typeof c === 'object').slice(0, MAX_CAPYS + MAX_HERD).map((c, i) => {
+    const n = newCapy({ name: c.name, fur: c.fur, genes: c.genes }, num(c.born, now, 0, now));
     n.id = typeof c.id === 'string' && c.id && !ids.has(c.id) ? c.id : `${n.id}${i}`; ids.add(n.id);
+    if (c.fur === 'eigen' && !n.genes) n.fur = 'klassisch';
     for (const k of STATS) n[k] = num(c[k], n[k], 0, 100);
     n.love = num(c.love, 0, 0, 9999); n.cuddle = num(c.cuddle, CUDDLES, 0, CUDDLES); n.sleeping = c.sleeping === true; n.rested = c.rested === true;
     if (known(FOOD, c.fav)) n.fav = c.fav; n.favKnown = c.favKnown === true;
     for (const [slot, id] of Object.entries(c.outfit || {})) if (known(WEAR, id) && WEAR[id].slot === slot && s.wear[id]) n.outfit[slot] = id;
     return n;
   });
+  // Niemand geht verloren: Wer zu Hause keinen Platz hat, grast auf der Weide.
+  const home = Math.min(MAX_CAPYS, raw.capys.filter(c => c && typeof c === 'object').length || 1);
+  s.capys = all.slice(0, home); s.herd = all.slice(home);
   if (!s.capys.length) return null;
-  s.active = ids.has(raw.active) ? raw.active : s.capys[0].id;
+  s.active = s.capys.some(c => c.id === raw.active) ? raw.active : s.capys[0].id;
+  // Ab Version 3: Freundschaften, Nest, Album.
+  for (const [k, n] of Object.entries(raw.bonds || {})) { const [a, b] = k.split('|'); if (ids.has(a) && ids.has(b) && a !== b) s.bonds[pairKey(a, b)] = Math.floor(num(n, 0, 0, 99)); }
+  s.fed = raw.fed && day(raw.fed.day) && Array.isArray(raw.fed.ids) ? { day: raw.fed.day, ids: raw.fed.ids.filter(id => ids.has(id)) } : null;
+  const nest = raw.nest, g = nest && cleanGenes(nest.genes);
+  s.nest = g && ids.has(nest.a) && ids.has(nest.b) ? { a: nest.a, b: nest.b, genes: g, mutation: typeof nest.mutation === 'string' ? nest.mutation : null, ready: num(nest.ready, now, 0, now + 864e5), started: num(nest.started, now, 0, now) } : null;
+  for (const id of Object.keys(raw.album?.v || {})) if (known(VARIANTS, id) && raw.album.v[id] === true) s.album.v[id] = true;
+  for (const [k, m] of Object.entries(raw.album?.m || {})) { const [b, p, e, x] = k.split('.'), gg = cleanGenes({ b, p, e, x }); if (gg && geneKey(gg) === k && m && typeof m === 'object') s.album.m[k] = { n: mixName(gg), t: num(m.t, now, 0, now) }; }
+  for (const id of Object.keys(s.furs)) s.album.v[id] = true;
+  for (const c of everyone(s)) discover(s, c, now);
   s.v = VERSION; questsFor(s, now);
   return s;
 }

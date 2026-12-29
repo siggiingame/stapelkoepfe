@@ -24,7 +24,12 @@ export const blankStats = () => Object.fromEntries(STAT_KEYS.map(k => [k, 0]));
 /** Darf dieses Set schon gekauft werden? Liefert { ok, why } mit einem Satz, was noch fehlt. */
 export function unlocked(s, setId) {
   const set = SETS[setId]; if (!set) return { ok: true, why: '' };
-  const need = needOf(set), miss = [];
+  return meets(s, needOf(set));
+}
+/** Gilt auch für Felle: Seltene Felle brauchen dieselbe Stufe wie seltene Sets. */
+export const furUnlocked = (s, tier) => meets(s, needOf({ tier }));
+function meets(s, need) {
+  const miss = [];
   if (need.level && s.level < need.level) miss.push(`Ab Stufe ${need.level}`);
   if (need.task) { const [task, n] = need.task, have = s.stats?.[TASKS[task].key] || 0; if (have < n) miss.push(`${TASKS[task].text(n)} (${have}/${n})`); }
   return { ok: !miss.length, why: miss.join(' · ') };
