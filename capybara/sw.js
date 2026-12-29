@@ -2,7 +2,7 @@
 // Nach jeder Änderung an der App einmal `npm run stamp` ausführen, sonst bekommt niemand die neue Version.
 
 /* stamp */
-const VERSION = 's5Cak8c3Sb';
+const VERSION = 'k5bGkWU25U';
 const FILES = {
   './': 'sha256-38vOdKgoUDY1VuL5gQga495eEATkLfjH/awFwyUopPA=',
   'manifest.webmanifest': 'sha256-tMZnUUFcDOXHd61X631XnNqm7HFJXKP5A6/hJ9ZzhsI=',
@@ -29,6 +29,10 @@ const FILES = {
   'js/costumes/heroes.js': 'sha256-clSC1mEUMfORH1dbSB6sv+GrfvkLFj6h3yH0o6y8fxo=',
   'js/costumes/herokit.js': 'sha256-J/Xspv0Ytxr9TJSDfEp/s8cGm4XC4t4T2n5PhCwUzeY=',
   'js/costumes/kit.js': 'sha256-BTIOK9/0SnYhmixuX4KTSY7KLPxCdfjUr5FXBdgZaXw=',
+  'js/costumes/popepisch.js': 'sha256-Kje6nhXOHjMFpN7YYer3yOpkfzDnOf+07Rxi6AiU5ts=',
+  'js/costumes/popkit.js': 'sha256-cwOZI0CJj+fQoktuUmUDMdRR1Fl65vq9gS2dnEU5I7E=',
+  'js/costumes/popnormal.js': 'sha256-RjSINScLPcgeNUdUiJk+RZtd73ehapwcCa93ud9uDU8=',
+  'js/costumes/popselten.js': 'sha256-I8TUAfs/jM9uYK0K3rMTu9POaYMcQObCLNG0j+2qj9k=',
   'js/costumes/wonders.js': 'sha256-RNB5ax89dVWUAkuQsvJnDp5fG2O8F+Z6cfduNoDgOhY=',
   'js/econ.js': 'sha256-FIODeAKCT+cY42wN7sjJlH+D5sXqQbzB24Jo12lSdtU=',
   'js/family.js': 'sha256-lsii/pA4vtjYfOHOR47QEIISeZUMHL1ZajuSZzQwykg=',
@@ -41,7 +45,7 @@ const FILES = {
   'js/friends/net.js': 'sha256-9mwJaadhz+ay0OGqIvWhJRN23wX/AXnyaU0pr0uI1Bo=',
   'js/friends/view.js': 'sha256-mub8SK7ypYxkI8HesyjBgwgXS42rnhw3ThNdrZQZxb4=',
   'js/friends/visit.js': 'sha256-FcD5WBVGF1Wxg3Ujtm35CWlhRtjM22YotCqBazGgbTI=',
-  'js/fx.js': 'sha256-Snd2H5u6qYzY6MykxNTF2lXAO2w5lKvdWu7sU235b+c=',
+  'js/fx.js': 'sha256-El/FqOByUzORF74bhA5PnC+S5v5oCZnus7rFM4fm1Xs=',
   'js/games.js': 'sha256-sCPhiRNWDysWNHkq71sDvxBPo1bGp83TwTc46aaOlKo=',
   'js/games/aufraeumen.js': 'sha256-jlOHwHiO0Q2ZzlTZ6kFAKCFiaCuS55nKXWgoWfrcQeU=',
   'js/games/huepfer.js': 'sha256-NU7IPYXJAuomSx3o1cdePO8Ir4u+DxjUyDPdYhftzuk=',
@@ -81,7 +85,7 @@ const FILES = {
   'js/tripdata.js': 'sha256-o+fEL26P1xuihOo+nzao/8FFXA+TAan3aTC9bX1jDEw=',
   'js/tripview.js': 'sha256-QaH3bXNne2Zrckl6kJf1F+2W9h5quOtZeJbWPE1gavo=',
   'js/ui.js': 'sha256-3EBWZPQPyke7oKm7+vwmU9QZGn08xpNP6+nb3tL5koU=',
-  'js/wear.js': 'sha256-YhEVXxBU3JGhEWRZpQYWfuuvfmxGaSFP4xagS5O7G4M=',
+  'js/wear.js': 'sha256-rrOCCHnX7Aw9eDSS+CAEiAheGmdDiKARg2jvAyd7NpA=',
 };
 
 const PREFIX = 'capybande-', CACHE = PREFIX + VERSION;

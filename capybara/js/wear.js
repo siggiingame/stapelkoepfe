@@ -13,6 +13,9 @@ import * as A from './costumes/heroes.js';
 import * as B from './costumes/classics.js';
 import * as C from './costumes/wonders.js';
 import * as K from './costumes/herokit.js';
+import * as N from './costumes/popnormal.js';
+import * as O from './costumes/popselten.js';
+import * as Q from './costumes/popepisch.js';
 export { LOOK } from './costumes/kit.js';
 
 const flower = (c, x, y, r, col, mid = '#ffd23f', w = 3.5) => at(c, x, y, () => {
@@ -303,9 +306,9 @@ const group = (slot, list) => Object.entries(list).map(([id, w]) => [id, { id, s
 /** Alle Teile, nach Kennung. */
 const KINDS = [['hat', 'hats'], ['face', 'faces'], ['neck', 'necks'], ['body', 'bodies'], ['back', 'backs']];
 const BASIC = { hats, faces, necks, bodies, backs };
-export const WEAR = Object.fromEntries([BASIC, A, B, C, K].flatMap(m => KINDS.flatMap(([slot, key]) => group(slot, m[key] || {}).map(([id, w]) => [id, { price: 100, ...w }]))));
+export const WEAR = Object.fromEntries([BASIC, A, B, C, K, N, O, Q].flatMap(m => KINDS.flatMap(([slot, key]) => group(slot, m[key] || {}).map(([id, w]) => [id, { price: 100, ...w }]))));
 // Die Kostüm-Sets kommen zu den Sets aus sets.js dazu.
-Object.assign(SETS, A.SETS, B.SETS, C.SETS, { held: K.HERO_SET });
+Object.assign(SETS, A.SETS, B.SETS, C.SETS, { held: K.HERO_SET }, N.SETS, O.SETS, Q.SETS);
 
 /** Teile ohne Set sind normal. Sets ohne vorhandene Teile fallen weg, die übrigen geben ihren Teilen ihre Stufe. */
 for (const w of Object.values(WEAR)) w.tier = w.tier || 'normal';
