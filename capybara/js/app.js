@@ -11,7 +11,7 @@ import { h, ico, money, sheet, pop, close, dialogOpen, toast, banner, bump } fro
 import * as T from './thumbs.js';
 import { play, voice, wakeAudio, setSound, setMusic, setVoice, audioSleep, musicMode } from './sound.js';
 import { load, write, soon, wipe, alsoSave } from './save.js';
-import { setBuzz, buzz, canBuzz, iosVersion } from './haptic.js';
+import { setBuzz, buzz, canBuzz, iosVersion, isIOS, tapPad } from './haptic.js';
 import { GAMES, GAME_LEVEL, GROUPS, startGame, gameOpen, pauseGame } from './games.js';
 import { cloud, handover } from './cloud.js';
 import { installHint, installSteps, registerWorker, standalone, whenOffline } from './install.js';
@@ -386,10 +386,17 @@ function adoptBox(first) {
   pop('Neues Capybara', [h('h2', { text: first ? 'Such dir ein Capybara aus!' : 'Neues Capybara' }), live.k, dots, f.box, first ? null : h('p', { class: 'note', text: 'Mehr Fellfarben gibt es im Schrank.' }), h('div', { class: 'row' }, first ? null : h('button', { class: 'btn pale', onclick: () => bandSheet() }, 'Zurück'), h('button', { class: 'btn green', onclick: go }, first ? 'Los geht’s!' : 'Aufnehmen', first ? null : money(price)))], { locked: first });
 }
 
+/** Knopf "Vibration testen". Auf dem iPhone tippt der Finger dabei selbst einen echten Schalter an. */
+function testBuzz(run) {
+  const el = isIOS ? tapPad('opt tick', ico('hand'), h('span', { text: 'Vibration testen' })) : h('button', { class: 'opt' }, ico('hand'), h('span', { text: 'Vibration testen' }));
+  if (isIOS) { const box = el.querySelector('input'); box.disabled = false; box.dataset.free = '1'; }
+  el.addEventListener('click', e => { if (e.target.tagName === 'LABEL') return; run(); }); return el;
+}
+
 function settings() {
   const s = app.s, opt = (sym, text, key, set) => h('button', { class: 'opt', role: 'switch', 'aria-checked': String(s[key]), onclick: e => { s[key] = !s[key]; set(s[key]); e.currentTarget.setAttribute('aria-checked', String(s[key])); wakeAudio(); play('tap'); app.save(); } }, ico(sym), h('span', { text }), h('i', { class: 'switch' }));
   sheet('Einstellungen', h('div', { class: 'opts' }, opt('speaker', 'Töne', 'sound', setSound), opt('note', 'Musik', 'music', setMusic), opt('heart', 'Capy-Stimmen', 'voice', setVoice), opt('hand', 'Vibration', 'buzz', setBuzz),
-    h('button', { class: 'opt', onclick: () => { buzz('combo'); if (!s.buzz) toast('Die Vibration ist ausgeschaltet.', 'hand'); else if (!canBuzz()) pop('Vibration', [h('h2', { text: 'Vibration' }), h('p', { text: iosVersion() ? `Auf dem iPhone geht Vibration in einer Webseite erst ab iOS 18. Dein iPhone hat iOS ${iosVersion()}.` : 'Dieses Gerät kann aus einer Webseite heraus nicht vibrieren.' }), h('button', { class: 'btn green', onclick: () => close() }, 'Verstanden')]); else if (iosVersion()) toast('Gespürt? Sonst: Einstellungen, Töne & Haptik, System-Haptik einschalten.', 'hand'); } }, ico('hand'), h('span', { text: 'Vibration testen' })),
+    testBuzz(() => { buzz('combo'); if (!s.buzz) toast('Die Vibration ist ausgeschaltet.', 'hand'); else if (!canBuzz()) pop('Vibration', [h('h2', { text: 'Vibration' }), h('p', { text: iosVersion() ? `Auf dem iPhone geht Vibration in einer Webseite erst ab iOS 18. Dein iPhone hat iOS ${iosVersion()}.` : 'Dieses Gerät kann aus einer Webseite heraus nicht vibrieren.' }), h('button', { class: 'btn green', onclick: () => close() }, 'Verstanden')]); else if (iosVersion()) toast('Gespürt? Sonst: Einstellungen, Töne & Haptik, System-Haptik einschalten.', 'hand'); }),
     !standalone() && installHint() && h('button', { class: 'opt', onclick: () => pop('Als App ablegen', [h('h2', { text: 'Auf den Home-Bildschirm' }), installSteps(), h('button', { class: 'btn green', onclick: () => close() }, 'Verstanden')]) }, ico('addbox'), h('span', { text: 'Als App auf den Home-Bildschirm' })),
     h('button', { class: 'opt', onclick: () => pop('Neu anfangen', [h('h2', { text: 'Ganz von vorne?' }), h('p', { text: `Deine Bande, alle Münzen und alle Sachen sind dann für immer weg.${friends?.name ? ' Deinen Freundesnamen und deine Freunde behältst du.' : ''}` }), h('div', { class: 'row' }, h('button', { class: 'btn pale', onclick: () => close() }, 'Lieber nicht'), h('button', { class: 'btn', onclick: () => restart() }, 'Alles löschen'))]) }, ico('close'), h('span', { text: 'Neu anfangen' })),
     h('p', { class: 'note', text: `${cloud.on ? 'Dein Spielstand liegt privat in deinem Claude-Konto.' : 'Dein Spielstand liegt nur auf diesem Gerät.'} Schriften: Lilita One und Nunito (freie Lizenz OFL).` })));

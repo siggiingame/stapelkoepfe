@@ -4,6 +4,7 @@ import { h, ico, pop, close, bump } from './ui.js';
 import { Effects } from './fx.js';
 import { play } from './sound.js';
 import { pace } from './pace.js';
+import { isIOS, tapPad } from './haptic.js';
 import { regen } from './games/regen.js';
 import { huepfer } from './games/huepfer.js';
 import { turm } from './games/turm.js';
@@ -42,10 +43,12 @@ class Run {
     this.back = h('canvas', { 'aria-hidden': 'true' }); this.k = h('canvas', { role: 'img', 'aria-label': this.spec.name }); this.scoreEl = h('div', { class: 'score', text: '0' });
     this.side = this.spec.timed ? h('div', { class: 'time', role: 'img', 'aria-label': 'Zeit' }, h('i', {})) : h('div', { class: 'lives' });
     this.hud = h('div', { class: 'hud' }, h('button', { class: 'round', 'aria-label': 'Pause', icon: 'close', onclick: () => this.pause() }), this.scoreEl, this.side);
-    root.replaceChildren(this.back, this.k, this.hud); root.hidden = false; this.c = this.k.getContext('2d'); this.fx = new Effects();
-    this.k.addEventListener('pointerdown', e => { if (this.pid !== undefined) return; this.pid = e.pointerId; try { this.k.setPointerCapture(e.pointerId); } catch { /* egal */ } if (this.playing) this.g.down(...this.point(e)); });
-    this.k.addEventListener('pointermove', e => { if (e.pointerId === this.pid || e.pointerType === 'mouse') { if (this.playing) this.g.move(...this.point(e)); } });
-    for (const n of ['pointerup', 'pointercancel']) this.k.addEventListener(n, e => { if (e.pointerId === this.pid) { this.pid = undefined; if (this.playing && n === 'pointerup') this.g.up?.(...this.point(e)); } });
+    // Auf dem iPhone fängt ein unsichtbarer Schalter die Finger, damit jedes Tippen vibriert.
+    this.pad = isIOS ? tapPad('tickpad') : null; const touch = this.pad || this.k;
+    root.replaceChildren(this.back, this.k, ...(this.pad ? [this.pad] : []), this.hud); root.hidden = false; this.c = this.k.getContext('2d'); this.fx = new Effects();
+    touch.addEventListener('pointerdown', e => { if (this.pid !== undefined) return; this.pid = e.pointerId; try { touch.setPointerCapture(e.pointerId); } catch { /* egal */ } if (this.playing) this.g.down(...this.point(e)); });
+    touch.addEventListener('pointermove', e => { if (e.pointerId === this.pid || e.pointerType === 'mouse') { if (this.playing) this.g.move(...this.point(e)); } });
+    for (const n of ['pointerup', 'pointercancel']) touch.addEventListener(n, e => { if (e.pointerId === this.pid) { this.pid = undefined; if (this.playing && n === 'pointerup') this.g.up?.(...this.point(e)); } });
     this.keys = e => { const on = e.type === 'keydown', d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) this.steer = on ? d : this.steer === d ? 0 : this.steer; else if (on && (e.key === ' ' || e.key === 'ArrowDown') && this.playing && !e.repeat && this.spec === turm) { e.preventDefault(); this.g.down(0, 0); } }; addEventListener('keydown', this.keys); addEventListener('keyup', this.keys);
     this.size(); this.reset(); this.ro = new ResizeObserver(() => { const b = root.getBoundingClientRect(); if (Math.abs(b.width - this.W) > 1 || Math.abs(b.height - this.H) > 1) this.turned(); }); this.ro.observe(root);
     this.intro(); requestAnimationFrame(t => this.frame(t));

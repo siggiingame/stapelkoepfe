@@ -2,14 +2,14 @@
 // Nach jeder Änderung an der App einmal `npm run stamp` ausführen, sonst bekommt niemand die neue Version.
 
 /* stamp */
-const VERSION = 'xCKKAO2frg';
+const VERSION = 'VwN1wEJ6by';
 const FILES = {
   './': 'sha256-38vOdKgoUDY1VuL5gQga495eEATkLfjH/awFwyUopPA=',
   'manifest.webmanifest': 'sha256-tMZnUUFcDOXHd61X631XnNqm7HFJXKP5A6/hJ9ZzhsI=',
   'audio/chirp.mp3': 'sha256-EyW8ykNAfgixs8ew8Xcgo6n8agBbhxl/QC9bUOuUBic=',
   'audio/happy1.mp3': 'sha256-wV+c0h7rHfxis3FADWmgqqncnPuWFar3i3Mr9vAWL2Q=',
   'audio/happy2.mp3': 'sha256-Vf+uT6QPMxoEQVJwioHN3fqFMy4Eo1EJZ2L6rbfXoMc=',
-  'css/app.css': 'sha256-u7RrQDB5DKEgnTNE6AryyWYod17WLixpfmACA19fXXg=',
+  'css/app.css': 'sha256-OTtNTYtB8sgUBx12bH+fkE6daPP2yiTRGkSF4tpg4nA=',
   'fonts/lilita-one.woff2': 'sha256-JQ/75na8jPWqdfd/f9KIVP1YxJWaG+bwZQK2ToqswCA=',
   'fonts/nunito-700.woff2': 'sha256-rw3xy6l5LVMF0BGwVZ8MIrD6HvOwOUG3CzKpRrmwRx8=',
   'fonts/nunito-900.woff2': 'sha256-b/5590aBovsu6iAeP76/rHAcPg9ik6Z6HPzZcXEVQ7g=',
@@ -18,7 +18,7 @@ const FILES = {
   'icons/icon-512.png': 'sha256-jZ5F8GW4VM2+hmA60EhYp49jXOZpBSKZ2OiGz6PtnyQ=',
   'icons/icon-maskable.png': 'sha256-Z7fPvt+RQlsQmwOueSKU/lNmlCLw7iUGGUMQCrerna4=',
   'js/actor.js': 'sha256-H83Dy7NoF8ITRsbr2NgCJ2qeBweIUUXI1Fftg4/YTnM=',
-  'js/app.js': 'sha256-Wp5/8qiQko4sBxIakaZF+cY4g68mwt015ZcqeHz3q4M=',
+  'js/app.js': 'sha256-DEFKsnNCv1GcMpmE1BhX7WVOVl9M/DfTySH7L7EK/TU=',
   'js/capy.js': 'sha256-ctco6wQuu2RNduW2uT550lFC/BFMHLIiUHXTS9u4Rv4=',
   'js/cloud.js': 'sha256-jmdfmMaYC84iazvA61ptF0e+cbrfC0X0lJx3Yfa7+L8=',
   'js/coat.js': 'sha256-uy5mMBk0e8CDM/aNZLdpudwp7Xd11cHTeh2in0e8e4Q=',
@@ -39,10 +39,10 @@ const FILES = {
   'js/friends/view.js': 'sha256-XaRy7jx8brr+dmCeQqkUvjEOUW8n+AhoHAeGk672fhc=',
   'js/friends/visit.js': 'sha256-FcD5WBVGF1Wxg3Ujtm35CWlhRtjM22YotCqBazGgbTI=',
   'js/fx.js': 'sha256-Snd2H5u6qYzY6MykxNTF2lXAO2w5lKvdWu7sU235b+c=',
-  'js/games.js': 'sha256-n8bPOlBifHZ4mI29yj3OQQDX+qPmMm34ZZk27wRF9Cg=',
+  'js/games.js': 'sha256-BH72wmF36lJ1VoUF2pOBOeR9CihcfK78rGwJ0UyAg0M=',
   'js/games/aufraeumen.js': 'sha256-jlOHwHiO0Q2ZzlTZ6kFAKCFiaCuS55nKXWgoWfrcQeU=',
   'js/games/huepfer.js': 'sha256-NU7IPYXJAuomSx3o1cdePO8Ir4u+DxjUyDPdYhftzuk=',
-  'js/games/kiste.js': 'sha256-hFL4lqGzEoMw70VHaAO4iPY3dZ9t/lv3q0JaQ7wkXcU=',
+  'js/games/kiste.js': 'sha256-s1pk6uIhCgB21jX5DQCabX/04Zz3QOuAnncFovRMYAU=',
   'js/games/kit.js': 'sha256-ZlJ0R79/0HrL4ay4LDy79xfDoLFLrfua8dw64VuSgJE=',
   'js/games/kroko.js': 'sha256-uMJC7v6eiXwSYPvDcxOcF2HI3fjIFo/Cz3SZXaymT3I=',
   'js/games/levels.js': 'sha256-dyZLVtQ2oi1MTpISdIMDSFdvuFu9c7Mfe87fIxQI+tA=',
@@ -58,7 +58,7 @@ const FILES = {
   'js/games/turm.js': 'sha256-xW5p2OvHxcLF61ESpTS+RrGSZlxt0Qm9+7N8Noe2PmY=',
   'js/games/werkstatt.js': 'sha256-siS8BfJkRo+jNmnnKtVogMHqcw1wKWqaJyzie66sDUU=',
   'js/genes.js': 'sha256-D/fkR4Js82jYDYhdzT+2G8jKG+0E53qM7lT6GJPB/wI=',
-  'js/haptic.js': 'sha256-6Glvm0I3R5W9QxsTLLY+A0SXWg5/T1hdbYlBsGBaPBo=',
+  'js/haptic.js': 'sha256-085lTCuyR3gQFWxB8I5EQ60WFCA9ecQBhOYc8Re0bic=',
   'js/icons.js': 'sha256-k5zIK5Arnoeqfh6rRPjShL0OEkTU033gXUwbdbw5kf8=',
   'js/install.js': 'sha256-xGjg061kKkSUEDJ18hItgJIhkTFyzi7d/29Xmtq3wbI=',
   'js/lib/secp256k1.js': 'sha256-PGNPEqzxCMaxG5UBCDu529Dur92YVcmhEG1I4366M3I=',
