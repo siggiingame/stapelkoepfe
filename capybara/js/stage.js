@@ -9,9 +9,12 @@ import { FOOD } from './food.js';
 import { Actor } from './actor.js';
 import { Effects } from './fx.js';
 import { drawBall, drawSoap, drawShower, drawGift, drawCloud, drawButterfly, drawWish } from './props.js';
-import { play, showerSound, musicMode } from './sound.js';
+import { play, voice, showerSound, musicMode } from './sound.js';
 import { pace } from './pace.js';
 import * as S from './state.js';
+import { fullSet } from './sets.js';
+import { POWERS, cleanHero } from './costumes/herokit.js';
+import { eventNow } from './econ.js';
 
 /** Je Raum: Größe des Capybaras, freier Platz darunter und wie viel Höhe es mindestens braucht. */
 const VIEW = { wiese: [0.86, 46, 400], kueche: [1, 84, 400], bad: [0.96, 150, 400], bett: [0.96, 66, 400], schrank: [1, 52, 478], spiele: [0.86, 26, 430] };
@@ -123,6 +126,9 @@ export class Stage {
       const a = this.actor(c);
       if (a.move) { const m = a.move; m.k = Math.min(1, m.k + dt / 0.55); const e = m.k < 0.5 ? 2 * m.k * m.k : 1 - Math.pow(-2 * m.k + 2, 2) / 2; a.x = lerp(m.x0, m.x, e); a.y = lerp(m.y0, m.y, e) - Math.sin(m.k * Math.PI) * 70; a.s = lerp(m.s0, m.s, e); if (m.k >= 1) { a.move = null; a.poke(5); } }
       a.update(dt);
+      // Komplettes Set: eigener Effekt ab und zu, und die eigene Pose kommt öfter dran.
+      const key = JSON.stringify(a.outfit()) + JSON.stringify(c.hero || ''); if (key !== a.setKey) { a.setKey = key; const set = fullSet(a.outfit()); a.set = set?.hero ? { ...set, ...POWERS[cleanHero(c.hero).k] } : set; a.setPose = a.set?.pose || null; }
+      if (a.set && !c.sleeping && Math.random() < dt * 2.2 * pace.quality) { const [x, y] = a.spot(0, 0); this.fx.aura(a.set.fx, x, y, 140 * a.size, 340 * a.size, 1); }
       if (c.sleeping) { a.z = (a.z || 0) - dt; if (a.z <= 0) { a.z = 1.5; this.fx.zzz(...a.spot(86, -330)); if (a === me && this.room === 'bett') { this.snooze = (this.snooze + 1) % 2; if (this.snooze) play('snore'); } } }
     }
     if (me) this[`update_${this.room}`]?.(dt, me);
@@ -186,12 +192,13 @@ export class Stage {
   /** Streicheln. */
   stroke(x, y) {
     const me = this.me; me.petted = 0.55; if (this.t - (this.lastPurr || 0) > 0.3) { this.lastPurr = this.t; play('purr'); }
+    if (this.t - (this.lastVoice || 0) > 3) { this.lastVoice = this.t; voice('schnurr', S.pitchOf(me.capy)); }
     if (this.t - (this.lastHeart || 0) < 0.42) return; this.lastHeart = this.t; this.fx.hearts(x, y - 14, 1); this.rub = 0; play('heart'); this.app.done(S.pet(this.app.s, me.capy)); this.app.seen('streicheln');
   }
   /** Antippen. */
   poked(x, y) {
     const me = this.me; if (me.capy.sleeping) { me.petted = 0.8; this.fx.hearts(x, y, 1); play('purr'); return; }
-    me.poke(5.5); const belly = me.hit(x, y) === 'bauch'; if (belly) { me.do('giggle'); play('squeak'); if (Math.random() < 0.6) this.fx.word(pick(['Hihi!', 'Haha!', 'Kitzel!']), me.x + rand(-60, 60), -300 * me.grow, { size: 34, col: '#fff' }); } else { me.do(pick(['surprise', 'wave', 'yay'])); play('squeak'); if (Math.random() < 0.5) this.fx.word(pick(['Quiek!', 'Hallo!', 'Hui!']), me.x + rand(-60, 60), -372 * me.grow, { size: 36 }); }
+    me.poke(5.5); const belly = me.hit(x, y) === 'bauch', sad = S.need(me.capy); if (belly) { me.do('giggle'); voice(sad ? 'traurig' : 'freude', S.pitchOf(me.capy)); if (Math.random() < 0.6) this.fx.word(pick(['Hihi!', 'Haha!', 'Kitzel!']), me.x + rand(-60, 60), -300 * me.grow, { size: 34, col: '#fff' }); } else { me.do(pick(['surprise', 'wave', 'yay'])); voice(sad ? 'traurig' : 'freude', S.pitchOf(me.capy)); if (Math.random() < 0.5) this.fx.word(pick(['Quiek!', 'Hallo!', 'Hui!']), me.x + rand(-60, 60), -372 * me.grow, { size: 36 }); }
   }
 
   /* ---------- Wiese ---------- */
@@ -211,7 +218,7 @@ export class Stage {
       if (!me.capy.sleeping && b.vy > 120 && b.y < hy - R - 10 && b.y > hy - R - 90 && Math.abs(dx) < 120 && me.hop <= 0) me.jump(300);
     }
     // Was gerade durch die Luft fliegt
-    const fall = PLACES[this.app.s.place]?.fall; if (fall && Math.random() < dt * (fall === 'snow' ? 9 : 2.4)) this.fx.add(fall, rand(v.l, v.r), v.t + rand(90, 180), { vx: rand(-26, 26), vy: rand(38, 70), life: 7, s: rand(5, 11), vr: rand(-1.4, 1.4), rot: rand(TAU), sway: rand(TAU), col: fall === 'leaf' ? pick(['#ff9f45', '#e2722a', '#ffd06a']) : '#ffc2d8' });
+    const fall = PLACES[this.app.s.place]?.fall || (!this.app.guest && eventNow(Date.now())?.fall); if (fall && Math.random() < dt * (fall === 'snow' ? 9 : 2.4)) this.fx.add(fall, rand(v.l, v.r), v.t + rand(90, 180), { vx: rand(-26, 26), vy: rand(38, 70), life: 7, s: rand(5, 11), vr: rand(-1.4, 1.4), rot: rand(TAU), sway: rand(TAU), col: fall === 'leaf' ? pick(['#ff9f45', '#e2722a', '#ffd06a']) : '#ffc2d8' });
   }
   header(me, nx, ny, hx, hy, R) {
     const b = this.ball; b.cool = 0.3; b.x = hx + nx * (R + 1); b.y = hy + ny * (R + 1); const sp = clamp(Math.hypot(b.vx, b.vy) * 0.7, 420, 820); b.vx = nx * sp * 0.62 + rand(-60, 60); b.vy = Math.min(-560, ny * sp - 260); b.hits++;
@@ -271,6 +278,7 @@ export class Stage {
     const k = document.createElement('canvas'); k.width = k.height = 240; const q = k.getContext('2d'); q.translate(120, 120); q.scale(2, 2); FOOD[id].draw(q);
     this.meal = { id, r, k, q, t: 0, bites: 0, me }; me.act = null; me.hold = 1; me.wantOpen = 0; me.open = 0; const drink = FOOD[id].drink;
     me.holding = c => { const m = this.meal; if (!m) return; const s = drink ? 1 : 1 - 0.05 * m.bites; at(c, me.lookX * 14, (drink ? -128 : -136) + Math.sin(this.t * 17) * 1.5, () => c.drawImage(k, -60, -60, 120, 120), drink ? -0.12 : 0, s); };
+    if (r.fav) setTimeout(() => voice('jubel', S.pitchOf(me.capy)), 350);
     if (slept) this.app.toast(`${me.capy.name} ist aufgewacht.`); this.app.refresh(); this.app.seen('fuettern');
   }
   updateMeal(dt) {
@@ -339,5 +347,7 @@ export class Stage {
 
   /* ---------- Kleiderschrank ---------- */
 
+  /** Ein Schwall vom Set-Effekt, zum Feiern. */
+  aura(set, n = 20) { const me = this.me; if (!me) return; const [x, y] = me.spot(0, 0); this.fx.aura(set.fx, x, y, 160 * me.size, 380 * me.size, n); }
   dressed(word) { const me = this.me, [x, y] = me.spot(0, -200); me.do(pick(['proud', 'yay', 'dance'])); this.fx.stars(x, y, 14, 190); play('star'); if (word) this.fx.word(pick(['Schick!', 'Wow!', 'Süß!', 'Todschick!']), rand(-90, 90), -330 * me.grow, { size: 44, col: '#ff8fab' }); }
 }

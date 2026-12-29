@@ -1,5 +1,6 @@
 // Capy-Turm: schaukelnde Capybaras im richtigen Moment fallen lassen und stapeln.
 
+import { lookKey, lookFromKey } from '../genes.js';
 import { INK, TAU, P, E, R, ink, line, flat, inside, at, cel, clamp, lerp, rand, pick, sprite, mix, shuffle } from './kit.js';
 import { drawLoaf, FUR } from '../capy.js';
 import { tree, bush, bloom } from '../rooms.js';
@@ -11,14 +12,14 @@ const cloud = P('M-46 6 C-64 6 -64 -16 -46 -17 C-42 -36 -14 -38 -6 -24 C6 -38 34
 
 class Play {
   constructor(run) {
-    this.run = run; this.t = 0; this.cam = 0; this.pile = [{ x: 0, fur: run.capy.fur, face: 'open', base: true, tw: 0, flip: 1 }]; this.phase = 0; this.loose = null; this.lost = []; this.combo = 0; this.next = []; this.ready = 0; this.wob = 0; this.stars = Array.from({ length: 50 }, () => [Math.random(), Math.random(), rand(1, 3), rand(TAU)]); this.sky = [[-120, 3.2, 1.3, 7], [110, 6.4, 1, 11], [-60, 10, 1.6, 5], [140, 14, 1.2, 9], [-150, 19, 1, 8]].map(([x, y, s, v]) => ({ x, y, s, v }));
-    const s = run.u * run.d * K; this.pics = {}; for (const f of Object.keys(FUR)) for (const [n, p] of [['open', { lookY: -0.2 }], ['happy', { eyes: 'happy', open: 0.45, blush: 1 }], ['wide', { eyes: 'wide', mouth: 'o' }]]) this.pics[`${f}-${n}`] = null; this.make = (f, n) => this.pics[`${f}-${n}`] ??= sprite(230, 140, s, c => drawLoaf(c, f, { open: { lookY: 0.15 }, happy: { eyes: 'happy', open: 0.45, blush: 1 }, wide: { eyes: 'wide', mouth: 'o' }, calm: { lid: 1, squint: 0 } }[n]), 115, 126);
+    this.run = run; this.t = 0; this.cam = 0; this.pile = [{ x: 0, fur: lookKey(run.capy), face: 'open', base: true, tw: 0, flip: 1 }]; this.phase = 0; this.loose = null; this.lost = []; this.combo = 0; this.next = []; this.ready = 0; this.wob = 0; this.stars = Array.from({ length: 50 }, () => [Math.random(), Math.random(), rand(1, 3), rand(TAU)]); this.sky = [[-120, 3.2, 1.3, 7], [110, 6.4, 1, 11], [-60, 10, 1.6, 5], [140, 14, 1.2, 9], [-150, 19, 1, 8]].map(([x, y, s, v]) => ({ x, y, s, v }));
+    const s = run.u * run.d * K; this.pics = {}; for (const f of Object.keys(FUR)) for (const [n, p] of [['open', { lookY: -0.2 }], ['happy', { eyes: 'happy', open: 0.45, blush: 1 }], ['wide', { eyes: 'wide', mouth: 'o' }]]) this.pics[`${f}-${n}`] = null; this.make = (f, n) => this.pics[`${f}-${n}`] ??= sprite(230, 140, s, c => drawLoaf(c, lookFromKey(f), { open: { lookY: 0.15 }, happy: { eyes: 'happy', open: 0.45, blush: 1 }, wide: { eyes: 'wide', mouth: 'o' }, calm: { lid: 1, squint: 0 } }[n]), 115, 126);
     this.hang();
   }
   get floor() { return -Math.max(60, this.run.bot + 40); }
   get n() { return this.pile.length - 1; }
   /** Bei den ersten Capybaras macht die eigene Bande mit, danach kommen Freunde. */
-  hang() { if (!this.next.length) this.next = shuffle(Object.keys(FUR)); const own = this.run.band.filter(c => c.id !== this.run.capy.id)[this.n]; this.cur = { fur: own ? own.fur : this.next.pop(), flip: Math.random() < 0.5 ? -1 : 1 }; this.phase = rand() < 0.5 ? 0 : Math.PI; this.ready = 0; }
+  hang() { if (!this.next.length) this.next = shuffle(Object.keys(FUR)); const own = this.run.band.filter(c => c.id !== this.run.capy.id)[this.n]; this.cur = { fur: own ? lookKey(own) : this.next.pop(), flip: Math.random() < 0.5 ? -1 : 1 }; this.phase = rand() < 0.5 ? 0 : Math.PI; this.ready = 0; }
   get speed() { return 1.7 + Math.min(1.9, this.n * 0.075); } get reach() { return Math.min(this.run.fw / 2 - 66, 112 + this.n * 3); }
   topY() { return this.floor - this.pile.length * HIGH + this.cam; }
   sway(i) { return Math.sin(this.t * 1.35) * Math.min(1, this.n / 14) * 15 * Math.pow((i + 1) / this.pile.length, 1.6) + Math.sin(this.t * 13) * this.wob * (i / this.pile.length) * 8; }

@@ -8,6 +8,12 @@
 //   back  Körper: hinter der Figur, straps() kommt davor
 
 import { INK, TAU, P, E, R, ink, line, flat, inside, at, cel, starPath, HEART } from './pen.js';
+import { SETS, partPrices, indexSets } from './sets.js';
+import * as A from './costumes/heroes.js';
+import * as B from './costumes/classics.js';
+import * as C from './costumes/wonders.js';
+import * as K from './costumes/herokit.js';
+export { LOOK } from './costumes/kit.js';
 
 const flower = (c, x, y, r, col, mid = '#ffd23f', w = 3.5) => at(c, x, y, () => {
   const p = new Path2D();
@@ -295,9 +301,22 @@ const backs = {
 const group = (slot, list) => Object.entries(list).map(([id, w]) => [id, { id, slot, ...w }]);
 
 /** Alle Teile, nach Kennung. */
-export const WEAR = Object.fromEntries([
-  ...group('hat', hats), ...group('face', faces), ...group('neck', necks), ...group('body', bodies), ...group('back', backs),
-]);
+const KINDS = [['hat', 'hats'], ['face', 'faces'], ['neck', 'necks'], ['body', 'bodies'], ['back', 'backs']];
+const BASIC = { hats, faces, necks, bodies, backs };
+export const WEAR = Object.fromEntries([BASIC, A, B, C, K].flatMap(m => KINDS.flatMap(([slot, key]) => group(slot, m[key] || {}).map(([id, w]) => [id, { price: 100, ...w }]))));
+// Die Kostüm-Sets kommen zu den Sets aus sets.js dazu.
+Object.assign(SETS, A.SETS, B.SETS, C.SETS, { held: K.HERO_SET });
+
+/** Die ersten Preise waren nach wenigen Stunden alle bezahlt. Seit Version 2 kostet alles etwa das Zweieinhalbfache. */
+export const OLD_PRICE = Object.fromEntries(Object.values(WEAR).map(w => [w.id, w.price]));
+for (const w of Object.values(WEAR)) { w.tier = 'normal'; w.price = Math.round(w.price * 2.5 / 5) * 5; }
+
+/** Sets ohne vorhandene Teile fallen weg, die übrigen verteilen ihren Preis auf die Teile. */
+for (const [id, set] of Object.entries(SETS)) {
+  set.parts = set.parts.filter(p => WEAR[p]); if (!set.parts.length) { delete SETS[id]; continue; }
+  const prices = partPrices(set, p => WEAR[p].slot); for (const p of set.parts) Object.assign(WEAR[p], { tier: set.tier, set: id, price: prices[p] });
+}
+indexSets();
 
 export const SLOTS = [
   { id: 'hat', name: 'Hüte' }, { id: 'face', name: 'Gesicht' }, { id: 'neck', name: 'Hals' },

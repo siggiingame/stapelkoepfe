@@ -4,11 +4,23 @@ import { FOOD } from './food.js';
 import { WEAR } from './wear.js';
 import { FUR } from './capy.js';
 import { PLACES } from './rooms.js';
+import { TIERS, SETS, fullSet } from './sets.js';
+import { blankStats, STAT_KEYS, QUESTS, track, gameCoins, canBuy, furUnlocked, eventNow, questsFor, stall, dayKey, weekKey } from './econ.js';
+import { SOCK_HP } from './games/socke.js';
+import { cleanHero } from './costumes/herokit.js';
+import { DESTS, FINDS } from './tripdata.js';
+import { FORMS, CARE, FORM_CARE, formOf, careOfGame } from './forms.js';
+import { VARIANTS, cleanGenes, looksOf, variantOf, geneKey, mixName } from './genes.js';
+export { track };
 
-export const VERSION = 1;
+/** Version 2: neue Preise, Sets, Aufgaben und Tagesladen. Version 3: Erbanlagen, Mischen, große Weide, Album.
+ * Ältere Stände werden beim Laden übernommen. */
+export const VERSION = 3;
+/** So viele Capybaras wohnen zu Hause. Alle weiteren grasen auf der großen Weide und können jederzeit tauschen. */
 export const MAX_CAPYS = 6;
-/** Preis für das erste, zweite, dritte … Capybara. */
-export const ADOPT_PRICE = [0, 50, 150, 300, 500, 800];
+export const MAX_HERD = 60;
+/** Preis für das erste, zweite, dritte … Capybara. Danach bleibt es beim letzten Preis. */
+export const ADOPT_PRICE = [0, 50, 150, 300, 500, 800, 1000, 1200, 1400, 1600];
 export const STATS = ['food', 'fun', 'clean', 'energy'];
 
 /** So viel sinkt ein Wert pro Stunde. Es passiert nie etwas Schlimmes, die Capybaras werden nur unzufrieden. */
@@ -21,7 +33,9 @@ const CUDDLES = 24, CUDDLES_PER_HOUR = 20;
 
 /** Fellfarben, die von Anfang an zur Auswahl stehen. Der Rest wird gekauft. */
 export const FREE_FURS = ['klassisch', 'honig', 'schoko', 'vanille', 'nebel'];
-export const FUR_PRICE = { erdbeer: 120, minze: 120, himmel: 120, lavendel: 120, panda: 200, melone: 250, galaxie: 400 };
+/** Fellpreise nach Stufe. Wer ein Fell schon hat, behält es. */
+export const FUR_TIER_PRICE = { normal: 400, selten: 1500, episch: 4500, legendaer: 15000 };
+export const FUR_PRICE = Object.fromEntries(Object.entries(VARIANTS).filter(([id]) => !FREE_FURS.includes(id)).map(([id, v]) => [id, FUR_TIER_PRICE[v.tier]]));
 
 /** Ab so vielen Freundschaftspunkten gibt es das nächste Herz. */
 export const HEARTS = [0, 40, 130, 280, 500];
@@ -46,10 +60,11 @@ export function today(now) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
-export function newCapy({ name, fur }, now, rnd = Math.random) {
+export function newCapy({ name, fur, genes }, now, rnd = Math.random) {
+  const g = genes && cleanGenes(genes);
   return {
     id: `c${Math.floor(now).toString(36)}${Math.floor(rnd() * 1e6).toString(36)}`,
-    name: cleanName(name), fur: known(FUR, fur) ? fur : 'klassisch', born: now, love: 0,
+    name: cleanName(name), fur: known(FUR, fur) || (fur === 'eigen' && g) ? fur : 'klassisch', ...(g ? { genes: g } : {}), born: now, love: 0,
     fav: pick(Object.keys(FOOD).filter(id => !FOOD[id].drink), rnd), favKnown: false,
     food: 55, fun: 60, clean: 48, energy: 85, sleeping: false, cuddle: CUDDLES,
     outfit: {},
@@ -66,11 +81,41 @@ export function newGame(now) {
     places: { wiese: true }, place: 'wiese',
     best: { regen: 0, huepfer: 0, turm: 0, memo: 0 }, plays: 0,
     gift: '', streak: 0,
-    sound: true, music: true, seen: {},
+    sound: true, music: true, voice: true, seen: {},
+    stats: blankStats(), sets: {}, q: null, w: null, earn: null, deals: {}, daily: null, boss: null, trips: [], finds: {}, cards: {},
+    herd: [], bonds: {}, fed: null, nest: null, album: { v: Object.fromEntries(FREE_FURS.map(f => [f, true])), m: {} },
   };
 }
 
 export const active = s => s.capys.find(c => c.id === s.active) || s.capys[0] || null;
+/** Alle Capybaras, zu Hause und auf der Weide. */
+export const everyone = s => [...s.capys, ...(s.herd || [])];
+/** Alle, auch wer gerade auf Reisen ist. Danach richtet sich, ob noch Platz ist. */
+export const headcount = s => everyone(s).length + (s.trips?.length || 0);
+export const find = (s, id) => everyone(s).find(c => c.id === id) || null;
+
+/* ---------- Album ---------- */
+
+/** Trägt ein Aussehen ins Album ein. Gibt true zurück, wenn es neu war. */
+export function discover(s, c, now = s.t) {
+  const g = looksOf(c), id = variantOf(g);
+  if (id) { if (s.album.v[id]) return false; s.album.v[id] = true; return true; }
+  const k = geneKey(g); if (s.album.m[k]) return false;
+  s.album.m[k] = { n: mixName(g), t: now }; return true;
+}
+
+/* ---------- Freundschaft unter Capybaras ---------- */
+
+/** Capybaras werden Freunde, wenn sie am selben Tag gefüttert werden. Ab so vielen Tagen sind sie gute Freunde. */
+export const GOOD_FRIENDS = 3;
+export const pairKey = (a, b) => [a, b].sort().join('|');
+export const bond = (s, a, b) => s.bonds[pairKey(a, b)] || 0;
+function fedToday(s, c) {
+  const day = today(s.t); if (s.fed?.day !== day) s.fed = { day, ids: [] };
+  if (s.fed.ids.includes(c.id)) return;
+  for (const id of s.fed.ids) if (s.capys.some(x => x.id === id)) { const k = pairKey(id, c.id); s.bonds[k] = Math.min(99, (s.bonds[k] || 0) + 1); }
+  s.fed.ids.push(c.id);
+}
 
 /** Lässt die Zeit bis jetzt vergehen, auch die, in der die App zu war. */
 export function tick(s, now) {
@@ -86,6 +131,9 @@ export function tick(s, now) {
 }
 
 /** Was fehlt dem Capybara gerade am meisten? null, wenn alles gut ist. */
+/** Wie hoch ein Capy klingt: Babys höher, jedes Fell etwas anders. */
+export function pitchOf(c) { const g = growth(c).scale, id = String(c.genes ? Object.values(c.genes).join('') : c.fur); let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) % 997; return (1.8 - g) * (0.94 + (h % 13) / 100); }
+
 export function need(c, limit = 35) {
   if (c.sleeping) return null;
   const [id, v] = STATS.map(k => [k, c[k]]).sort((a, b) => a[1] - b[1])[0];
@@ -115,8 +163,22 @@ export function addXp(s, n) {
 
 /** Freundschaftspunkte. Meldet, ob das Capybara dadurch gewachsen ist. */
 function love(c, n) {
-  const before = growth(c).name; c.love = Math.min(9999, c.love + n);
+  const before = growth(c).name; c.love = Math.min(9999, c.love + n); evolve(c);
   return growth(c).name !== before;
+}
+
+/** Zählt Pflege, solange das Capy noch keine Form hat. */
+export const CARE_PER_DAY = 6;
+export function care(s, c, kind) {
+  if (c.form) return; const day = today(s.t); if (c.careDay?.day !== day) c.careDay = { day, n: {} };
+  // Höchstens sechs je Art und Tag: Wer nur dauernd streichelt oder umzieht, bestimmt die Form nicht allein.
+  if ((c.careDay.n[kind] || 0) >= CARE_PER_DAY) return; c.careDay.n[kind] = (c.careDay.n[kind] || 0) + 1;
+  c.care ||= {}; c.care[kind] = Math.min(9999, (c.care[kind] || 0) + 1); evolve(c);
+}
+/** Ist es groß und genug gepflegt, entscheidet sich seine Form. evolved merkt sich die App, um es zu feiern. */
+export function evolve(c) {
+  if (c.form || growth(c).name !== 'Groß') return false; const total = CARE.reduce((a, k) => a + (c.care?.[k] || 0), 0); if (total < FORM_CARE) return false;
+  c.form = formOf(c.care); c.evolved = true; return true;
 }
 
 /* ---------- Pflege ---------- */
@@ -132,32 +194,33 @@ export function feed(s, c, id) {
   c.food = clamp(c.food + f.fill); c.fun = clamp(c.fun + f.fun + (fav ? 12 : 0));
   c.energy = clamp(c.energy + f.wake); c.clean = clamp(c.clean - 1.5);
   const discovered = fav && !c.favKnown; if (fav) c.favKnown = true;
-  const grew = love(c, fav ? 6 : 3);
-  return { ok: true, fav, discovered, grew, ups: addXp(s, fav ? 6 : 4) };
+  fedToday(s, c); care(s, c, 'essen');
+  const grew = love(c, fav ? 6 : 3), quests = [...track(s, 'feed', 1, s.t), ...(fav ? track(s, 'fav', 1, s.t) : [])];
+  return { ok: true, fav, discovered, grew, ups: addXp(s, fav ? 6 : 4), quests };
 }
 
 /** Freundschaft und Erfahrung fürs Kuscheln, solange noch etwas davon übrig ist. */
-function cuddle(s, c) { if (c.cuddle < 1) return { grew: false, ups: [] }; c.cuddle--; return { grew: love(c, 1), ups: addXp(s, 1) }; }
+function cuddle(s, c, kind) { if (c.cuddle < 1) return { grew: false, ups: [] }; c.cuddle--; care(s, c, kind); return { grew: love(c, eventNow(s.t)?.id === 'liebe' ? 2 : 1), ups: addXp(s, 1) }; }
 
 /** Streicheln: ein Herz. Macht etwas Freude und stärkt die Freundschaft. */
-export function pet(s, c) { c.fun = clamp(c.fun + 0.7); return cuddle(s, c); }
+export function pet(s, c) { c.fun = clamp(c.fun + 0.7); return { ...cuddle(s, c, 'kuscheln'), quests: track(s, 'pet', 1, s.t) }; }
 
 /** Der Ball trifft das Capybara. */
 export function bounce(s, c) {
   c.sleeping = false; c.fun = clamp(c.fun + 3); c.energy = clamp(c.energy - 0.4);
-  return cuddle(s, c);
+  return { ...cuddle(s, c, 'sport'), quests: track(s, 'ball', 1, s.t) };
 }
 
 /** Ein Teil des Schaums ist abgespült. amount = gewonnene Sauberkeit. */
 export function rinse(s, c, amount) {
   const before = c.clean; c.sleeping = false; c.clean = clamp(c.clean + amount);
-  if (before < 99 && c.clean >= 99) { c.clean = 100; return { done: true, grew: love(c, 5), ups: addXp(s, 10) }; }
+  if (before < 99 && c.clean >= 99) { c.clean = 100; care(s, c, 'baden'); return { done: true, grew: love(c, 5), ups: addXp(s, 10), quests: track(s, 'bath', 1, s.t) }; }
   return { done: false, grew: false, ups: [] };
 }
 
 export function sleep(s, c, on) {
   const was = c.sleeping; c.sleeping = on;
-  if (was && !on && c.energy >= 95 && !c.rested) { c.rested = true; return { rested: true, grew: love(c, 4), ups: addXp(s, 8) }; }
+  if (was && !on && c.energy >= 95 && !c.rested) { c.rested = true; care(s, c, 'schlafen'); return { rested: true, grew: love(c, 4), ups: addXp(s, 8), quests: track(s, 'rest', 1, s.t) }; }
   if (on) c.rested = c.energy >= 95;
   return { rested: false, grew: false, ups: [] };
 }
@@ -171,26 +234,44 @@ const SHELF = {
   place: { list: PLACES, price: id => PLACES[id].price, has: (s, id) => !!s.places[id], give: (s, id) => { s.places[id] = true; } },
 };
 
-export function buy(s, kind, id) {
+export function buy(s, kind, id, deal = null) {
   const q = SHELF[kind];
   if (!q?.list[id]) return { ok: false, why: 'unbekannt' };
   if (q.has(s, id)) return { ok: false, why: 'schon da' };
   if (kind === 'food' && s.pantry[id] >= 99) return { ok: false, why: 'voll' };
-  const price = q.price(id);
+  if (kind === 'wear' && !canBuy(s, id)) return { ok: false, why: 'gesperrt' };
+  if (kind === 'fur' && !furUnlocked(s, VARIANTS[id].tier).ok) return { ok: false, why: 'gesperrt' };
+  const price = deal ?? q.price(id);
   if (s.coins < price) return { ok: false, why: 'münzen', missing: price - s.coins };
-  s.coins -= price; q.give(s, id);
-  return { ok: true, ups: addXp(s, kind === 'food' ? 0 : 5) };
+  s.coins -= price; q.give(s, id); if (kind === 'fur') s.album.v[id] = true;
+  return { ok: true, ups: addXp(s, kind === 'food' ? 0 : 5), quests: track(s, 'buy', 1, s.t) };
+}
+
+/** Kauft im Tagesladen. Der Preis kommt aus dem Laden von heute, nicht vom Gerät, das ihn zeigt. */
+export function buyDeal(s, id, now) {
+  const offer = stall(s, now).find(o => o.id === id); if (!offer) return { ok: false, why: 'weg' };
+  const r = buy(s, 'wear', id, offer.price); if (r.ok) { const day = dayKey(now); s.deals = { [day]: [...(s.deals?.[day] || []), id] }; } return r;
 }
 
 /** Zieht ein Teil an, oder aus, wenn es schon getragen wird. */
 export function dress(s, c, id) {
   const w = WEAR[id];
   if (!w || !s.wear[id]) return false;
-  if (c.outfit[w.slot] === id) delete c.outfit[w.slot]; else c.outfit[w.slot] = id;
+  if (c.outfit[w.slot] === id) delete c.outfit[w.slot]; else { c.outfit[w.slot] = id; track(s, 'dress', 1, s.t); care(s, c, 'mode'); }
   return true;
 }
 
-export const adoptPrice = s => ADOPT_PRICE[s.capys.length] ?? null;
+/** Trägt das Capybara gerade ein komplettes Set? Beim ersten Mal zählt es für die Meilensteine. */
+/** Stellt den Heldenbaukasten eines Capybaras um. Nur bekannte Teile werden übernommen. */
+export function setHero(c, part, value) { c.hero = cleanHero({ ...c.hero, [part]: value }); return c.hero; }
+
+export function checkSet(s, c) {
+  const set = fullSet(c.outfit); if (!set) return null;
+  const first = !s.sets[set.id]; if (first) { s.sets[set.id] = true; track(s, 'sets', 1, s.t); }
+  return { ...set, first };
+}
+
+export const adoptPrice = s => { const n = headcount(s); return n >= MAX_CAPYS + MAX_HERD ? null : ADOPT_PRICE[Math.min(n, ADOPT_PRICE.length - 1)]; };
 
 export function adopt(s, who, now, rnd = Math.random) {
   const price = adoptPrice(s);
@@ -198,8 +279,25 @@ export function adopt(s, who, now, rnd = Math.random) {
   if (s.coins < price) return { ok: false, why: 'münzen', missing: price - s.coins };
   if (!s.furs[who.fur]) return { ok: false, why: 'fell' };
   s.coins -= price;
-  const c = newCapy(who, now, rnd); s.capys.push(c); s.active = c.id;
-  return { ok: true, capy: c, ups: addXp(s, s.capys.length > 1 ? 20 : 0) };
+  const c = newCapy(who, now, rnd), home = moveIn(s, c); if (home) s.active = c.id; discover(s, c, now);
+  return { ok: true, capy: c, home, ups: addXp(s, everyone(s).length > 1 ? 20 : 0) };
+}
+/** Ein neues Capybara zieht ein: nach Hause, wenn Platz ist, sonst auf die Weide. */
+export function moveIn(s, c) { if (s.capys.length < MAX_CAPYS) { s.capys.push(c); return true; } s.herd.push(c); return false; }
+
+/** Schickt ein Capybara auf die große Weide. Eins bleibt immer zu Hause. */
+export function toHerd(s, id) {
+  const i = s.capys.findIndex(c => c.id === id); if (i < 0 || s.capys.length < 2 || s.herd.length >= MAX_HERD) return false;
+  const [c] = s.capys.splice(i, 1); c.sleeping = false; s.herd.push(c); if (s.active === id) s.active = s.capys[0].id; return true;
+}
+/** Holt ein Capybara von der Weide nach Hause. swap: wer dafür auf die Weide geht, wenn zu Hause alles voll ist. */
+export function fromHerd(s, id, swap = null) {
+  const i = s.herd.findIndex(c => c.id === id); if (i < 0) return false;
+  if (s.capys.length >= MAX_CAPYS) { if (!swap || !s.capys.some(c => c.id === swap)) return false; const j = s.capys.findIndex(c => c.id === swap), [out] = s.capys.splice(j, 1); out.sleeping = false; s.herd.push(out); }
+  const [c] = s.herd.splice(s.herd.findIndex(x => x.id === id), 1);
+  // Auf der Weide ging es dem Capybara gut: Es kommt satt, sauber und munter zurück.
+  Object.assign(c, { food: Math.max(c.food, 80), fun: Math.max(c.fun, 80), clean: Math.max(c.clean, 80), energy: Math.max(c.energy, 80) });
+  s.capys.push(c); s.active = c.id; return true;
 }
 
 /* ---------- Spiele und Geschenke ---------- */
@@ -210,17 +308,42 @@ export const PAY = {
   huepfer: n => Math.round(n / 5),
   turm: n => n * 2,
   memo: n => n * 2,
+  plumps: n => Math.round(n / 6),
+  kroko: n => Math.round(n / 5),
+  kiste: n => Math.round(n / 8),
+  werkstatt: n => Math.round(n / 10),
+  modenschau: n => n * 3,
+  socke: n => Math.round(n / 10),
+  // Rätsel: Die Zahl ist die geschaffte Stufe. Nicht geschafft bringt nichts.
+  perlen: n => n ? 8 + Math.min(20, Math.floor(n / 2)) : 0,
+  pfeile: n => n ? 8 + Math.min(20, Math.floor(n / 2)) : 0,
+  aufraeumen: n => n ? 8 + Math.min(20, Math.floor(n / 2)) : 0,
+  paare: n => n ? 8 + Math.min(20, Math.floor(n / 2)) : 0,
 };
+export const PUZZLES = ['perlen', 'pfeile', 'aufraeumen', 'paare'];
+export const DAILY_COINS = 40, BOSS_COINS = 150;
+
+/** Das Tagesrätsel: einmal am Tag je Rätsel ein Extra. */
+export const dailyOpen = (s, game, now = s.t) => PUZZLES.includes(game) && !(s.daily?.day === dayKey(now) && s.daily.done[game]);
+function claimDaily(s, game, now) { const day = dayKey(now); if (!dailyOpen(s, game, now)) return 0; if (s.daily?.day !== day) s.daily = { day, done: {} }; s.daily.done[game] = true; return DAILY_COINS; }
+
+/** Die Riesensocke der Woche. Wer sie sauber bekommt, kriegt einmal eine große Belohnung. */
+export function bossOf(s, now = s.t) { const week = weekKey(now); if (s.boss?.week !== week) s.boss = { week, hp: SOCK_HP, max: SOCK_HP, done: false }; return s.boss; }
+function bossHit(s, dmg, now) { const b = bossOf(s, now), before = b.hp; b.hp = Math.max(0, b.hp - Math.min(dmg, 2000)); if (before > 0 && !b.hp && !b.done) { b.done = true; return BOSS_COINS; } return 0; }
 
 export const canPlay = c => c.energy >= 6;
 
-export function finishGame(s, c, game, score, bonus = 0) {
-  score = Math.max(0, Math.floor(score) || 0);
-  const coins = Math.min(200, Math.max(score > 0 ? 3 : 0, PAY[game](score)) + bonus);
-  const record = score > (s.best[game] || 0); if (record) s.best[game] = score;
+export function finishGame(s, c, game, score, bonus = 0, extra = {}) {
+  score = Math.max(0, Math.floor(score) || 0); bonus = Math.max(0, Math.min(40, Math.floor(bonus) || 0));
+  if (PUZZLES.includes(game)) { bonus = 0; if (extra.daily) { bonus = claimDaily(s, game, s.t); score = 0; } }
+  if (game === 'socke') bonus += bossHit(s, score, s.t);
+  const raw = Math.min(200, Math.max(score > 0 ? 3 : 0, PAY[game](score))) + bonus, coins = gameCoins(s, raw, s.t), less = coins < raw;
+  const record = score > (s.best[game] || 0) && score > 0; if (record) s.best[game] = score;
   s.coins += coins; s.plays++;
   c.fun = clamp(c.fun + 18); c.energy = clamp(c.energy - 6); c.food = clamp(c.food - 3); c.clean = clamp(c.clean - 4);
-  return { coins, record, grew: love(c, 4), ups: addXp(s, 6 + Math.min(14, Math.floor(coins / 4))) };
+  care(s, c, careOfGame(game));
+  const quests = [...track(s, 'play', 1, s.t), ...track(s, 'gamecoins', coins, s.t), ...(record ? track(s, 'records', 1, s.t) : [])];
+  return { coins, less, record, grew: love(c, 4), ups: addXp(s, 6 + Math.min(14, Math.floor(coins / 4))), quests };
 }
 
 export const giftReady = (s, now) => s.gift !== today(now);
@@ -242,13 +365,16 @@ export const isBasic = id => id === 'yuzu';
 /** Gibt etwas her. kind: 'food' aus der Speisekammer oder 'wear' aus dem Schrank. */
 export function giveAway(s, kind, id) {
   if (kind === 'food') { if (!known(FOOD, id) || !(s.pantry[id] > 0)) return false; s.pantry[id]--; if (!s.pantry[id]) delete s.pantry[id]; return true; }
-  if (kind !== 'wear' || !known(WEAR, id) || !s.wear[id] || isBasic(id)) return false;
-  const { slot } = WEAR[id]; delete s.wear[id]; for (const c of s.capys) if (c.outfit[slot] === id) delete c.outfit[slot]; return true;
+  if (kind !== 'wear' || !known(WEAR, id) || !s.wear[id] || !giftable(id)) return false;
+  const { slot } = WEAR[id]; delete s.wear[id]; for (const c of [...everyone(s), ...(s.trips || []).map(t => t.capy)]) if (c.outfit[slot] === id) delete c.outfit[slot]; return true;
 }
-/** Bekommt etwas. Was schon da ist, wird zu Münzen. null, wenn diese Version das Geschenk noch nicht kennt. */
+/** Episches und Legendäres bleibt beim Besitzer, sonst ließen sich die Preise mit Freunden umgehen. */
+export const giftable = id => known(WEAR, id) && !isBasic(id) && TIERS[WEAR[id].tier]?.gift !== false;
+/** Bekommt etwas. Was schon da ist, wird zu wenigen Münzen, damit nichts doppelt im Schrank liegt.
+ *  null, wenn diese Version das Geschenk noch nicht kennt oder es nicht verschenkt werden darf. */
 export function receive(s, kind, id) {
-  const list = { food: FOOD, wear: WEAR }[kind]; if (!list || !known(list, id)) return null;
-  const full = kind === 'food' ? s.pantry[id] >= 99 : !!s.wear[id], coins = full ? Math.ceil(list[id].price / 2) : 0;
+  const list = { food: FOOD, wear: WEAR }[kind]; if (!list || !known(list, id) || (kind === 'wear' && !giftable(id))) return null;
+  const full = kind === 'food' ? s.pantry[id] >= 99 : !!s.wear[id], coins = full ? Math.ceil(list[id].price / 4) : 0;
   if (full) s.coins += coins; else SHELF[kind].give(s, id); return { coins };
 }
 
@@ -266,21 +392,58 @@ export function restore(raw, now) {
   s.pantry = {}; for (const [k, n] of Object.entries(raw.pantry || {})) if (known(FOOD, k) && num(n, 0) >= 1) s.pantry[k] = Math.floor(num(n, 0, 0, 99));
   s.wear = flags(raw.wear, WEAR, base.wear); s.furs = flags(raw.furs, FUR, base.furs); s.places = flags(raw.places, PLACES, base.places);
   s.place = known(s.places, raw.place) ? raw.place : 'wiese';
-  for (const k of Object.keys(s.best)) s.best = { ...s.best, [k]: Math.floor(num(raw.best?.[k], 0)) };
+  // Rekorde aller Spiele, auch der neuen. Bei Rätseln ist es die erreichte Stufe.
+  for (const k of new Set([...Object.keys(s.best), ...Object.keys(PAY)])) { const v = Math.floor(num(raw.best?.[k], 0)); if (v > 0 || k in s.best) s.best[k] = v; }
   s.plays = num(raw.plays, 0); s.gift = typeof raw.gift === 'string' ? raw.gift : ''; s.streak = Math.floor(num(raw.streak, 0));
-  s.sound = raw.sound !== false; s.music = raw.music !== false;
+  s.sound = raw.sound !== false; s.music = raw.music !== false; s.voice = raw.voice !== false;
   s.seen = Object.fromEntries(Object.entries(raw.seen && typeof raw.seen === 'object' ? raw.seen : {}).filter(([, v]) => v === true));
+  // Ab Version 2: Zähler, fertige Sets, Aufgaben, Münzen aus Spielen. Alte Stände haben davon nichts und fangen bei null an.
+  s.stats = blankStats(); for (const k of STAT_KEYS) s.stats[k] = Math.floor(num(raw.stats?.[k], 0));
+  if (!(raw.v >= 2)) s.stats.play = Math.floor(num(raw.plays, 0));
+  s.sets = flags(raw.sets, SETS, {});
+  const day = x => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x);
+  s.q = raw.q && day(raw.q.day) && Array.isArray(raw.q.list) ? { day: raw.q.day, list: raw.q.list.filter(x => x && typeof x.id === 'string').slice(0, 3).map(x => ({ id: x.id, n: Math.floor(num(x.n, 0)), got: x.got === true })) } : null;
+  if (s.q && !s.q.list.every(x => known(QUESTS, x.id))) s.q = null;
+  s.w = raw.w && day(raw.w.week) ? { week: raw.w.week, n: Math.floor(num(raw.w.n, 0, 0, 99)), got: raw.w.got === true } : null;
+  s.daily = raw.daily && day(raw.daily.day) && raw.daily.done && typeof raw.daily.done === 'object' ? { day: raw.daily.day, done: Object.fromEntries(PUZZLES.filter(g => raw.daily.done[g] === true).map(g => [g, true])) } : null;
+  s.boss = raw.boss && day(raw.boss.week) ? { week: raw.boss.week, hp: Math.floor(num(raw.boss.hp, SOCK_HP, 0, SOCK_HP)), max: SOCK_HP, done: raw.boss.done === true } : null;
+  s.earn = raw.earn && day(raw.earn.day) ? { day: raw.earn.day, coins: num(raw.earn.coins, 0) } : null;
+  s.deals = {}; for (const [k, v] of Object.entries(raw.deals || {})) if (day(k) && Array.isArray(v)) s.deals[k] = v.filter(id => known(WEAR, id));
   const ids = new Set();
-  s.capys = raw.capys.filter(c => c && typeof c === 'object').slice(0, MAX_CAPYS).map((c, i) => {
-    const n = newCapy({ name: c.name, fur: c.fur }, num(c.born, now, 0, now));
+  // Ab Version 3: Capys auf Reisen. Sie werden genauso geprüft wie alle anderen.
+  const away = (Array.isArray(raw.trips) ? raw.trips : []).filter(t => t && known(DESTS, t.dest) && t.capy && typeof t.capy === 'object').slice(0, 3);
+  const listed = [...raw.capys, ...(Array.isArray(raw.herd) ? raw.herd : [])].filter(c => c && typeof c === 'object').slice(0, MAX_CAPYS + MAX_HERD - away.length);
+  const all = [...listed, ...away.map(t => t.capy)].map((c, i) => {
+    const n = newCapy({ name: c.name, fur: c.fur, genes: c.genes }, num(c.born, now, 0, now));
     n.id = typeof c.id === 'string' && c.id && !ids.has(c.id) ? c.id : `${n.id}${i}`; ids.add(n.id);
+    if (c.fur === 'eigen' && !n.genes) n.fur = 'klassisch';
     for (const k of STATS) n[k] = num(c[k], n[k], 0, 100);
     n.love = num(c.love, 0, 0, 9999); n.cuddle = num(c.cuddle, CUDDLES, 0, CUDDLES); n.sleeping = c.sleeping === true; n.rested = c.rested === true;
     if (known(FOOD, c.fav)) n.fav = c.fav; n.favKnown = c.favKnown === true;
     for (const [slot, id] of Object.entries(c.outfit || {})) if (known(WEAR, id) && WEAR[id].slot === slot && s.wear[id]) n.outfit[slot] = id;
+    if (c.hero) n.hero = cleanHero(c.hero);
+    if (known(FORMS, c.form)) n.form = c.form; else { n.care = {}; for (const k of CARE) if (c.care?.[k] > 0) n.care[k] = Math.floor(num(c.care[k], 0, 0, 9999)); }
+    if (n.form && c.evolved === true) n.evolved = true;
+    if (!n.form && c.careDay && day(c.careDay.day)) n.careDay = { day: c.careDay.day, n: Object.fromEntries(CARE.filter(k => c.careDay.n?.[k] > 0).map(k => [k, Math.floor(num(c.careDay.n[k], 0, 0, CARE_PER_DAY))])) };
     return n;
   });
+  // Niemand geht verloren: Wer zu Hause keinen Platz hat, grast auf der Weide.
+  const home = Math.min(MAX_CAPYS, raw.capys.filter(c => c && typeof c === 'object').length || 1), gone = all.splice(listed.length);
+  s.capys = all.slice(0, home); s.herd = all.slice(home);
+  s.trips = away.map((t, i) => { const start = num(t.start, now, 0, now), end = num(t.end, start, start, start + 24 * HOUR); return { capy: gone[i], dest: t.dest, start, end }; });
+  for (const [k, n] of Object.entries(raw.finds || {})) if (known(FINDS, k) && n > 0) s.finds[k] = Math.floor(num(n, 0, 0, 999));
+  for (const [k, n] of Object.entries(raw.cards || {})) if (known(DESTS, k) && n > 0) s.cards[k] = Math.floor(num(n, 0, 0, 9999));
   if (!s.capys.length) return null;
-  s.active = ids.has(raw.active) ? raw.active : s.capys[0].id;
+  s.active = s.capys.some(c => c.id === raw.active) ? raw.active : s.capys[0].id;
+  // Ab Version 3: Freundschaften, Nest, Album.
+  for (const [k, n] of Object.entries(raw.bonds || {})) { const [a, b] = k.split('|'); if (ids.has(a) && ids.has(b) && a !== b) s.bonds[pairKey(a, b)] = Math.floor(num(n, 0, 0, 99)); }
+  s.fed = raw.fed && day(raw.fed.day) && Array.isArray(raw.fed.ids) ? { day: raw.fed.day, ids: raw.fed.ids.filter(id => ids.has(id)) } : null;
+  const nest = raw.nest, g = nest && cleanGenes(nest.genes);
+  s.nest = g && ids.has(nest.a) && ids.has(nest.b) ? { a: nest.a, b: nest.b, genes: g, mutation: typeof nest.mutation === 'string' ? nest.mutation : null, ready: num(nest.ready, now, 0, now + 864e5), started: num(nest.started, now, 0, now) } : null;
+  for (const id of Object.keys(raw.album?.v || {})) if (known(VARIANTS, id) && raw.album.v[id] === true) s.album.v[id] = true;
+  for (const [k, m] of Object.entries(raw.album?.m || {})) { const [b, p, e, x] = k.split('.'), gg = cleanGenes({ b, p, e, x }); if (gg && geneKey(gg) === k && m && typeof m === 'object') s.album.m[k] = { n: mixName(gg), t: num(m.t, now, 0, now) }; }
+  for (const id of Object.keys(s.furs)) s.album.v[id] = true;
+  for (const c of everyone(s)) discover(s, c, now);
+  s.v = VERSION; questsFor(s, now);
   return s;
 }

@@ -66,7 +66,7 @@ class Play {
     for (const i of this.items) { const near = clamp((i.y + run.h) / (run.h + g)); flat(c, E(i.x, g + 4, 12 + near * 14, 4 + near * 2), INK, 0.08 + near * 0.12); }
     const next = this.items.filter(i => i.y < this.rim).sort((a, b) => b.y - a.y)[0], z = 0.5, lean = clamp((this.tx - this.x) / 260, -0.16, 0.16), run2 = Math.min(1, Math.abs(this.tx - this.x) / 50);
     flat(c, E(this.x, g + 4, 68, 9), INK, 0.2);
-    at(c, this.x, g, () => { c.scale(z, z); drawCapy(c, { fur: run.capy.fur, outfit: { ...run.capy.outfit, hat: undefined } }, { t: this.t, topper: basket(this.pile), lean, sx: 1 - this.squash * 0.8, sy: 1 + this.squash, hop: run2 * Math.abs(Math.sin(this.t * 17)) * 16,
+    at(c, this.x, g, () => { c.scale(z, z); drawCapy(c, { fur: run.capy.fur, genes: run.capy.genes, form: run.capy.form, outfit: { ...run.capy.outfit, hat: undefined } }, { t: this.t, topper: basket(this.pile), lean, sx: 1 - this.squash * 0.8, sy: 1 + this.squash, hop: run2 * Math.abs(Math.sin(this.t * 17)) * 16,
       lookX: next ? clamp((next.x - this.x) / 130, -1, 1) : 0, lookY: -0.75, eyes: this.dizzy > 0 ? 'dizzy' : this.glad > 0 ? 'happy' : 'open', mouth: this.dizzy > 0 ? 'sad' : 'smile', open: this.dizzy > 0 ? 0 : this.glad > 0 ? 0.8 : 0.32, arm: 0.5 + run2 * Math.sin(this.t * 17) * 0.35 }); });
     for (const i of this.items) { if (i.kind === 'sock') at(c, i.x, i.y, () => { c.scale(0.56, 0.56); drawFumes(c, i.t); }); this.pics[i.kind === 'food' ? i.id : i.kind].draw(c, i.x, i.y, i.kind === 'heart' ? 0 : i.rot, i.kind === 'gold' ? 0.56 + Math.sin(i.t * 8) * 0.03 : 0.56); }
   }
