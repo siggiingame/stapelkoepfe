@@ -9,6 +9,7 @@ const gear = (() => {
 const petals = Array.from({ length: 5 }, (_, i) => { const a = i * Math.PI * 0.4 - Math.PI / 2; return `<ellipse cx="${(16 + Math.cos(a) * 6.4).toFixed(1)}" cy="${(12.5 + Math.sin(a) * 6.4).toFixed(1)}" rx="4.7" ry="4.7" fill="#ff8fab"/>`; }).join('');
 
 const ART = {
+  box: '<path d="M4 15H28V26C28 27.7 26.7 29 25 29H7C5.3 29 4 27.7 4 26Z" fill="#8b45ea"/><path d="M3 15C3 9 6 5.5 11 5.5H21C26 5.5 29 9 29 15Z" fill="#a874ff"/><path d="M9.5 5.8V29M22.5 5.8V29" stroke="#ffc83a" stroke-width="3.4"/><path d="M3 15H29" stroke-width="2.4"/><path d="M16 17.2l1.4 2.9 3.1.4-2.3 2.2.6 3.1-2.8-1.5-2.8 1.5.6-3.1-2.3-2.2 3.1-.4Z" fill="#ffd23f" stroke-width="1.6"/>',
   wiese: `<path d="M16 17V30M16 26C11 26 9 23 8.5 20.5C13 20.5 15.5 22.5 16 26" fill="#7ccf5f"/>${petals}<circle cx="16" cy="12.5" r="3.9" fill="#ffd23f"/>`,
   kueche: '<path d="M2.5 10.5H29.5C29.5 19 24 26 16 26C8 26 2.5 19 2.5 10.5Z" fill="#4fae54"/><path d="M6.8 10.8H25.2C25 17 21.5 21.5 16 21.5C10.5 21.5 7 17 6.8 10.8Z" fill="#ff5d6c" stroke="#fff6e5" stroke-width="1.8"/><path d="M11.5 14v1.2M16 16.5v1.2M20.5 14v1.2" stroke-width="2.2"/>',
   bad: '<path d="M16 3C21 10 25.5 14.5 25.5 20A9.5 9.5 0 0 1 6.5 20C6.5 14.5 11 10 16 3Z" fill="#6fd3f0"/><path d="M11 20.5C11.2 22.8 12.5 24.3 14.5 25" stroke="#fff" stroke-width="2.6"/>',

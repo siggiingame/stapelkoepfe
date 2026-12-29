@@ -71,8 +71,9 @@ test('Riesensocke: die Bande wäscht sie über die Woche, Belohnung einmal', asy
   s.t = T0 + 8 * DAY; assert.equal(S.bossOf(s).hp, SOCK_HP, 'neue Woche, neue Socke');
 });
 
-test('alle 14 Spiele zahlen fair und lassen sich nicht ausnutzen', () => {
-  const { PAY } = S; assert.equal(Object.keys(PAY).length, 14);
+test('alle 18 Spiele zahlen fair und lassen sich nicht ausnutzen', () => {
+  // Seit den Trends 18 statt 14 Spiele: Eierklau, Endlos-Therme, Pose nachmachen, Nacht im Wald
+  const { PAY } = S; assert.equal(Object.keys(PAY).length, 18);
   const s = S.newGame(T0); S.adopt(s, { name: 'Pip', fur: 'klassisch' }, T0); const c = S.active(s); s.t = T0;
   for (const g of Object.keys(PAY)) { assert.ok(PAY[g](100000) >= 0); const r = S.finishGame(s, c, g, 99999, 9999); assert.ok(r.coins <= 200 + 40 + S.BOSS_COINS, g); }
   let total = 0; for (let i = 0; i < 200; i++) total += S.finishGame(s, c, 'kroko', 5000, 40).coins; assert.ok(total < 2600, `an einem Tag höchstens ein paar Tausend: ${total}`);
@@ -134,4 +135,14 @@ test('Perlenbad: erkennt Stellungen, in denen es noch Züge gibt, die Stufe aber
     }
   }
   assert.ok(found, 'solche Sackgassen kommen beim Spielen vor und werden erkannt');
+});
+
+test('Perlenbad-Tipps: einer zum Start, einer alle vier geschafften Stufen, ansparbar', () => {
+  const s = S.newGame(T0); S.adopt(s, { name: 'Pip', fur: 'klassisch' }, T0); const c = S.active(s); s.t = T0;
+  assert.equal(s.tips, 1); assert.ok(S.useTip(s)); assert.equal(S.useTip(s), false, 'leer ist leer');
+  let got = 0; for (let lv = 1; lv <= 12; lv++) { c.energy = 100; if (S.finishGame(s, c, 'perlen', lv).tip) got++; }
+  assert.equal(got, 3); assert.equal(s.tips, 3, 'angespart');
+  S.finishGame(s, c, 'perlen', 0); assert.equal(s.tipStep, 0, 'nicht geschafft zählt nicht');
+  const back = S.restore(JSON.parse(JSON.stringify(s)), T0); assert.equal(back.tips, 3);
+  const plain = JSON.parse(JSON.stringify(s)); delete plain.tips; delete plain.tipStep; assert.equal(S.restore(plain, T0).tips, 1, 'alte Stände bekommen einen Tipp');
 });

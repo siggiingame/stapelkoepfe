@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 
 // Die Zeichnungen brauchen im Browser Path2D. Für die Regeln genügt ein Platzhalter.
 globalThis.Path2D ??= class { addPath() {} ellipse() {} moveTo() {} lineTo() {} arcTo() {} closePath() {} };
+const BX = await import('../js/boxes.js');
+const E = await import('../js/econ.js');
 const S = await import('../js/state.js');
 const { FOOD } = await import('../js/food.js');
 const { WEAR, SLOTS } = await import('../js/wear.js');
@@ -51,12 +53,13 @@ test('das Lieblingsessen wird einmal entdeckt', () => {
   assert.equal(S.feed(s, c, 'gras').discovered, true); const r = S.feed(s, c, 'gras'); assert.equal(r.fav, true); assert.equal(r.discovered, false);
 });
 
+// Kleidung kauft man seit Version 4 nur im Tagesladen (buyDeal), sonst gilt dasselbe wie vorher.
 test('Kaufen kostet Münzen und geht nur mit genug davon', () => {
-  const s = start(); s.coins = WEAR.hoodie.price;
-  assert.deepEqual(S.buy(s, 'wear', 'hoodie').ok, true); assert.equal(s.coins, 0);
-  assert.equal(S.buy(s, 'wear', 'hoodie').why, 'schon da');
-  const r = S.buy(s, 'wear', 'krone'); assert.equal(r.why, 'münzen'); assert.equal(r.missing, WEAR.krone.price); assert.equal(s.coins, 0);
-  assert.equal(S.buy(s, 'wear', 'gibtsnicht').ok, false);
+  const s = start(), [o, p] = E.stall(s, T0).filter(x => x.tier === 'normal'); s.coins = o.price;
+  assert.deepEqual(S.buyDeal(s, o.id, T0).ok, true); assert.equal(s.coins, 0);
+  assert.equal(S.buyDeal(s, o.id, T0).why, 'schon da');
+  const r = S.buyDeal(s, p.id, T0); assert.equal(r.why, 'münzen'); assert.equal(r.missing, p.price); assert.equal(s.coins, 0);
+  assert.equal(S.buy(s, 'wear', 'gibtsnicht').ok, false); s.coins = 9999; assert.equal(S.buy(s, 'wear', p.id).why, 'laden');
 });
 
 test('Anziehen und wieder ausziehen, je Platz ein Teil', () => {
@@ -73,10 +76,11 @@ test('sechs Capybaras zu Hause, jedes weitere kommt auf die große Weide', () =>
   assert.equal(s.capys.length, 6); assert.equal(s.herd.length, 1); assert.equal(s.herd[0].name, 'X');
 });
 
-test('besondere Fellfarben müssen erst gekauft sein', () => {
-  const s = start(); s.coins = S.FUR_PRICE.galaxie + 1000; assert.equal(S.adopt(s, { name: 'G', fur: 'galaxie' }, T0).why, 'fell');
-  assert.equal(S.buy(s, 'fur', 'galaxie').why, 'gesperrt', 'seltene Felle erst ab Stufe 8'); s.level = 8;
-  S.buy(s, 'fur', 'galaxie'); assert.equal(S.adopt(s, { name: 'G', fur: 'galaxie' }, T0).ok, true);
+// Seit Version 4 kommen besondere Felle nur aus der Fell-Box.
+test('besondere Fellfarben müssen erst gezogen sein', () => {
+  const s = start(); s.coins = 99999; assert.equal(S.adopt(s, { name: 'G', fur: 'galaxie' }, T0).why, 'fell');
+  assert.equal(S.buy(s, 'fur', 'galaxie').ok, false, 'Felle gibt es nicht mehr zu kaufen');
+  BX.BOXES.fur.give(s, 'galaxie'); assert.equal(S.adopt(s, { name: 'G', fur: 'galaxie' }, T0).ok, true);
 });
 
 test('Stufen: genug Erfahrung bringt Münzen, auch mehrere Stufen auf einmal', () => {
@@ -129,10 +133,24 @@ test('alle Waren sind vollständig', () => {
   const slots = SLOTS.map(x => x.id);
   for (const w of Object.values(WEAR)) { assert.ok(w.name && w.price > 0 && slots.includes(w.slot), w.id); assert.ok(w.draw || w.cloth || w.over || w.front, w.id); }
   assert.equal(new Set(Object.values(WEAR).map(w => w.name)).size, Object.keys(WEAR).length);
-  for (const [id, f] of Object.entries(FUR)) { assert.ok(f.name && f.base && f.snout, id); assert.ok(S.FREE_FURS.includes(id) || S.FUR_PRICE[id] > 0, id); }
+  for (const [id, f] of Object.entries(FUR)) { assert.ok(f.name && f.base && f.snout, id); assert.ok(S.FREE_FURS.includes(id) || BX.pool('fur')[f.tier].includes(id), id); }
   for (const p of Object.values(PLACES)) assert.ok(p.name && p.price >= 0);
 });
 
 test('Namen werden bereinigt', () => {
   assert.equal(S.cleanName('  Mochi   der  Große '), 'Mochi der Gr'); assert.equal(S.cleanName('   '), 'Capy'); assert.equal(S.cleanName('🐹🐹🐹🐹🐹🐹🐹🐹🐹🐹🐹🐹🐹🐹'), '🐹'.repeat(12));
+});
+
+test('Spielername: neu vergeben, beim Laden behalten, alte Spielstände bekommen einen', () => {
+  const s = S.newGame(1_700_000_000_000); s.capys.push(S.newCapy({ name: 'Mochi', fur: 'klassisch' }, 1_700_000_000_000)); assert.match(s.player, /^\S+ \d{2}$/);
+  assert.equal(S.restore(JSON.parse(JSON.stringify(s)), Date.now()).player, s.player);
+  const old = JSON.parse(JSON.stringify(s)); delete old.player; const r = S.restore(old, Date.now()); assert.equal(r.player, S.playerName(s.started));
+  assert.equal(S.restore({ ...old, player: '  <b>Ganz   langer Name der zu lang ist' }, Date.now()).player, 'bGanz langer Name');
+});
+
+test('Rekorde merken sich das Capy, das sie geholt hat', () => {
+  const s = S.newGame(Date.now()), capy = S.newCapy({ name: 'Mochi', fur: 'klassisch' }, Date.now()); s.capys.push(capy);
+  S.finishGame(s, capy, 'regen', 30); assert.equal(s.bestBy.regen, 'Mochi');
+  capy.name = 'Keks'; S.finishGame(s, capy, 'regen', 10); assert.equal(s.bestBy.regen, 'Mochi');
+  const back = S.restore(JSON.parse(JSON.stringify(s)), Date.now()); assert.equal(back.bestBy.regen, 'Mochi'); assert.equal(back.bestBy.huepfer, undefined);
 });

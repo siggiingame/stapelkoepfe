@@ -3,6 +3,9 @@
 // Es gibt zwei Hintergrund-Leinwände, damit der neue Raum über den alten wischen kann,
 // und eine Leinwand davor für alles, was sich bewegt.
 
+import { traitData } from './personality.js';
+import { QUATSCH, drawVisitor } from './quatsch.js';
+import { trendLines, danceMoves } from './trends.js';
 import { INK, TAU, E, flat, line, at, starPath, clamp, lerp, rand, pick, glow } from './pen.js';
 import { ROOMS, PLACES, dayPart, drawLamp } from './rooms.js';
 import { FOOD } from './food.js';
@@ -131,6 +134,9 @@ export class Stage {
       if (a.set && !c.sleeping && Math.random() < dt * 2.2 * pace.quality) { const [x, y] = a.spot(0, 0); this.fx.aura(a.set.fx, x, y, 140 * a.size, 340 * a.size, 1); }
       if (c.sleeping) { a.z = (a.z || 0) - dt; if (a.z <= 0) { a.z = 1.5; this.fx.zzz(...a.spot(86, -330)); if (a === me && this.room === 'bett') { this.snooze = (this.snooze + 1) % 2; if (this.snooze) play('snore'); } } }
     }
+    // Ab und zu sagt das Capy etwas, das zu seinem Wesen passt.
+    if (me && !me.capy.sleeping && !this.drag && !this.meal && this.room !== 'spiele') { this.chat = (this.chat ?? 14) - dt; if (this.chat <= 0) { this.chat = rand(22, 38); if (!S.need(me.capy)) this.fx.word(pick(Math.random() < 0.35 && trendLines(this.app.s).length ? trendLines(this.app.s) : traitData(me.capy).chat), clamp(me.x, this.v.sl + 120, this.v.sr - 120), -390 * me.grow, { size: 26, col: '#fff', life: 2.4, rot: 0 }); } }
+    this.updateParty(dt);
     if (me) this[`update_${this.room}`]?.(dt, me);
     this.updateMeal(dt, me); this.fx.update(dt);
   }
@@ -152,6 +158,20 @@ export class Stage {
   night(c, v) {
     c.fillStyle = `rgba(20,16,62,${0.66 * this.dark})`; c.fillRect(v.l - 4, v.t - 4, v.r - v.l + 8, v.b - v.t + 8);
     for (let i = 0; i < 24; i++) { const x = v.l + ((i * 97) % 100) / 100 * (v.r - v.l), y = v.t + 60 + ((i * 61) % 100) / 100 * 330, s = 3.5 + (i % 3) * 2, a = (0.45 + 0.45 * Math.sin(this.t * 1.6 + i * 2.1)) * this.dark; at(c, x, y, () => flat(c, starPath(s + 2, 0.42, i % 2 ? 4 : 5), '#fff3a8', Math.max(0, a)), i); }
+  }
+
+  /* ---------- Tanzparty ---------- */
+
+  /** Die ganze Bande tanzt eine Weile. Mit gekauften Trend-Tänzen wird die Party bunter. */
+  party() {
+    if (this.room !== 'wiese' || this.partyT > 0) return false; const all = danceMoves(this.app.s);
+    this.partyT = 9; this.beatIn = 0; this.partyMoves = all; this.partyStep = 0; return true;
+  }
+  updateParty(dt) {
+    if (!(this.partyT > 0)) return; this.partyT -= dt; this.beatIn -= dt;
+    if (this.beatIn <= 0) { this.beatIn = 1.5; const set = this.partyMoves[Math.floor(this.partyStep / 4) % this.partyMoves.length], mv = set[this.partyStep % set.length]; this.partyStep++;
+      for (const c of this.cast()) { if (c.sleeping) continue; const a = this.actor(c); a.do(mv); const [x, y] = a.spot(0, -300); this.fx.notes(x, y); } play('pop'); }
+    if (Math.random() < dt * 6) this.fx.add('confetti', rand(this.v.l, this.v.r), this.v.t + 60, { vx: rand(-30, 30), vy: rand(60, 120), life: 4, s: rand(5, 9), vr: rand(-3, 3), rot: rand(TAU), col: pick(['#ff8ac0', '#7ad0ff', '#ffd84a', '#9be070']) });
   }
 
   /* ---------- Gedankenblase ---------- */
@@ -198,7 +218,7 @@ export class Stage {
   /** Antippen. */
   poked(x, y) {
     const me = this.me; if (me.capy.sleeping) { me.petted = 0.8; this.fx.hearts(x, y, 1); play('purr'); return; }
-    me.poke(5.5); const belly = me.hit(x, y) === 'bauch', sad = S.need(me.capy); if (belly) { me.do('giggle'); voice(sad ? 'traurig' : 'freude', S.pitchOf(me.capy)); if (Math.random() < 0.6) this.fx.word(pick(['Hihi!', 'Haha!', 'Kitzel!']), me.x + rand(-60, 60), -300 * me.grow, { size: 34, col: '#fff' }); } else { me.do(pick(['surprise', 'wave', 'yay'])); voice(sad ? 'traurig' : 'freude', S.pitchOf(me.capy)); if (Math.random() < 0.5) this.fx.word(pick(['Quiek!', 'Hallo!', 'Hui!']), me.x + rand(-60, 60), -372 * me.grow, { size: 36 }); }
+    me.poke(5.5); const belly = me.hit(x, y) === 'bauch', sad = S.need(me.capy); if (belly) { me.do('giggle'); voice(sad ? 'traurig' : 'freude', S.pitchOf(me.capy)); if (Math.random() < 0.6) this.fx.word(pick(traitData(me.capy).belly), me.x + rand(-60, 60), -300 * me.grow, { size: 34, col: '#fff' }); } else { me.do(pick(traitData(me.capy).tap)); voice(sad ? 'traurig' : 'freude', S.pitchOf(me.capy)); if (Math.random() < 0.5) this.fx.word(pick(traitData(me.capy).head), me.x + rand(-60, 60), -372 * me.grow, { size: 36 }); }
   }
 
   /* ---------- Wiese ---------- */
@@ -217,6 +237,7 @@ export class Stage {
       // Kommt der Ball von oben, springt das Capybara ihm entgegen.
       if (!me.capy.sleeping && b.vy > 120 && b.y < hy - R - 10 && b.y > hy - R - 90 && Math.abs(dx) < 120 && me.hop <= 0) me.jump(300);
     }
+    this.qt = (this.qt ?? 1) - dt; if (this.qt <= 0) { this.qt = 3; if (!this.app.guest && S.quatschTick(this.app.s, Date.now())) this.app.save(); }
     // Was gerade durch die Luft fliegt
     const fall = PLACES[this.app.s.place]?.fall || (!this.app.guest && eventNow(Date.now())?.fall); if (fall && Math.random() < dt * (fall === 'snow' ? 9 : 2.4)) this.fx.add(fall, rand(v.l, v.r), v.t + rand(90, 180), { vx: rand(-26, 26), vy: rand(38, 70), life: 7, s: rand(5, 11), vr: rand(-1.4, 1.4), rot: rand(TAU), sway: rand(TAU), col: fall === 'leaf' ? pick(['#ff9f45', '#e2722a', '#ffd06a']) : '#ffc2d8' });
   }
@@ -226,6 +247,9 @@ export class Stage {
     this.app.done(S.bounce(this.app.s, me.capy)); if (woke) this.app.toast(`${me.capy.name} ist aufgewacht.`);
   }
   endRally() { const n = Math.min(10, this.ball.hits - 1); this.app.earn(n); this.app.toast(`${this.ball.hits} Kopfbälle! +${n} Münzen`); this.me.do('yay'); play('yay'); }
+  /** Quatsch-Besuch: steht rechts auf der Wiese, solange er da ist. Bei Freunden zu Besuch nicht. */
+  visitor() { if (this.app.guest) return null; const q = this.app.s.quatsch; return q?.cur && Date.now() < q.cur.until ? q.cur.id : null; }
+  visitorAt() { return [Math.min(this.v.sr - 80, 190), 24]; }
   giftAt() { return [this.v.sl + 62, 26]; }
   /** Was steht am Geschenkplatz? Erst das Tagesgeschenk, danach Päckchen von Freunden. Bei anderen zu Besuch nichts. */
   parcel() { if (this.app.guest) return null; if (S.giftReady(this.app.s, Date.now())) return { from: '' }; const from = this.app.parcel?.(); return from ? { from } : null; }
@@ -236,6 +260,7 @@ export class Stage {
   mid_wiese(c) {
     const b = this.ball, me = this.me; for (const q of this.app.s.capys) { const a = this.actor(q); if (a !== me && !a.move) this.tag(c, a); }
     flat(c, E(b.x, 34, b.r * clamp(1 + b.y / 900, 0.4, 1), 7), INK, 0.2 * clamp(1 + b.y / 700, 0.2, 1)); c.save(); c.translate(b.x, b.y); drawBall(c, b.r, b.rot); c.restore();
+    const vq = this.visitor(); if (vq) { const [x, y] = this.visitorAt(); at(c, x, y, () => drawVisitor(c, vq, this.t), 0, 0.36); }
     const p = this.parcel(); if (p) { const [x, y] = this.giftAt(); c.save(); c.translate(x, y); drawGift(c, this.t, !!p.from); c.restore(); if (p.from) this.label(c, `von ${p.from}`, x, y - 112, 0.86); }
   }
   /** Schrift auf der Wiese. Sie rutscht nie über den Rand. */
@@ -249,6 +274,7 @@ export class Stage {
     const n = S.need(a.capy); if (n) { c.save(); c.translate(a.x + (up ? 190 : 88) * a.size, a.y - (up ? 300 : 356) * a.size); c.scale(0.62, 0.62); drawWish(c, 0, 0, n, this.t); c.restore(); }
   }
   down_wiese(x, y) {
+    const vq = this.visitor(); if (vq) { const [a, b] = this.visitorAt(); if (Math.abs(x - a) < 90 && y > b - 200 && y < b + 20) { this.app.meetQuatsch(); return true; } }
     if (this.parcel()) { const [a, b] = this.giftAt(); if (Math.abs(x - a) < 58 && y > b - 100 && y < b + 22) { this.grab = 'gift'; return true; } }
     const b = this.ball; if (Math.hypot(x - b.x, y - b.y) < b.r + 20) { this.grab = 'ball'; b.vx = b.vy = 0; b.hits = 0; play('tap'); return true; }
   }
@@ -289,7 +315,7 @@ export class Stage {
       if (f.drink) { if (m.bites === 1) this.fx.word('Schlürf!', rand(-70, 70), my - 180 * me.grow, { size: 40, col: '#8fe3ff' }); play('slurp'); } else {
         m.q.save(); m.q.setTransform(1, 0, 0, 1, 0, 0); m.q.globalCompositeOperation = 'destination-out';
         const y = [44, 92, 140, 200][m.bites - 1]; for (const x of [18, 54, 90, 126, 162, 198, 230]) { m.q.beginPath(); m.q.arc(x, y - 6 + ((x * 7) % 3) * 5, 30, 0, TAU); m.q.fill(); } m.q.fillRect(0, 0, 240, y - 8); m.q.restore();
-        play('munch'); this.fx.crumbs(mx, my + 26, f.crumb, 8); me.poke(1.6); if (m.bites === 1 || m.bites === 3) this.fx.word(pick(['Mampf!', 'Schmatz!', 'Knusper!', 'Njam!']), rand(-90, 90), my - rand(150, 200) * me.grow, { size: 42 });
+        play('munch'); this.fx.crumbs(mx, my + 26, f.crumb, 8); me.poke(1.6); if (m.bites === 1 || m.bites === 3) this.fx.word(m.bites === 3 ? pick(traitData(me.capy).fed) : pick(['Mampf!', 'Schmatz!', 'Knusper!', 'Njam!']), rand(-90, 90), my - rand(150, 200) * me.grow, { size: 42 });
       }
     }
     if (m.t > (f.drink ? 1.6 : 1.85)) this.finishMeal(true);

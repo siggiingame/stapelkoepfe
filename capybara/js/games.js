@@ -4,6 +4,7 @@ import { h, ico, pop, close, bump } from './ui.js';
 import { Effects } from './fx.js';
 import { play } from './sound.js';
 import { pace } from './pace.js';
+import { isIOS, tapPad, buzzOn } from './haptic.js';
 import { regen } from './games/regen.js';
 import { huepfer } from './games/huepfer.js';
 import { turm } from './games/turm.js';
@@ -18,16 +19,20 @@ import { werkstatt } from './games/werkstatt.js';
 import { pfeile } from './games/pfeile.js';
 import { aufraeumen } from './games/aufraeumen.js';
 import { paare } from './games/paare.js';
+import { eierklau } from './games/eierklau.js';
+import { therme } from './games/therme.js';
+import { posen } from './games/posen.js';
+import { wald } from './games/wald.js';
 import { daySeed } from './games/kit.js';
 
-export const GAMES = { regen, huepfer, turm, memo, plumps, kiste, kroko, perlen, pfeile, werkstatt, modenschau, aufraeumen, paare, socke };
+export const GAMES = { regen, huepfer, turm, memo, plumps, kiste, kroko, perlen, pfeile, werkstatt, modenschau, aufraeumen, paare, socke, eierklau, therme, posen, wald };
 /** Ab dieser Stufe kann man das Spiel spielen. So kommen die neuen Spiele nach und nach dazu. */
-export const GAME_LEVEL = { regen: 0, huepfer: 0, turm: 0, memo: 0, plumps: 2, kiste: 3, kroko: 4, perlen: 5, pfeile: 6, werkstatt: 7, modenschau: 8, aufraeumen: 9, paare: 10, socke: 12 };
+export const GAME_LEVEL = { regen: 0, huepfer: 0, turm: 0, memo: 0, plumps: 2, kiste: 3, kroko: 4, perlen: 5, pfeile: 6, werkstatt: 7, modenschau: 8, aufraeumen: 9, paare: 10, socke: 12, eierklau: 13, therme: 14, posen: 15, wald: 16 };
 /** Die Fächer der Spieleauswahl. */
 export const GROUPS = [
-  { id: 'action', name: 'Flink', games: ['regen', 'huepfer', 'turm', 'kroko', 'plumps'] },
+  { id: 'action', name: 'Flink', games: ['regen', 'huepfer', 'turm', 'kroko', 'plumps', 'eierklau', 'therme', 'wald'] },
   { id: 'knobeln', name: 'Knobeln', games: ['memo', 'kiste', 'perlen', 'pfeile', 'aufraeumen', 'paare', 'werkstatt'] },
-  { id: 'bande', name: 'Mit der Bande', games: ['modenschau', 'socke'] },
+  { id: 'bande', name: 'Mit der Bande', games: ['modenschau', 'socke', 'posen'] },
 ];
 
 let run = null;
@@ -42,10 +47,12 @@ class Run {
     this.back = h('canvas', { 'aria-hidden': 'true' }); this.k = h('canvas', { role: 'img', 'aria-label': this.spec.name }); this.scoreEl = h('div', { class: 'score', text: '0' });
     this.side = this.spec.timed ? h('div', { class: 'time', role: 'img', 'aria-label': 'Zeit' }, h('i', {})) : h('div', { class: 'lives' });
     this.hud = h('div', { class: 'hud' }, h('button', { class: 'round', 'aria-label': 'Pause', icon: 'close', onclick: () => this.pause() }), this.scoreEl, this.side);
-    root.replaceChildren(this.back, this.k, this.hud); root.hidden = false; this.c = this.k.getContext('2d'); this.fx = new Effects();
-    this.k.addEventListener('pointerdown', e => { if (this.pid !== undefined) return; this.pid = e.pointerId; try { this.k.setPointerCapture(e.pointerId); } catch { /* egal */ } if (this.playing) this.g.down(...this.point(e)); });
-    this.k.addEventListener('pointermove', e => { if (e.pointerId === this.pid || e.pointerType === 'mouse') { if (this.playing) this.g.move(...this.point(e)); } });
-    for (const n of ['pointerup', 'pointercancel']) this.k.addEventListener(n, e => { if (e.pointerId === this.pid) { this.pid = undefined; if (this.playing && n === 'pointerup') this.g.up?.(...this.point(e)); } });
+    // Auf dem iPhone fängt ein unsichtbarer Schalter die Finger, damit jedes Tippen vibriert.
+    this.pad = isIOS ? tapPad('tickpad') : null; const touch = this.pad || this.k;
+    root.replaceChildren(this.back, this.k, ...(this.pad ? [this.pad] : []), this.hud); root.hidden = false; this.c = this.k.getContext('2d'); this.fx = new Effects();
+    touch.addEventListener('pointerdown', e => { if (this.pad) this.pad.firstChild.disabled = !buzzOn() || !this.playing || !!this.g?.over || !!this.g?.done; if (this.pid !== undefined) return; this.pid = e.pointerId; try { touch.setPointerCapture(e.pointerId); } catch { /* egal */ } if (this.playing) this.g.down(...this.point(e)); });
+    touch.addEventListener('pointermove', e => { if (e.pointerId === this.pid || e.pointerType === 'mouse') { if (this.playing) this.g.move(...this.point(e)); } });
+    for (const n of ['pointerup', 'pointercancel']) touch.addEventListener(n, e => { if (e.pointerId === this.pid) { this.pid = undefined; if (this.playing && n === 'pointerup') this.g.up?.(...this.point(e)); } });
     this.keys = e => { const on = e.type === 'keydown', d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) this.steer = on ? d : this.steer === d ? 0 : this.steer; else if (on && (e.key === ' ' || e.key === 'ArrowDown') && this.playing && !e.repeat && this.spec === turm) { e.preventDefault(); this.g.down(0, 0); } }; addEventListener('keydown', this.keys); addEventListener('keyup', this.keys);
     this.size(); this.reset(); this.ro = new ResizeObserver(() => { const b = root.getBoundingClientRect(); if (Math.abs(b.width - this.W) > 1 || Math.abs(b.height - this.H) > 1) this.turned(); }); this.ro.observe(root);
     this.intro(); requestAnimationFrame(t => this.frame(t));
@@ -69,7 +76,7 @@ class Run {
   reset() {
     // Rätsel: jede Stufe ist ein fester, lösbarer Aufbau. Das Tagesrätsel ist für alle am selben Tag gleich.
     if (this.spec.puzzle) { this.level = this.daily ? Math.min(16, 5 + Math.floor((this.best || 0) / 2)) : (this.best || 0) + 1; this.seed = this.daily ? daySeed(Date.now(), this.spec.name) : this.level * 7919 + this.spec.name.length; this.solved = false; }
-    this.score = 0; this.bonus = 0; this.lives = this.spec.lives; this.over = false; this.quake = 0; this.fx.clear(); this.g = new this.spec.Play(this); this.paint(); this.show(); if (this.spec.timed) this.time(1);
+    this.score = 0; this.bonus = 0; this.extra = {}; this.lives = this.spec.lives; this.over = false; this.quake = 0; this.fx.clear(); this.g = new this.spec.Play(this); this.paint(); this.show(); if (this.spec.timed) this.time(1);
   }
   paint() { const c = this.back.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.back.width, this.back.height); this.frameOf(c); this.g.paint(c); }
   show() { this.scoreEl.textContent = this.spec.puzzle ? (this.daily ? 'Tagesrätsel' : `Stufe ${this.level}`) : this.score + (this.spec.suffix || ''); if (!this.spec.timed && this.spec.lives) this.side.replaceChildren(...Array.from({ length: this.spec.lives }, (_, i) => ico(i < this.lives ? 'heart' : 'heart0'))); }
@@ -110,15 +117,15 @@ class Run {
   pause() { if (!this.playing || this.over) return; this.playing = false; pop('Pause', [h('h2', { text: 'Pause' }), h('div', { class: 'row' }, h('button', { class: 'btn pale', onclick: () => { close(); if (this.score > 0) this.result(); else this.quit(); } }, 'Beenden'), h('button', { class: 'btn green', onclick: () => { close(); this.playing = true; } }, 'Weiter'))], { locked: true }); }
   result() {
     this.going = false; if (this.spec.puzzle) return this.puzzleResult();
-    const r = this.ctx.finish(this.score, this.bonus); this.results.push(r); if (r.record) this.best = this.score; play(r.record ? 'level' : 'yay'); if (r.record) this.fx.confetti(-this.w / 2, this.w / 2, -this.h + 40, 70);
-    const n = this.score, u = this.spec.unit === 'Capys' && n === 1 ? 'Capy' : this.spec.unit === 'Paare' && n === 1 ? 'Paar' : this.spec.unit === 'Punkte' && n === 1 ? 'Punkt' : this.spec.unit;
-    pop('Ergebnis', [h('h2', { text: r.record ? 'Super gemacht!' : n ? 'Gut gespielt!' : 'Beim nächsten Mal!' }), h('div', { class: 'big', text: n + (this.spec.suffix || '') }), this.spec.suffix ? null : h('p', { text: u }), r.record ? h('div', { class: 'record', text: 'Neuer Rekord!' }) : this.best ? h('p', { class: 'note', text: `Rekord: ${this.best}` }) : null, h('div', { class: 'reward' }, ico('coin'), `+${r.coins}`), r.less ? h('p', { class: 'note', text: 'Heute gab es schon viele Münzen aus Spielen. Morgen gibt es wieder mehr.' }) : null,
+    const r = this.ctx.finish(this.score, this.bonus, this.extra || {}); this.results.push(r); if (r.record) this.best = this.score; play(r.record ? 'level' : 'yay'); if (r.record) this.fx.confetti(-this.w / 2, this.w / 2, -this.h + 40, 70);
+    const n = this.score, u = this.spec.unit === 'Nächte' && n === 1 ? 'Nacht' : this.spec.unit === 'Runden' && n === 1 ? 'Runde' : this.spec.unit === 'Capys' && n === 1 ? 'Capy' : this.spec.unit === 'Paare' && n === 1 ? 'Paar' : this.spec.unit === 'Punkte' && n === 1 ? 'Punkt' : this.spec.unit;
+    pop('Ergebnis', [h('h2', { text: r.record ? 'Super gemacht!' : n ? 'Gut gespielt!' : 'Beim nächsten Mal!' }), h('div', { class: 'big', text: n + (this.spec.suffix || '') }), this.spec.suffix ? null : h('p', { text: u }), r.record ? h('div', { class: 'record', text: 'Neuer Rekord!' }) : this.best ? h('p', { class: 'note', text: `Rekord: ${this.best}` }) : null, h('div', { class: 'reward' }, ico('coin'), `+${r.coins}`), r.less ? h('p', { class: 'note', text: 'Heute gab es schon viele Münzen aus Spielen. Morgen gibt es wieder mehr.' }) : null, r.eggs?.length ? h('p', { class: 'note', text: r.eggs.length > 1 ? `${r.eggs.length} neue bemalte Eier im Album!` : 'Ein neues bemaltes Ei im Album!' }) : null, this.spec === wald && n >= 10 ? h('p', { class: 'note', text: 'Zehn Nächte geschafft! Die ganze Bande ist stolz.' }) : null,
       this.board(), h('div', { class: 'row' }, h('button', { class: 'btn pale', onclick: () => { close(); this.quit(); } }, 'Fertig'), this.ctx.again() ? h('button', { class: 'btn green', onclick: () => { close(); this.reset(); this.go(); play('tap'); } }, 'Nochmal') : null)], { locked: true });
   }
   puzzleResult() {
     const r = this.ctx.finish(this.score, this.bonus, { daily: this.daily && this.solved }); this.results.push(r); if (r.record) this.best = this.score; play(this.solved ? 'level' : 'no');
     const title = this.solved ? (this.daily ? 'Tagesrätsel gelöst!' : `Stufe ${this.level} geschafft!`) : 'Fast geschafft!';
-    pop('Ergebnis', [h('h2', { text: title }), this.solved ? h('div', { class: 'reward' }, ico('coin'), `+${r.coins}`) : h('p', { text: 'Versuch es gleich nochmal. Die Stufe bleibt gleich.' }), r.less ? h('p', { class: 'note', text: 'Heute gab es schon viele Münzen aus Spielen. Morgen gibt es wieder mehr.' }) : null,
+    pop('Ergebnis', [h('h2', { text: title }), r.tip ? h('p', { class: 'note', text: `Neuer Tipp! Du hast jetzt ${this.ctx.tips?.().n} Tipps.` }) : null, this.solved ? h('div', { class: 'reward' }, ico('coin'), `+${r.coins}`) : h('p', { text: 'Versuch es gleich nochmal. Die Stufe bleibt gleich.' }), r.less ? h('p', { class: 'note', text: 'Heute gab es schon viele Münzen aus Spielen. Morgen gibt es wieder mehr.' }) : null,
       this.board(), h('div', { class: 'row' }, h('button', { class: 'btn pale', onclick: () => { close(); this.quit(); } }, 'Fertig'), this.ctx.again() ? h('button', { class: 'btn green', onclick: () => { close(); this.daily = false; this.reset(); this.go(); play('tap'); } }, this.solved ? `Stufe ${(this.best || 0) + 1}` : 'Nochmal') : null)], { locked: true });
   }
   quit() { this.live = false; this.playing = false; this.ro.disconnect(); removeEventListener('keydown', this.keys); removeEventListener('keyup', this.keys); this.root.hidden = true; this.root.replaceChildren(); run = null; this.ctx.quit(this.results); }

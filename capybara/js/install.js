@@ -10,14 +10,44 @@ export const installHint = () => own();
 let offer = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); offer = e; });
 
-export function installSteps() {
-  if (offer) return h('button', { class: 'btn', onclick: () => offer.prompt() }, ico('addbox'), 'Jetzt installieren');
-  const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const step = (text, sym) => h('li', {}, h('span', { text }), ico(sym));
-  return h('ol', { class: 'steps' }, ...(apple
-    ? [step('Tipp in Safari auf Teilen. Siehst du es nicht, tipp erst auf die drei Punkte.', 'share'), step('Wähl „Zum Home-Bildschirm“ und dann „Hinzufügen“.', 'addbox')]
-    : [step('Öffne das Menü deines Browsers.', 'dots'), step('Wähl „App installieren“ oder „Zum Startbildschirm hinzufügen“.', 'addbox')]),
-  step('Öffne Capybande einmal mit Internet über das neue Symbol. Danach klappt es auch ohne.', 'heart'));
+export const ADDRESS = 'siggiingame.github.io/stapelkoepfe/capybara';
+const GUIDES = {
+  iphone: { name: 'iPhone mit Safari', steps: [
+    ['Öffne Safari, den Kompass auf deinem iPhone. Geh dort auf die Adresse von Capybande.', 'search'],
+    ['Tipp unten auf das Teilen-Zeichen: ein Kästchen mit einem Pfeil nach oben. Siehst du keine Leiste, tipp kurz auf die Seite oder unten auf die drei Punkte.', 'share'],
+    ['Schieb die Liste nach oben, bis du „Zum Home-Bildschirm“ siehst, und tipp darauf.', 'addbox'],
+    ['Lass „Als Web-App öffnen“ eingeschaltet und tipp oben rechts auf „Hinzufügen“.', 'check'],
+    ['Jetzt ist Capybande auf deinem Home-Bildschirm. Öffne sie einmal mit Internet über das neue Symbol. Danach klappt es auch ohne.', 'heart'],
+  ] },
+  chrome: { name: 'iPhone mit Chrome', steps: [
+    ['Öffne Capybande in Chrome.', 'search'],
+    ['Tipp oben in der Adressleiste auf das Teilen-Zeichen.', 'share'],
+    ['Wähl „Zum Home-Bildschirm“ und dann „Hinzufügen“. Fehlt der Punkt, nimm Safari.', 'addbox'],
+    ['Öffne Capybande einmal mit Internet über das neue Symbol. Danach klappt es auch ohne.', 'heart'],
+  ] },
+  android: { name: 'Android', steps: [
+    ['Öffne Capybande in Chrome.', 'search'],
+    ['Tipp oben rechts auf die drei Punkte.', 'dots'],
+    ['Wähl „App installieren“ oder „Zum Startbildschirm hinzufügen“ und bestätige.', 'addbox'],
+    ['Öffne Capybande einmal mit Internet über das neue Symbol. Danach klappt es auch ohne.', 'heart'],
+  ] },
+};
+const which = () => { const ua = navigator.userAgent, apple = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); return apple ? (/CriOS/.test(ua) ? 'chrome' : 'iphone') : /Android/.test(ua) ? 'android' : 'iphone'; };
+
+/** Die Schritte für dieses Gerät, mit Knöpfen für die anderen. elsewhere: Die Seite läuft gerade nicht als eigene Webseite. */
+export function installSteps(elsewhere = false) {
+  const box = h('div', { class: 'guide' });
+  const show = key => {
+    const step = ([text, sym]) => h('li', {}, h('span', { text }), ico(sym));
+    box.replaceChildren(...[
+      h('div', { class: 'chips', role: 'group', 'aria-label': 'Gerät' }, Object.entries(GUIDES).map(([k, g]) => h('button', { class: 'chip', 'aria-pressed': String(k === key), onclick: () => show(k) }, g.name))),
+      offer && key === 'android' ? h('button', { class: 'btn', onclick: () => offer.prompt() }, ico('addbox'), 'Jetzt installieren') : null,
+      h('ol', { class: 'steps' }, ...GUIDES[key].steps.map(step)),
+      h('p', { class: 'note addr' }, 'Adresse:', h('b', { text: ADDRESS }))].filter(Boolean));
+  };
+  show(which());
+  if (elsewhere) box.prepend(h('p', { class: 'note', text: 'Hier in dieser Vorschau geht das nicht. Öffne dafür die Adresse unten im Browser deines Handys.' }));
+  return box;
 }
 
 /**

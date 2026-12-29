@@ -5,17 +5,24 @@ import { WEAR } from './wear.js';
 import { FUR } from './capy.js';
 import { PLACES } from './rooms.js';
 import { TIERS, SETS, fullSet } from './sets.js';
-import { blankStats, STAT_KEYS, QUESTS, track, gameCoins, canBuy, furUnlocked, eventNow, questsFor, stall, dayKey, weekKey } from './econ.js';
+import { seeded, blankStats, STAT_KEYS, QUESTS, track, gameCoins, eventNow, questsFor, stall, dayKey, weekKey } from './econ.js';
 import { SOCK_HP } from './games/socke.js';
 import { cleanHero } from './costumes/herokit.js';
 import { DESTS, FINDS } from './tripdata.js';
 import { FORMS, CARE, FORM_CARE, formOf, careOfGame } from './forms.js';
 import { VARIANTS, cleanGenes, looksOf, variantOf, geneKey, mixName } from './genes.js';
+import { FREE_FURS, blankBoxes, cleanBoxes, cleanUnbox } from './boxes.js';
+import { TRAIT_IDS, traitOf } from './personality.js';
+import { QUATSCH, QUATSCH_IDS } from './quatsch.js';
+import { EGGS } from './eggs.js';
+import { cleanTrends } from './trends.js';
+export { FREE_FURS };
 export { track };
 
 /** Version 2: neue Preise, Sets, Aufgaben und Tagesladen. Version 3: Erbanlagen, Mischen, große Weide, Album.
+ * Version 4: Fell-Box und Kostüm-Box, Tagesladen mit zwölf Teilen, keine Direktkäufe mehr.
  * Ältere Stände werden beim Laden übernommen. */
-export const VERSION = 3;
+export const VERSION = 4;
 /** So viele Capybaras wohnen zu Hause. Alle weiteren grasen auf der großen Weide und können jederzeit tauschen. */
 export const MAX_CAPYS = 6;
 export const MAX_HERD = 60;
@@ -31,11 +38,7 @@ const HOUR = 3600e3, LONGEST = 24 * 14;
 /** So viele Streicheleinheiten zählen am Stück für Freundschaft und Erfahrung. Alle drei Minuten kommt eine dazu. */
 const CUDDLES = 24, CUDDLES_PER_HOUR = 20;
 
-/** Fellfarben, die von Anfang an zur Auswahl stehen. Der Rest wird gekauft. */
-export const FREE_FURS = ['klassisch', 'honig', 'schoko', 'vanille', 'nebel'];
-/** Fellpreise nach Stufe. Wer ein Fell schon hat, behält es. */
-export const FUR_TIER_PRICE = { normal: 400, selten: 1500, episch: 4500, legendaer: 15000 };
-export const FUR_PRICE = Object.fromEntries(Object.entries(VARIANTS).filter(([id]) => !FREE_FURS.includes(id)).map(([id, v]) => [id, FUR_TIER_PRICE[v.tier]]));
+/** Seit Version 4 kommen Felle nur noch aus der Fell-Box (boxes.js). Wer ein Fell schon gekauft hat, behält es. */
 
 /** Ab so vielen Freundschaftspunkten gibt es das nächste Herz. */
 export const HEARTS = [0, 40, 130, 280, 500];
@@ -54,6 +57,12 @@ export function cleanName(text, fallback = 'Capy') {
   return [...t].slice(0, 12).join('').trim() || fallback;
 }
 
+/** Spielername: zwei Wörter und eine Zahl, etwa „Flauschbohne 27“. Man kann ihn später ändern. */
+const PLAYER_A = ['Flausch', 'Knuddel', 'Sonnen', 'Wiesen', 'Pfützen', 'Mampf', 'Kuschel', 'Wuschel', 'Bade', 'Schnuffel', 'Plüsch', 'Purzel', 'Glitzer', 'Moos', 'Kicher', 'Wolken'];
+const PLAYER_B = ['bohne', 'nase', 'pfote', 'keks', 'knolle', 'blume', 'beere', 'nudel', 'socke', 'wolke', 'mütze', 'rübe', 'hummel', 'kugel', 'melone', 'feder'];
+export function playerName(seed) { const r = seeded(`spieler ${seed}`); return `${pick(PLAYER_A, r)}${pick(PLAYER_B, r)} ${10 + Math.floor(r() * 90)}`; }
+export function cleanPlayer(text, fallback) { const t = String(text ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069<>]/g, '').replace(/\s+/g, ' ').trim(); return [...t].slice(0, 18).join('').trim() || fallback; }
+
 /** Heutiges Datum in der Zeitzone des Geräts. */
 export function today(now) {
   const d = new Date(now), p = n => String(n).padStart(2, '0');
@@ -65,7 +74,7 @@ export function newCapy({ name, fur, genes }, now, rnd = Math.random) {
   return {
     id: `c${Math.floor(now).toString(36)}${Math.floor(rnd() * 1e6).toString(36)}`,
     name: cleanName(name), fur: known(FUR, fur) || (fur === 'eigen' && g) ? fur : 'klassisch', ...(g ? { genes: g } : {}), born: now, love: 0,
-    fav: pick(Object.keys(FOOD).filter(id => !FOOD[id].drink), rnd), favKnown: false,
+    fav: pick(Object.keys(FOOD).filter(id => !FOOD[id].drink), rnd), favKnown: false, trait: pick(TRAIT_IDS, rnd),
     food: 55, fun: 60, clean: 48, energy: 85, sleeping: false, cuddle: CUDDLES,
     outfit: {},
   };
@@ -79,12 +88,28 @@ export function newGame(now) {
     pantry: { gras: 4, karotte: 2, melone: 2, yuzu: 1, apfel: 2 },
     wear: { yuzu: true }, furs: Object.fromEntries(FREE_FURS.map(f => [f, true])),
     places: { wiese: true }, place: 'wiese',
-    best: { regen: 0, huepfer: 0, turm: 0, memo: 0 }, plays: 0,
+    player: playerName(now), best: { regen: 0, huepfer: 0, turm: 0, memo: 0 }, bestBy: {}, plays: 0,
     gift: '', streak: 0,
-    sound: true, music: true, voice: true, buzz: true, seen: {},
-    stats: blankStats(), sets: {}, q: null, w: null, earn: null, deals: {}, daily: null, boss: null, trips: [], finds: {}, cards: {},
+    sound: true, music: true, voice: true, buzz: true, tips: TIP_START, tipStep: 0, seen: {},
+    stats: blankStats(), sets: {}, boxes: blankBoxes(), unbox: null, q: null, w: null, earn: null, deals: {}, daily: null, boss: null, trips: [], finds: {}, cards: {},
     herd: [], bonds: {}, fed: null, nest: null, album: { v: Object.fromEntries(FREE_FURS.map(f => [f, true])), m: {} },
+    quatsch: { got: {}, cur: null, next: now + 10 * 60e3 }, eggs: {}, trends: {},
   };
+}
+
+/* ---------- Quatsch-Besuch ---------- */
+export const QUATSCH_STAY = 25 * 60e3;
+/** Schaut gerade jemand vorbei? Alle zwei bis fünf Stunden kommt ein Besuch und bleibt eine Weile. Noch nicht gesehene kommen zuerst. */
+export function quatschTick(s, now) {
+  const q = s.quatsch; if (q.cur && now > q.cur.until) { q.cur = null; q.next = Math.max(q.next, now + 60 * 60e3); return 'weg'; }
+  if (q.cur || now < q.next) return null;
+  const rnd = seeded(`quatsch ${Math.floor(now / 60e3)}`), fresh = QUATSCH_IDS.filter(id => !q.got[id]), list = fresh.length ? fresh : QUATSCH_IDS;
+  q.cur = { id: pick(list, rnd), until: now + QUATSCH_STAY }; q.next = now + (2 + rnd() * 3) * 3600e3; return 'da';
+}
+/** Antippen: Der Besuch kommt ins Album. Beim ersten Mal gibt es mehr Münzen. */
+export function catchQuatsch(s, now) {
+  const q = s.quatsch; if (!q.cur || now > q.cur.until) return null; const id = q.cur.id, first = !q.got[id];
+  q.got[id] = Math.min(999, (q.got[id] || 0) + 1); q.cur = null; const coins = first ? 40 : 10; s.coins += coins; return { id, first, coins };
 }
 
 export const active = s => s.capys.find(c => c.id === s.active) || s.capys[0] || null;
@@ -230,7 +255,6 @@ export function sleep(s, c, on) {
 const SHELF = {
   food: { list: FOOD, price: id => FOOD[id].price, has: () => false, give: (s, id) => { s.pantry[id] = Math.min(99, (s.pantry[id] || 0) + 1); } },
   wear: { list: WEAR, price: id => WEAR[id].price, has: (s, id) => !!s.wear[id], give: (s, id) => { s.wear[id] = true; } },
-  fur: { list: FUR, price: id => FUR_PRICE[id] ?? 0, has: (s, id) => !!s.furs[id], give: (s, id) => { s.furs[id] = true; } },
   place: { list: PLACES, price: id => PLACES[id].price, has: (s, id) => !!s.places[id], give: (s, id) => { s.places[id] = true; } },
 };
 
@@ -239,11 +263,11 @@ export function buy(s, kind, id, deal = null) {
   if (!q?.list[id]) return { ok: false, why: 'unbekannt' };
   if (q.has(s, id)) return { ok: false, why: 'schon da' };
   if (kind === 'food' && s.pantry[id] >= 99) return { ok: false, why: 'voll' };
-  if (kind === 'wear' && !canBuy(s, id)) return { ok: false, why: 'gesperrt' };
-  if (kind === 'fur' && !furUnlocked(s, VARIANTS[id].tier).ok) return { ok: false, why: 'gesperrt' };
+  // Kostümteile gibt es nur im Tagesladen (mit dessen Preis) oder aus der Kostüm-Box.
+  if (kind === 'wear' && deal === null) return { ok: false, why: 'laden' };
   const price = deal ?? q.price(id);
   if (s.coins < price) return { ok: false, why: 'münzen', missing: price - s.coins };
-  s.coins -= price; q.give(s, id); if (kind === 'fur') s.album.v[id] = true;
+  s.coins -= price; q.give(s, id);
   return { ok: true, ups: addXp(s, kind === 'food' ? 0 : 5), quests: track(s, 'buy', 1, s.t) };
 }
 
@@ -319,6 +343,11 @@ export const PAY = {
   pfeile: n => n ? 8 + Math.min(20, Math.floor(n / 2)) : 0,
   aufraeumen: n => n ? 8 + Math.min(20, Math.floor(n / 2)) : 0,
   paare: n => n ? 8 + Math.min(20, Math.floor(n / 2)) : 0,
+  // Seit den Trends
+  eierklau: n => Math.round(n * 0.6),
+  therme: n => Math.round(n / 6),
+  posen: n => n * 3,
+  wald: n => n * 4,
 };
 export const PUZZLES = ['perlen', 'pfeile', 'aufraeumen', 'paare'];
 export const DAILY_COINS = 40, BOSS_COINS = 150;
@@ -333,17 +362,25 @@ function bossHit(s, dmg, now) { const b = bossOf(s, now), before = b.hp; b.hp = 
 
 export const canPlay = c => c.energy >= 6;
 
+/** Perlenbad: ein Tipp zum Start, dann einer alle vier geschafften Stufen. Tipps lassen sich ansparen. */
+export const TIP_START = 1, TIP_EVERY = 4, TIP_MAX = 99;
+/** Einen Tipp verbrauchen. Gibt false zurück, wenn keiner da ist. */
+export function useTip(s) { if (!(s.tips > 0)) return false; s.tips--; return true; }
+
 export function finishGame(s, c, game, score, bonus = 0, extra = {}) {
   score = Math.max(0, Math.floor(score) || 0); bonus = Math.max(0, Math.min(40, Math.floor(bonus) || 0));
   if (PUZZLES.includes(game)) { bonus = 0; if (extra.daily) { bonus = claimDaily(s, game, s.t); score = 0; } }
+  if (game === 'perlen' && (score > 0 || extra.daily) && ++s.tipStep >= TIP_EVERY) { s.tipStep = 0; s.tips = Math.min(TIP_MAX, s.tips + 1); extra.tip = true; }
   if (game === 'socke') bonus += bossHit(s, score, s.t);
+  // Eierklau: bemalte Eier kommen ins Album, mehr nicht
+  const eggs = []; if (game === 'eierklau') for (const id of (Array.isArray(extra.eggs) ? extra.eggs : []).slice(0, 60)) if (known(EGGS, id)) { if (!s.eggs[id]) eggs.push(id); s.eggs[id] = Math.min(999, (s.eggs[id] || 0) + 1); }
   const raw = Math.min(200, Math.max(score > 0 ? 3 : 0, PAY[game](score))) + bonus, coins = gameCoins(s, raw, s.t), less = coins < raw;
-  const record = score > (s.best[game] || 0) && score > 0; if (record) s.best[game] = score;
+  const record = score > (s.best[game] || 0) && score > 0; if (record) { s.best[game] = score; s.bestBy[game] = c.name; }
   s.coins += coins; s.plays++;
   c.fun = clamp(c.fun + 18); c.energy = clamp(c.energy - 6); c.food = clamp(c.food - 3); c.clean = clamp(c.clean - 4);
   care(s, c, careOfGame(game));
   const quests = [...track(s, 'play', 1, s.t), ...track(s, 'gamecoins', coins, s.t), ...(record ? track(s, 'records', 1, s.t) : [])];
-  return { coins, less, record, grew: love(c, 4), ups: addXp(s, 6 + Math.min(14, Math.floor(coins / 4))), quests };
+  return { coins, less, record, grew: love(c, 4), ups: addXp(s, 6 + Math.min(14, Math.floor(coins / 4))), quests, tip: !!extra.tip, eggs };
 }
 
 export const giftReady = (s, now) => s.gift !== today(now);
@@ -362,14 +399,21 @@ export function openGift(s, now, rnd = Math.random) {
 /** Kleidung, die jeder von Anfang an hat. Sie lässt sich nicht verschenken. */
 export const isBasic = id => id === 'yuzu';
 
-/** Gibt etwas her. kind: 'food' aus der Speisekammer oder 'wear' aus dem Schrank. */
+/** Gibt Essen aus der Speisekammer her. Kleidung aus dem eigenen Schrank lässt sich seit Version 4 nicht mehr verschenken. */
 export function giveAway(s, kind, id) {
-  if (kind === 'food') { if (!known(FOOD, id) || !(s.pantry[id] > 0)) return false; s.pantry[id]--; if (!s.pantry[id]) delete s.pantry[id]; return true; }
-  if (kind !== 'wear' || !known(WEAR, id) || !s.wear[id] || !giftable(id)) return false;
-  const { slot } = WEAR[id]; delete s.wear[id]; for (const c of [...everyone(s), ...(s.trips || []).map(t => t.capy)]) if (c.outfit[slot] === id) delete c.outfit[slot]; return true;
+  if (kind !== 'food' || !known(FOOD, id) || !(s.pantry[id] > 0)) return false;
+  s.pantry[id]--; if (!s.pantry[id]) delete s.pantry[id]; return true;
 }
-/** Episches und Legendäres bleibt beim Besitzer, sonst ließen sich die Preise mit Freunden umgehen. */
+/** Nur Normales und Seltenes darf verschenkt werden, sonst ließen sich Boxen und Laden mit Freunden umgehen. */
 export const giftable = id => known(WEAR, id) && !isBasic(id) && TIERS[WEAR[id].tier]?.gift !== false;
+/** Was man heute für Freunde kaufen kann: normale und seltene Teile aus dem heutigen Laden, zum vollen Preis. */
+export const giftShop = now => stall(null, now).filter(o => giftable(o.id)).map(o => ({ id: o.id, tier: o.tier, price: o.full }));
+/** Bezahlt ein Kleidungsgeschenk aus dem heutigen Laden. Es landet nicht im eigenen Schrank. */
+export function payGift(s, id, now) {
+  const o = giftShop(now).find(x => x.id === id); if (!o) return { ok: false, why: 'weg' };
+  if (s.coins < o.price) return { ok: false, why: 'münzen', missing: o.price - s.coins };
+  s.coins -= o.price; return { ok: true, price: o.price };
+}
 /** Bekommt etwas. Was schon da ist, wird zu wenigen Münzen, damit nichts doppelt im Schrank liegt.
  *  null, wenn diese Version das Geschenk noch nicht kennt oder es nicht verschenkt werden darf. */
 export function receive(s, kind, id) {
@@ -394,13 +438,26 @@ export function restore(raw, now) {
   s.place = known(s.places, raw.place) ? raw.place : 'wiese';
   // Rekorde aller Spiele, auch der neuen. Bei Rätseln ist es die erreichte Stufe.
   for (const k of new Set([...Object.keys(s.best), ...Object.keys(PAY)])) { const v = Math.floor(num(raw.best?.[k], 0)); if (v > 0 || k in s.best) s.best[k] = v; }
+  // Wer welchen Rekord hält. Ältere Spielstände kennen das noch nicht.
+  s.bestBy = {}; for (const k of Object.keys(s.best)) if (s.best[k] > 0 && typeof raw.bestBy?.[k] === 'string') s.bestBy[k] = cleanName(raw.bestBy[k]);
+  s.player = cleanPlayer(raw.player, playerName(s.started));
+  s.trends = cleanTrends(raw.trends);
+  s.eggs = {}; for (const [id, n] of Object.entries(raw.eggs || {})) if (known(EGGS, id) && num(n, 0) >= 1) s.eggs[id] = Math.floor(num(n, 1, 1, 999));
+  // Quatsch-Besuch: gesammelte und der gerade da ist
+  const rq = raw.quatsch && typeof raw.quatsch === 'object' ? raw.quatsch : {}; s.quatsch = { got: {}, cur: null, next: num(rq.next, now + 5 * 60e3, 0, now + 6 * 3600e3) };
+  for (const [id, n] of Object.entries(rq.got || {})) if (known(QUATSCH, id) && num(n, 0) >= 1) s.quatsch.got[id] = Math.floor(num(n, 1, 1, 999));
+  if (rq.cur && known(QUATSCH, rq.cur.id)) s.quatsch.cur = { id: rq.cur.id, until: num(rq.cur.until, 0, 0, now + QUATSCH_STAY) };
   s.plays = num(raw.plays, 0); s.gift = typeof raw.gift === 'string' ? raw.gift : ''; s.streak = Math.floor(num(raw.streak, 0));
   s.sound = raw.sound !== false; s.music = raw.music !== false; s.voice = raw.voice !== false; s.buzz = raw.buzz !== false;
+  // Perlenbad-Tipps: angespart, alle TIP_EVERY geschafften Stufen kommt einer dazu
+  s.tips = 'tips' in raw ? Math.max(0, Math.min(TIP_MAX, Math.floor(num(raw.tips, 0)))) : TIP_START; s.tipStep = Math.max(0, Math.min(TIP_EVERY - 1, Math.floor(num(raw.tipStep, 0))));
   s.seen = Object.fromEntries(Object.entries(raw.seen && typeof raw.seen === 'object' ? raw.seen : {}).filter(([, v]) => v === true));
   // Ab Version 2: Zähler, fertige Sets, Aufgaben, Münzen aus Spielen. Alte Stände haben davon nichts und fangen bei null an.
   s.stats = blankStats(); for (const k of STAT_KEYS) s.stats[k] = Math.floor(num(raw.stats?.[k], 0));
   if (!(raw.v >= 2)) s.stats.play = Math.floor(num(raw.plays, 0));
   s.sets = flags(raw.sets, SETS, {});
+  // Ab Version 4: Boxen. Ein Ergebnis, das noch nicht angesehen wurde, bleibt erhalten.
+  s.boxes = cleanBoxes(raw.boxes); s.unbox = cleanUnbox(raw.unbox);
   const day = x => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x);
   s.q = raw.q && day(raw.q.day) && Array.isArray(raw.q.list) ? { day: raw.q.day, list: raw.q.list.filter(x => x && typeof x.id === 'string').slice(0, 3).map(x => ({ id: x.id, n: Math.floor(num(x.n, 0)), got: x.got === true })) } : null;
   if (s.q && !s.q.list.every(x => known(QUESTS, x.id))) s.q = null;
@@ -419,7 +476,7 @@ export function restore(raw, now) {
     if (c.fur === 'eigen' && !n.genes) n.fur = 'klassisch';
     for (const k of STATS) n[k] = num(c[k], n[k], 0, 100);
     n.love = num(c.love, 0, 0, 9999); n.cuddle = num(c.cuddle, CUDDLES, 0, CUDDLES); n.sleeping = c.sleeping === true; n.rested = c.rested === true;
-    if (known(FOOD, c.fav)) n.fav = c.fav; n.favKnown = c.favKnown === true;
+    if (known(FOOD, c.fav)) n.fav = c.fav; n.favKnown = c.favKnown === true; n.trait = traitOf(c);
     for (const [slot, id] of Object.entries(c.outfit || {})) if (known(WEAR, id) && WEAR[id].slot === slot && s.wear[id]) n.outfit[slot] = id;
     if (c.hero) n.hero = cleanHero(c.hero);
     if (known(FORMS, c.form)) n.form = c.form; else { n.care = {}; for (const k of CARE) if (c.care?.[k] > 0) n.care[k] = Math.floor(num(c.care[k], 0, 0, 9999)); }
