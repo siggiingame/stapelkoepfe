@@ -395,7 +395,7 @@ function settings() {
 }
 /** Setzt einen anderen Spielstand ein und räumt die Bühne. */
 function swap(s) { app.s = s; close(true); $('ui').hidden = true; const st = app.stage; st.stop(); st.actors.clear(); st.room = 'wiese'; st.meal = st.plate = st.drag = null; st.fx.clear(); app.trying = null; }
-function restart() { const { sound, music, voice: v } = app.s; late = null; swap({ ...S.newGame(Date.now()), sound, music, voice: v }); wipe(); cloud.wipe(); app.stage.resize(); adoptBox(true); }
+function restart() { const { sound, music, voice: v, buzz } = app.s; late = null; swap({ ...S.newGame(Date.now()), sound, music, voice: v, buzz }); setBuzz(buzz); wipe(); cloud.wipe(); app.stage.resize(); adoptBox(true); }
 /** Ein neuerer Spielstand aus dem Konto kam erst nach dem Start an. */
 let late = null;
 function arrive() { if (!late || gameOpen() || friends?.visiting) return; const s = late; late = null; S.tick(s, Date.now()); setSound(s.sound); setMusic(s.music); setVoice(s.voice); setBuzz(s.buzz); swap(s); begin(false); app.save(); toast('Dein Spielstand ist wieder da!', 'heart'); }

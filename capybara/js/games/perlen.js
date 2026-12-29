@@ -55,6 +55,8 @@ class Play {
   tip() {
     this.pick = -1; const path = solvePerlen(this.tubes, 40000);
     if (path?.length) { this.hint = { a: path[0][0], b: path[0][1], t: 0 }; this.stuck = null; return play('star'); }
+    // Suche zu früh abgebrochen: nicht als verloren melden
+    if (solvePerlen.ranOut && this.options()) { play('no'); return this.run.fx.word('Gerade kein Tipp, probier weiter!', 0, -this.run.h / 2, { size: 28, life: 1.4 }); }
     this.hint = null; this.stuck = this.options() ? 'sackgasse' : 'leer'; play('over');
     this.run.fx.word(this.stuck === 'leer' ? 'Keine Züge mehr!' : 'Sackgasse!', 0, -this.run.h / 2, { size: 40, life: 1.4 });
   }

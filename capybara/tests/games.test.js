@@ -116,3 +116,9 @@ test('Perlenbad: Tipp zeigt einen Zug, der zur Lösung führt; ohne Züge ist di
   const t = tubes.map(x => [...x]); L.pour(t, ...path[0]); assert.ok(L.solvePerlen(t, 40000), 'nach dem Tipp bleibt es lösbar');
   const dead = [[0, 1, 0, 1], [1, 0, 1, 0]]; assert.equal(L.solvePerlen(dead), null, 'volle Flaschen, nichts geht');
 });
+
+test('Perlenbad: zu kurze Suche gilt nicht als verloren', async () => {
+  const L = await import('../js/games/levels.js'), { tubes } = L.perlenLevel(777, 30);
+  assert.equal(L.solvePerlen(tubes, 3), null); assert.equal(L.solvePerlen.ranOut, true, 'nur abgebrochen');
+  assert.equal(L.solvePerlen([[0, 1, 0, 1], [1, 0, 1, 0]]), null); assert.equal(L.solvePerlen.ranOut, false, 'wirklich keine Lösung');
+});

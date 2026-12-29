@@ -15,12 +15,13 @@ export function pour(tubes, a, b) {
 }
 export const sorted = tubes => tubes.every(t => !t.length || (t.length === TUBE && t.every(x => x === t[0])));
 
-/** Sucht eine Lösung. Gibt die Züge zurück oder null, wenn keine in der erlaubten Zeit gefunden wird. */
+/** Sucht eine Lösung. Gibt die Züge zurück oder null. Ob die Suche nur zu früh aufgehört hat, steht danach in solvePerlen.ranOut. */
 export function solvePerlen(start, limit = 60000) {
+  solvePerlen.ranOut = false;
   const key = ts => ts.map(t => t.join('')).sort().join('|'), seen = new Set(), path = [];
   let count = 0;
   const go = ts => {
-    if (sorted(ts)) return true; if (++count > limit) return false; const k = key(ts); if (seen.has(k)) return false; seen.add(k);
+    if (sorted(ts)) return true; if (++count > limit) { solvePerlen.ranOut = true; return false; } const k = key(ts); if (seen.has(k)) return false; seen.add(k);
     const moves = [];
     for (let a = 0; a < ts.length; a++) for (let b = 0; b < ts.length; b++) {
       if (a === b || !pourable(ts[a], ts[b])) continue; const t = ts[a];
