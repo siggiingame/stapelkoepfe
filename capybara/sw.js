@@ -2,7 +2,7 @@
 // Nach jeder Änderung an der App einmal `npm run stamp` ausführen, sonst bekommt niemand die neue Version.
 
 /* stamp */
-const VERSION = 'AYXCvDb1Y9';
+const VERSION = 'JhggDtaqBE';
 const FILES = {
   './': 'sha256-38vOdKgoUDY1VuL5gQga495eEATkLfjH/awFwyUopPA=',
   'manifest.webmanifest': 'sha256-tMZnUUFcDOXHd61X631XnNqm7HFJXKP5A6/hJ9ZzhsI=',
@@ -18,7 +18,7 @@ const FILES = {
   'icons/icon-512.png': 'sha256-jZ5F8GW4VM2+hmA60EhYp49jXOZpBSKZ2OiGz6PtnyQ=',
   'icons/icon-maskable.png': 'sha256-Z7fPvt+RQlsQmwOueSKU/lNmlCLw7iUGGUMQCrerna4=',
   'js/actor.js': 'sha256-9qahGOeGUuu2thlbYfKjvfTEY08xA+wyhGYwx92Sc00=',
-  'js/app.js': 'sha256-ZsvnlKP1dw9SE420m5G1Krlje9VVpSBq3216pHEspIM=',
+  'js/app.js': 'sha256-wcAtkXGkwlKhsDb3B/sKOfYRzScL8jEniNEennQrHIw=',
   'js/boxart.js': 'sha256-iIFBpGS0nmco34W9tOjNSMdw/l76+rZBkvKam7EU7ns=',
   'js/boxes.js': 'sha256-vXcdZ1buz3j9pgTYx5sFomG81vuRLqzwHltP7nlfRE8=',
   'js/boxview.js': 'sha256-ekPK+oMGUwwkwoRsgROLvTTFmT4Vgd/yjnQv4aOp0oE=',
@@ -42,9 +42,9 @@ const FILES = {
   'js/forms.js': 'sha256-lchQVf3yrwYvC7OhT2vg6Cjtt3pj1iViToBVwxYtXMM=',
   'js/friends/book.js': 'sha256-RNSEtrHefnMNBQ591BwbvbmRG7zkZ79tOx6CtYb19oo=',
   'js/friends/crypt.js': 'sha256-tpjV07jrdS157DxT5aQjdER4hkqXFSNE8hpnEYSdmys=',
-  'js/friends/main.js': 'sha256-gGZre9riwbma+j9novPzIE70sDfOJIARtJXHLUauFC0=',
+  'js/friends/main.js': 'sha256-n3RcB3xfNyl1hajVrxW0Ja3Fvx51yOx6jpJ33Yamwy0=',
   'js/friends/net.js': 'sha256-9mwJaadhz+ay0OGqIvWhJRN23wX/AXnyaU0pr0uI1Bo=',
-  'js/friends/view.js': 'sha256-eGNKYRqs5GYab7UeQkOaCOYP4TUngfyVu+DFobSdeww=',
+  'js/friends/view.js': 'sha256-z961+qpC9eUskLAEIOq+CKri9GBwqTC55Cu9cNbYxPE=',
   'js/friends/visit.js': 'sha256-FcD5WBVGF1Wxg3Ujtm35CWlhRtjM22YotCqBazGgbTI=',
   'js/fx.js': 'sha256-El/FqOByUzORF74bhA5PnC+S5v5oCZnus7rFM4fm1Xs=',
   'js/games.js': 'sha256-koc8pEUk4KyRDIdTUAdVxQgr6PJIcOpkiGe/U+Lr0Ig=',
@@ -75,6 +75,7 @@ const FILES = {
   'js/install.js': 'sha256-cAk+6Iegfm2D6+wul830ced+Tc8wm0vlOxuiWTVB1h4=',
   'js/lib/secp256k1.js': 'sha256-PGNPEqzxCMaxG5UBCDu529Dur92YVcmhEG1I4366M3I=',
   'js/market.js': 'sha256-PT3vtonpDtlkUxSp8wM3HW+eFP7GW99WRyaTddutpa0=',
+  'js/notify.js': 'sha256-PdF6ctiMh466tTqbA+f2qQ5xpdzqJGv1YQ5B1Ols0tM=',
   'js/pace.js': 'sha256-HX3Q1+tMs0guEji4SB2WOjkfFO2oETuBc/gDTwHmHSw=',
   'js/pen.js': 'sha256-jmk9bUPxGq/qRQVRuq6QH5lGm9+CVt5wVDx427kVHJU=',
   'js/personality.js': 'sha256-cI+ma6KFC75y6xjyXQmSX2Jk5lh99T1iAG5MMB3vcWA=',
@@ -87,7 +88,7 @@ const FILES = {
   'js/share.js': 'sha256-otXP39jy1DMOoSOvXbevEHID47gGRYshiGP7wZSVNhQ=',
   'js/sound.js': 'sha256-tdd8SD5HYgpy2fnrn8Qoqzlj6WtP+ZJeRmIjrBMOyRo=',
   'js/stage.js': 'sha256-F0/gHRa3u1zjrTOsh/HH75AO7meVyKW7EMiFrHbHngs=',
-  'js/state.js': 'sha256-Huvh2EdZDaIGoY4IfdhOGvAcNmgOizxRnaqKo9iKzT0=',
+  'js/state.js': 'sha256-wwU3TKXmS5B9dPnt6GjaQL8dCl/yqYkTGGfZoflyxbI=',
   'js/thumbs.js': 'sha256-DVlVFLtDbY1SQVjxgWsi3mxy/eu9U34g2rs/JvYjwYc=',
   'js/travel.js': 'sha256-/l9W4Q20i8ifV+xMWdPzHw/RNiLrNZo62c0ro00cjsw=',
   'js/trends.js': 'sha256-08C6yagNf9LYkXmrrEhAa8Vb7WrpmUqlShxAedCX5l0=',
@@ -102,6 +103,11 @@ const PREFIX = 'capybande-', CACHE = PREFIX + VERSION;
 self.addEventListener('install', event => event.waitUntil(download()));
 self.addEventListener('activate', event => event.waitUntil(tidy()));
 self.addEventListener('message', event => { if (event.data === 'activate') self.skipWaiting(); });
+// Tipp auf eine Mitteilung: die offene App nach vorne holen, sonst neu öffnen.
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => { const open = list.find(c => c.url.startsWith(self.registration.scope)); return open ? open.focus() : self.clients.openWindow(self.registration.scope); }));
+});
 self.addEventListener('fetch', event => {
   const { request } = event;
   if (request.method === 'GET' && request.url.startsWith(self.registration.scope)) event.respondWith(answer(request));
