@@ -17,14 +17,64 @@ Der Spielstand im Browser zieht nicht mit um. Am besten zuerst auf den Home-Bild
 
 | Ort | Was dort geht |
 |---|---|
-| Wiese | streicheln, Ball werfen, das tägliche Geschenk öffnen, die Landschaft wechseln |
+| Wiese | streicheln, Ball werfen, das tägliche Geschenk öffnen, die Landschaft wechseln, Fotos machen |
 | Küche | Essen einkaufen und zum Mund ziehen. Jedes Capybara hat ein Lieblingsessen |
 | Quelle | einseifen und abduschen |
 | Bett | Licht aus, dann wird geschlafen, auch wenn die App zu ist |
-| Schrank | Hüte, Brillen, Schals, Kleidung, Flügel und Fellfarben anprobieren und kaufen |
-| Spiele | Obstregen, Wolkenhüpfer, Capy-Turm und Memory. Sie bringen Münzen |
+| Schrank | Hüte, Brillen, Schals, Kleidung, Flügel, Fellfarben und ganze Kostüm-Sets anprobieren und kaufen |
+| Spiele | 14 Minispiele in drei Fächern. Sie bringen Münzen |
 
-Bis zu sechs Capybaras können zur Bande gehören. Sie werden hungrig, müde und schmutzig, aber es kann keins sterben oder weglaufen.
+Zu Hause wohnen bis zu sechs Capybaras, auf der großen Weide bis zu 60 weitere. Sie werden hungrig, müde und schmutzig, aber es kann keins sterben oder weglaufen.
+
+Auf der Wiese gibt es außerdem Tagesaufgaben, Wochenaufgaben und einen Tagesladen, über das Jahr verteilt sechs Feste (zum Beispiel Winterzauber und Gruselnacht) und Stufen, die neue Sachen und Spiele freischalten.
+
+### Fellvarianten und Mischen
+
+Es gibt 32 Fellvarianten in vier Seltenheiten. Zwei Capybaras können im Nest ein Baby bekommen, das Merkmale von beiden mischt. Manchmal kommt eine seltene Mutation dazu. Das Album zeigt, was du schon entdeckt hast.
+
+![Alle Fellvarianten](docs/varianten.jpg)
+
+### Kostüm-Sets
+
+28 Sets mit je mehreren Teilen, von „normal“ bis „legendär“. Wer ein Set komplett anzieht, bekommt einen eigenen Effekt. Seltene Sets gibt es erst ab einer Stufe und nach Aufgaben. Mit dem Heldenbaukasten stellst du Maske, Umhang, Zeichen, Farben und Superkraft selbst zusammen.
+
+![Alle Kostüm-Sets](docs/sets.jpg)
+
+### Spiele
+
+| Fach | Spiele |
+|---|---|
+| Flink | Obstregen, Wolkenhüpfer, Capy-Turm, Kroko-Ritt, Quell-Plumps |
+| Knobeln | Memory, Kistenpacker, Perlenbad, Entenflucht, Aufräumen, Snackpaare, Snackwerkstatt |
+| Mit der Bande | Modenschau (jede Woche ein neues Motto), Riesensocke (ein Gegner pro Woche für die ganze Bande) |
+
+Neue Spiele kommen mit den Stufen dazu. Die Knobelspiele haben Stufen, die schwerer werden, und jeden Tag ein Tagesrätsel. Jede Stufe wird so gebaut, dass sie sicher lösbar ist, die Tests spielen die Lösungen durch. Jedes Spiel merkt sich den Rekord, hat eine kurze Erklärung und eine Pause. Wie viele Münzen es gibt, ist pro Tag begrenzt, damit sich stundenlanges Spielen nicht lohnt.
+
+![Alle Spiele](docs/spiele.jpg)
+
+### Entwicklung
+
+Was ein Capybara als Kind am meisten erlebt, entscheidet, was für ein Erwachsenes es wird: Wer viel isst, wird ein Schlemmer-Capy, wer viel knobelt, ein Brillen-Capy, und so weiter. Wer von allem etwas bekommt, wird ein Sonnen-Capy. Pro Art zählen höchstens sechs Schritte am Tag. Die Formen sind in den Fellfarben gemalt und passen deshalb zu jeder Variante.
+
+![Die acht Formen](docs/formen.jpg)
+
+### Reisen
+
+Ein Capybara fährt für 2 bis 12 Stunden an eins von acht Zielen. Es bringt eine Postkarte fürs Album und zwei Fundstücke mit. Drei gleiche Fundstücke kann man gegen Münzen tauschen. Weitere Ziele und Reiseplätze kommen mit den Stufen.
+
+![Reisen, Fundstücke und Postkarten](docs/reisen.jpg)
+
+### Fotomodus
+
+Der Knopf mit der Kamera auf der Wiese öffnet den Fotomodus: Pose, Rahmen und Ort wählen, dann das Foto speichern oder teilen. Der Verwandlungsclip zeigt in drei Sekunden, wie das Capybara sich verwandelt, und wird als kurzes Video gespeichert. Kann das Gerät keine Videos aufnehmen, gibt es stattdessen einen Fotostreifen mit vier Bildern.
+
+![Fotomodus](docs/foto.jpg)
+
+![Verwandlungsclip als Fotostreifen](docs/clip.jpg)
+
+### Stimmen
+
+Die Capybaras quieken beim Antippen, schnurren beim Streicheln, jubeln über ihr Lieblingsessen und gähnen vor dem Schlafen. Babys klingen höher. In den Einstellungen lassen sich die Stimmen getrennt von den anderen Tönen ausschalten.
 
 ## Freunde
 
@@ -51,10 +101,16 @@ npm test
 | `js/capy.js`, `js/wear.js`, `js/food.js` | zeichnen die Capybaras, ihre Sachen und das Essen |
 | `js/rooms.js`, `js/props.js` | zeichnen die Räume und was darin steht |
 | `js/stage.js`, `js/actor.js` | Bühne: Bewegung, Finger, Raumwechsel |
-| `js/games.js`, `js/games/` | die vier Minispiele |
+| `js/games.js`, `js/games/` | die Minispiele. `games/levels.js` baut die Rätselstufen und prüft, dass sie lösbar sind |
+| `js/costumes/`, `js/sets.js` | Kostüm-Sets, Heldenbaukasten und Seltenheiten |
+| `js/genes.js`, `js/family.js`, `js/familyview.js` | Fellvarianten, Mischen, Weide und Album |
+| `js/forms.js` | die Formen der Erwachsenen |
+| `js/travel.js`, `js/tripdata.js`, `js/tripview.js` | Reisen, Postkarten und Fundstücke |
+| `js/photo.js` | Fotomodus und Verwandlungsclip |
+| `js/econ.js` | Münzen, Aufgaben, Laden und Feste |
 | `js/save.js`, `js/cloud.js` | speichern auf dem Gerät und, in der Claude-App, zusätzlich im eigenen Konto |
 | `js/install.js`, `sw.js` | Betrieb ohne Internet und neue Versionen |
-| `js/sound.js` | berechnet Töne und Musik |
+| `js/sound.js`, `audio/` | berechnet Töne und Musik und spielt die drei Capy-Laute ab |
 | `js/friends/` | Freunde: `crypt.js` verschlüsselt und unterschreibt, `net.js` spricht mit den Servern, `book.js` enthält die Regeln, `view.js` und `visit.js` die Fenster und den Besuch |
 | `js/lib/secp256k1.js` | Unterschriften, aus `@noble/secp256k1` 3.3.0, unverändert (MIT, siehe `js/lib/LIZENZ-secp256k1.txt`) |
 | `js/app.js` | verbindet alles |
@@ -64,3 +120,7 @@ Stapelköpfe liegt im Ordner darüber. Damit sich beide nicht in die Quere komme
 Die Tests der Freunde laufen ohne Internet gegen nachgebaute Server (`tests/relay.js`).
 
 Die Schriften „Lilita One“ und „Nunito“ stehen unter der SIL Open Font License, siehe `fonts/LIZENZEN.txt`.
+
+Die drei Capy-Laute in `audio/` wurden mit ElevenLabs (Soundeffekte, kostenloser Plan) erzeugt und für die App gekürzt. Alle anderen Töne berechnet `js/sound.js` im Gerät.
+
+Die Bilder in `docs/` sind Bildschirmfotos aus der App. Sie gehören nicht zur App und werden nicht mit ausgeliefert.
