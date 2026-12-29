@@ -70,7 +70,7 @@ export class View {
     const { app, book, wanted } = this, me = S.active(app.s), f = this.namePick(idea(me.name)), btn = h('button', { class: 'btn green wide' }, 'Diesen Namen nehmen');
     const pals = [{ id: 1, fur: 'honig', outfit: { hat: 'stroh' } }, { id: 0, fur: me.fur, genes: me.genes, form: me.form, outfit: me.outfit }, { id: 2, fur: 'erdbeer', outfit: { neck: 'fliege' } }], apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const show = h('input', { type: 'checkbox', checked: true }), listBox = h('label', { class: 'check' }, show, h('span', { text: 'In der Spielerliste stehen, damit andere mich finden' }));
-    const go = async e => { e.preventDefault(); if (btn.disabled || !await f.take(btn)) return; if (show.checked) book.listMe(true).catch(() => {}); play('yay'); toast(`Geschafft! Du heißt jetzt ${book.name}.`, 'friends', 3000); if (form.isConnected) this.list(); };
+    const go = async e => { e.preventDefault(); if (btn.disabled || !await f.take(btn)) return; book.listAnswered(); if (show.checked) book.listMe(true).catch(() => {}); play('yay'); toast(`Geschafft! Du heißt jetzt ${book.name}.`, 'friends', 3000); if (form.isConnected) this.list(); };
     const form = h('form', { class: 'setup', novalidate: true, onsubmit: go }, T.group(pals, 0, 250, 128),
       h('p', { text: wanted ? `Gleich geht es zu „${wanted}“! Such dir vorher einen eigenen Freundesnamen aus.` : 'Besucht euch, schreibt euch und macht euch Geschenke. Such dir einen Freundesnamen aus, damit dich andere finden.' }),
       f.box, f.error, h('p', { class: 'note', text: 'Nimm lieber nicht deinen echten Namen.' }), listBox, btn,
@@ -127,6 +127,13 @@ export class View {
       hits, off, asks, list,
       h('div', { class: 'links' }, h('button', { class: 'link', onclick: () => this.rename() }, 'Name ändern'), h('button', { class: 'link', onclick: () => this.privacy(() => this.list()) }, 'Was wird gespeichert?'), h('button', { class: 'link', onclick: () => this.leave() }, 'Freunde abschalten'))), {}, at);
     if (this.wanted) { const w = this.wanted; this.wanted = ''; input.value = w; search(w); }
+    else if (book.askList) this.askList();
+  }
+  /** Einmalige Frage an alle, die schon einen Namen hatten, bevor es die Spielerliste gab. */
+  askList() {
+    const { book } = this; book.listAnswered(); const back = () => this.list();
+    pop('Spielerliste', [h('h2', { text: 'In die Spielerliste?' }), h('p', { text: `Unter „Alle Spieler“ sehen alle, wer mitmacht. Dort stünden nur dein Freundesname ${book.name} und deine Stufe. Du kannst es jederzeit wieder abschalten.` }),
+      h('div', { class: 'row' }, h('button', { class: 'btn pale', onclick: () => { play('tap'); back(); } }, 'Lieber nicht'), h('button', { class: 'btn green', onclick: () => { play('yay'); book.listMe(true).then(() => toast('Du stehst jetzt in der Spielerliste.', 'friends', 2600)).catch(e => toast(explain(e), 'friends', 3000)); back(); } }, 'Ja, eintragen'))]);
   }
   /** Alle Spieler aus der öffentlichen Spielerliste. Antippen sucht den Namen wie von Hand. */
   players() {

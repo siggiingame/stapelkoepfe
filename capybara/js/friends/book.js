@@ -81,7 +81,7 @@ const sane = (e, now) => isHex(e.id, 64) && isHex(e.pubkey, 64) && isHex(e.sig, 
 
 /* ---------- Das Buch ---------- */
 
-const blank = () => ({ v: 1, sk: '', pk: '', box: '', name: '', since: 0, addr: '', key: '', mates: [], asks: [], no: [], seen: {}, post: {}, looked: {}, listed: false });
+const blank = () => ({ v: 1, sk: '', pk: '', box: '', name: '', since: 0, addr: '', key: '', mates: [], asks: [], no: [], seen: {}, post: {}, looked: {}, listed: false, listAsked: false });
 function revive(raw) {
   const b = blank(); if (!raw || typeof raw !== 'object' || !isHex(raw.sk, 64) || !isHex(raw.pk, 64) || !isHex(raw.box, 32) || raw.name && wrong(raw.name)) return b;
   for (const k of Object.keys(b)) if (raw[k] !== undefined && raw[k] !== null && typeof raw[k] === typeof b[k] && Array.isArray(raw[k]) === Array.isArray(b[k])) b[k] = raw[k];
@@ -135,7 +135,8 @@ export class Book {
     if (!this.name) return; const { post, mates } = this.b;
     for (const m of [...mates]) if (m.st === 'weg' && (!post[m.pk] || post[m.pk].ok.length >= NEED && this.secs - post[m.pk].ev.created_at > 2 * DAY)) { mates.splice(mates.indexOf(m), 1); delete post[m.pk]; }
     if (post.alt && this.secs - post.alt.ev.created_at > RENEW) delete post.alt;
-    if (this.b.listed && (!post.liste || this.secs - post.liste.ev.created_at > RENEW)) this.stale.add('liste');
+    if (this.b.listed && (!post.liste || post.liste.ev.kind !== KIND || this.secs - post.liste.ev.created_at > RENEW)) this.stale.add('liste');
+    if (!this.b.listed && post.liste && this.secs - post.liste.ev.created_at > RENEW) delete post.liste;
     for (const who of ['ich', ...mates.map(m => m.pk)]) if (!post[who] || this.secs - post[who].ev.created_at > RENEW || (post[who].a || 0) < (this.mate(who)?.inN || 0)) this.stale.add(who);
     this.subscribe(); this.net.refresh(); this.work();
   }
@@ -176,8 +177,9 @@ export class Book {
     return { sum: sum(JSON.stringify(data)), ok: [], ev: await this.crypt.sign(this.b, { kind: KIND, at, tags: this.tags(addr), content }) };
   }
   /** Eintrag in der Spielerliste: nur Name und Stufe, für alle lesbar. */
+  listData() { return { v: 1, n: this.name, l: this.snapshot(this.name).l || 1 }; }
   async listNote(at) {
-    const data = { v: 1, n: this.name, l: this.snapshot(this.name).l || 1 };
+    const data = this.listData();
     return { sum: sum(JSON.stringify(data)), ok: [], ev: await this.crypt.sign(this.b, { kind: KIND, at, tags: this.tags(LIST), content: JSON.stringify(data) }) };
   }
   async letterNote(m, at) {
@@ -196,7 +198,11 @@ export class Book {
       while (this.stale.size) {
         const who = this.stale.values().next().value; this.stale.delete(who); const m = this.mate(who); if (who === 'liste' && !this.b.listed) continue; if (who !== 'ich' && who !== 'liste' && !m) continue;
         const p = who === 'ich' ? await this.profileNote(this.b, this.stamp(who)) : who === 'liste' ? await this.listNote(this.stamp(who)) : await this.letterNote(m, this.stamp(who)); if (!this.name) return;
+        // Wer sich inzwischen aus der Liste genommen hat, bekommt keinen neuen Eintrag mehr.
+        if (who === 'liste' && !this.b.listed) continue;
         this.b.post[who] = p; this.save(); for (const l of this.net.lines) this.send(l, p);
+        // Neue Stufe oder neuer Name: Der Eintrag in der Spielerliste zieht nach.
+        if (who === 'ich' && this.b.listed && this.b.post.liste?.sum !== sum(JSON.stringify(this.listData()))) this.stale.add('liste');
       }
     } finally { this.busy = false; }
   }
@@ -241,7 +247,7 @@ export class Book {
     if (this.b.listed) this.stale.add('liste');
     this.save(); this.subscribe(); this.tell('change'); this.work();
   }
-  erase(list) { return this.crypt.sign(this.b, { kind: 5, at: this.secs, tags: [...list.map(d => ['a', `${KIND}:${this.b.pk}:${d}`]), ['k', String(KIND)]] }); }
+  erase(list, at = this.secs) { return this.crypt.sign(this.b, { kind: 5, at, tags: [...list.map(d => ['a', `${KIND}:${this.b.pk}:${d}`]), ['k', String(KIND)]] }); }
 
   /** Schaltet den Freunde-Bereich ab: Abschied an alle Freunde, Profil löschen, hier alles vergessen. Liefert offene Geschenke. */
   async leave() {
@@ -257,9 +263,16 @@ export class Book {
 
   /** In der Spielerliste stehen oder nicht. */
   async listMe(on) {
-    if (!this.name) throw new Trouble('name'); if (!await this.reach()) throw new Trouble('netz');
+    if (!this.name) throw new Trouble('name');
+    // Eintragen klappt auch ohne Netz: Der Zettel geht raus, sobald ein Server erreichbar ist.
     if (on) { this.b.listed = true; this.save(); this.touch('liste'); }
-    else { const ok = await this.publish(await this.erase([LIST]), 2); if (!ok.length) throw new Trouble('netz'); this.b.listed = false; delete this.b.post.liste; this.save(); }
+    else {
+      if (!await this.reach()) throw new Trouble('netz');
+      // Das Löschen bleibt gespeichert und geht wie jeder andere Zettel an jeden Server, der später wieder erreichbar ist.
+      this.b.listed = false; const ev = await this.erase([LIST], this.stamp('liste')), ok = await this.publish(ev, 2);
+      if (!ok.length) { this.b.listed = true; throw new Trouble('netz'); }
+      this.b.post.liste = { ok, ev }; this.save();
+    }
     this.tell('change');
   }
   /** Alle, die in der Spielerliste stehen, die neuesten zuerst. Ich selbst nicht. */
@@ -273,6 +286,9 @@ export class Book {
     const list = [...seen.values()].filter(Boolean); if (!list.length && answers < 1) throw new Trouble('netz'); return list;
   }
   get listed() { return !!this.b.listed; }
+  /** Wer schon vor der Spielerliste einen Namen hatte, wird einmal gefragt. */
+  get askList() { return !!this.name && !this.b.listed && !this.b.listAsked; }
+  listAnswered() { this.b.listAsked = true; this.save(); }
   /** Sucht jemanden. Liefert eine Liste, weil zwei Leute denselben Namen haben können. */
   async find(text) {
     const name = tidy(text), bad = wrong(name); if (bad) throw new Trouble('name', bad); if (plain(name) === plain(this.name)) throw new Trouble('ich');
