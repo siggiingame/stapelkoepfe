@@ -122,3 +122,16 @@ test('Perlenbad: zu kurze Suche gilt nicht als verloren', async () => {
   assert.equal(L.solvePerlen(tubes, 3), null); assert.equal(L.solvePerlen.ranOut, true, 'nur abgebrochen');
   assert.equal(L.solvePerlen([[0, 1, 0, 1], [1, 0, 1, 0]]), null); assert.equal(L.solvePerlen.ranOut, false, 'wirklich keine Lösung');
 });
+
+test('Perlenbad: erkennt Stellungen, in denen es noch Züge gibt, die Stufe aber nicht mehr zu schaffen ist', async () => {
+  const L = await import('../js/games/levels.js'); let r = 3; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647; let found = null;
+  for (let g = 0; g < 60 && !found; g++) {
+    const t = L.perlenLevel(g * 13 + 1, 8).tubes.map(x => [...x]);
+    for (let m = 0; m < 30 && !found; m++) {
+      const opts = []; for (let a = 0; a < t.length; a++) for (let b = 0; b < t.length; b++) if (a !== b && L.pourable(t[a], t[b])) opts.push([a, b]); if (!opts.length) break;
+      L.pour(t, ...opts[Math.floor(rnd() * opts.length)]);
+      if (!L.solvePerlen(t, 200000) && !L.solvePerlen.ranOut && opts.length && t.some((x, a) => t.some((y, b) => a !== b && L.pourable(x, y)))) found = t;
+    }
+  }
+  assert.ok(found, 'solche Sackgassen kommen beim Spielen vor und werden erkannt');
+});

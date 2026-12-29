@@ -3,6 +3,7 @@
 import { INK, P, E, R, ink, line, flat, inside, at, cel, starPath, HEART, clamp, button, hit, backdrop, say } from './kit.js';
 import { perlenLevel, pour, sorted, pourable, TUBE, solvePerlen } from './levels.js';
 import { play } from '../sound.js';
+import { buzz } from '../haptic.js';
 
 const COLS = ['#ff5d6c', '#ffb02e', '#ffe14d', '#5fcf6a', '#3fc6e0', '#4f7be8', '#a46ae8', '#ff8fc0', '#a0703f', '#f4f4f4'];
 /** Jede Farbe hat ein eigenes Zeichen, damit man sie auch ohne Farben auseinanderhält. */
@@ -43,7 +44,13 @@ class Play {
     const t = this.tubes[i]; if (t.length === TUBE && t.every(b => b === t[0])) { play('star'); const s = this.spots[i]; this.run.fx.stars(s.x, s.y - 100 * z, 8, 120); }
     this.hint = null;
     if (sorted(this.tubes)) { this.done = true; this.run.solve(); return; }
-    if (!this.options()) { this.stuck = 'leer'; play('over'); this.run.fx.word('Keine Züge mehr!', 0, -this.run.h / 2, { size: 40, life: 1.4 }); }
+    this.judge();
+  }
+  /** Nach jedem Zug: Lässt sich die Stufe von hier aus überhaupt noch schaffen? Wenn nicht, ist sie verloren. */
+  judge() {
+    const path = solvePerlen(this.tubes, 200000); if (path || solvePerlen.ranOut) { this.stuck = null; return; }
+    this.stuck = this.options() ? 'sackgasse' : 'leer'; this.hint = null; play('over'); buzz('over');
+    this.run.shake(5);
   }
   /** Gibt es noch einen sinnvollen Zug? Eine einfarbige Flasche in eine leere zu kippen zählt nicht. */
   options() {
@@ -53,7 +60,7 @@ class Play {
   }
   /** Zeigt den nächsten guten Zug. Führt kein Weg mehr zum Ziel, steht da, dass die Runde verloren ist. */
   tip() {
-    this.pick = -1; const path = solvePerlen(this.tubes, 40000);
+    this.pick = -1; const path = solvePerlen(this.tubes, 200000);
     if (path?.length) { this.hint = { a: path[0][0], b: path[0][1], t: 0 }; this.stuck = null; return play('star'); }
     // Suche zu früh abgebrochen: nicht als verloren melden
     if (solvePerlen.ranOut && this.options()) { play('no'); return this.run.fx.word('Gerade kein Tipp, probier weiter!', 0, -this.run.h / 2, { size: 28, life: 1.4 }); }
@@ -82,10 +89,11 @@ class Play {
     }
     // Verloren: Hinweis über den Flaschen
     if (this.stuck) {
-      const y = -this.run.h / 2 + 40, w = Math.min(330, this.run.fw - 30);
-      cel(c, R(-w / 2, y - 44, w, 88, 20), '#fff8ee', '#f0dcc8', 0, 0, 4);
-      say(c, this.stuck === 'leer' ? 'Verloren! Keine Züge mehr.' : 'Verloren! So geht es nicht mehr.', 0, y - 6, 22, '#d8434f');
-      say(c, 'Nimm Züge zurück oder fang neu an.', 0, y + 22, 16);
+      const y = -this.run.h / 2 + 40, w = Math.min(340, this.run.fw - 30);
+      cel(c, R(-w / 2, y - 58, w, 116, 20), '#fff8ee', '#f0dcc8', 0, 0, 4);
+      say(c, 'Verloren!', 0, y - 26, 30, '#d8434f');
+      say(c, this.stuck === 'leer' ? 'Es gibt keine Züge mehr.' : 'Diese Stufe ist nicht mehr zu schaffen.', 0, y + 8, w < 330 ? 16 : 18);
+      say(c, 'Nimm Züge zurück oder fang neu an.', 0, y + 34, 15, '#8a6a58');
     }
     button(c, this.undoBtn, this.moves.length > 0); button(c, this.tipBtn, !this.stuck); button(c, this.resetBtn);
   }
