@@ -24,9 +24,9 @@ class Play {
   get floor() { return -Math.max(70, this.run.bot + 46); }
   /** Setzt die nächste Wolke. Weiter oben werden die Abstände größer und die Wolken tückischer. */
   grow() {
-    const k = clamp(this.top / 15000), half = this.run.fw / 2 - 56, last = this.plats[this.plats.length - 1], y = this.top + lerp(105, 190, k) * rand(0.85, 1.08); let kind = 'cloud'; const r = Math.random();
-    if (y > 700) { if (r < 0.1 + k * 0.34) kind = 'mover'; else if (r < 0.16 + k * 0.62 && last?.kind !== 'frail') kind = 'frail'; }
-    const p = { kind, x: last ? clamp(last.x + rand(-190, 190), -half, half) : rand(-half, half), y, w: 104, dir: Math.random() < 0.5 ? -1 : 1, sp: rand(50, 90) + k * 70, dip: 0 }; if (kind === 'cloud' && y > 400 && Math.random() < 0.09) p.spring = true;
+    const k = clamp(this.top / 9000), half = this.run.fw / 2 - 56, last = this.plats[this.plats.length - 1], y = this.top + lerp(125, 215, k) * rand(0.88, 1.08); let kind = 'cloud'; const r = Math.random();
+    if (y > 450) { if (r < 0.16 + k * 0.36) kind = 'mover'; else if (r < 0.26 + k * 0.6 && last?.kind !== 'frail') kind = 'frail'; }
+    const p = { kind, x: last ? clamp(last.x + rand(-230, 230), -half, half) : rand(-half, half), y, w: 92, dir: Math.random() < 0.5 ? -1 : 1, sp: rand(70, 110) + k * 100, dip: 0 }; if (kind === 'cloud' && y > 400 && Math.random() < 0.05) p.spring = true;
     this.plats.push(p); this.top = y; if (!p.spring && Math.random() < 0.34) this.yuzus.push({ x: clamp(p.x + rand(-60, 60), -half, half), y: y + rand(66, 120), t: rand(6) });
   }
   paint() {} move(x) { this.tx = clamp(x, -this.run.fw / 2 + 30, this.run.fw / 2 - 30); } down(x) { this.move(x); } resize() { this.move(this.tx); }

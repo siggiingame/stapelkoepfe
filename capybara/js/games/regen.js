@@ -37,21 +37,21 @@ class Play {
   move(x) { this.tx = clamp(x, -this.run.fw / 2 + 52, this.run.fw / 2 - 52); } down(x) { this.move(x); } resize() { this.move(this.tx); }
 
   update(dt) {
-    const { run } = this; this.t += dt; const k = Math.min(1, this.t / 80); if (run.steer) this.move(this.tx + run.steer * 620 * dt);
+    const { run } = this; this.t += dt; const k = Math.min(1, this.t / 50); if (run.steer) this.move(this.tx + run.steer * 620 * dt);
     this.x = lerp(this.x, this.tx, 1 - Math.pow(0.00012, dt)); this.dizzy -= dt; this.glad -= dt; this.v += (-300 * this.squash - 15 * this.v) * dt; this.squash += this.v * dt;
-    this.wait -= dt; if (this.wait <= 0) { this.wait = lerp(0.92, 0.33, k) * rand(0.8, 1.2); this.spawn(k); }
+    this.wait -= dt; if (this.wait <= 0) { this.wait = lerp(0.72, 0.24, k) * rand(0.8, 1.2); this.spawn(k); }
     const rim = this.rim;
     for (const i of this.items) {
       const y0 = i.y; i.y += i.vy * dt; i.rot += i.vr * dt; i.t += dt;
-      if (y0 < rim + 26 && i.y > rim - 10 && Math.abs(i.x - this.x) < (i.kind === 'sock' ? 46 : 60)) { i.gone = true; this.take(i); }
+      if (y0 < rim + 26 && i.y > rim - 10 && Math.abs(i.x - this.x) < (i.kind === 'sock' ? 50 : 52)) { i.gone = true; this.take(i); }
       else if (i.y > this.ground - 4) { i.gone = true; if (i.kind === 'food') { run.fx.crumbs(i.x, this.ground - 8, FOOD[i.id].crumb, 6); } else run.fx.add('puff', i.x, this.ground - 12, { life: 0.5, s: 14 }); }
     }
     this.items = this.items.filter(i => !i.gone);
   }
   spawn(k) {
-    const { run } = this, r = Math.random(), half = run.fw / 2 - 40; let kind = 'food'; const sock = lerp(0.12, 0.36, k);
-    if (this.t > 5 && r < sock && this.lastSock < 2) kind = 'sock'; else if (r > 0.955) kind = 'gold'; else if (r > 0.925 && run.lives < 3) kind = 'heart'; this.lastSock = kind === 'sock' ? this.lastSock + 1 : 0;
-    this.items.push({ kind, id: pick(FRUIT), x: clamp(this.x + rand(-250, 250), -half, half), y: -run.h - 40, vy: lerp(200, 455, k) * rand(0.92, 1.12), rot: rand(-0.3, 0.3), vr: rand(-1.4, 1.4), t: rand(5) });
+    const { run } = this, r = Math.random(), half = run.fw / 2 - 40; let kind = 'food'; const sock = lerp(0.18, 0.42, k);
+    if (this.t > 3 && r < sock && this.lastSock < 2) kind = 'sock'; else if (r > 0.955) kind = 'gold'; else if (r > 0.95 && run.lives < 3) kind = 'heart'; this.lastSock = kind === 'sock' ? this.lastSock + 1 : 0;
+    this.items.push({ kind, id: pick(FRUIT), x: clamp(this.x + rand(-250, 250), -half, half), y: -run.h - 40, vy: lerp(250, 560, k) * rand(0.92, 1.12), rot: rand(-0.3, 0.3), vr: rand(-1.4, 1.4), t: rand(5) });
   }
   take(i) {
     const { run } = this, y = this.rim;

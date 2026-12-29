@@ -8,7 +8,7 @@
 import { OLD_FURS, looksOf, nearestOld, cleanGenes } from '../genes.js';
 import { cleanHero } from '../costumes/herokit.js';
 import { FORMS } from '../forms.js';
-import { restore, hearts, today, cleanName, HEARTS, MAX_CAPYS } from '../state.js';
+import { restore, hearts, today, cleanName, HEARTS, MAX_CAPYS, PAY } from '../state.js';
 
 /** Eigene Zettelart im Nostr-Netz. Je Absender und Adresse bleibt nur der neueste liegen. */
 export const KIND = 34785;
@@ -40,7 +40,9 @@ const whole = v => Number.isSafeInteger(v) && v > 0 ? v : 0;
 export const cleanText = text => [...String(text ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069]+/g, ' ').replace(/\s+/g, ' ').trim()].slice(0, LIMIT.text).join('').trim();
 
 /** So sehen andere meine Bande: Namen, Fell, Kleidung und Herzen, sonst nichts. */
-export const profileOf = (s, name) => ({ v: 1, n: name, l: s.level, p: s.place, a: Math.max(0, s.capys.findIndex(c => c.id === s.active)), c: s.capys.map(c => ({ i: c.id, n: c.name, ...furFor(c), o: { ...c.outfit }, ...(c.hero ? { k: { ...c.hero } } : {}), ...(c.form ? { e: c.form } : {}), h: hearts(c), b: c.born })) });
+export const profileOf = (s, name) => ({ v: 1, n: name, l: s.level, p: s.place, a: Math.max(0, s.capys.findIndex(c => c.id === s.active)), c: s.capys.map(c => ({ i: c.id, n: c.name, ...furFor(c), o: { ...c.outfit }, ...(c.hero ? { k: { ...c.hero } } : {}), ...(c.form ? { e: c.form } : {}), h: hearts(c), b: c.born })), ...recordsOf(s) });
+/** Rekorde für die Rangliste der Freunde. Ältere Versionen schicken keine. */
+function recordsOf(s) { const r = {}; for (const k of Object.keys(PAY)) if (whole(s.best?.[k])) r[k] = s.best[k]; return Object.keys(r).length ? { r } : {}; }
 /** Alte Versionen kennen nur die ersten zwölf Felle: Sie bekommen das ähnlichste davon, neue Versionen zusätzlich die Erbanlagen. */
 function furFor(c) { if (OLD_FURS.includes(c.fur)) return { f: c.fur }; const g = looksOf(c); return { f: nearestOld(g), g: { ...g } }; }
 
@@ -51,7 +53,7 @@ export function guestState(p, now) {
     const o = c.o && typeof c.o === 'object' ? c.o : {}; for (const id of Object.values(o)) if (typeof id === 'string') wear[id] = true;
     const g = cleanGenes(c.g); return { id: typeof c.i === 'string' ? c.i.slice(0, 24) : '', name: c.n, fur: g ? 'eigen' : c.f, ...(g ? { genes: g } : {}), ...(c.k ? { hero: cleanHero(c.k) } : {}), ...(typeof c.e === 'string' && Object.hasOwn(FORMS, c.e) ? { form: c.e } : {}), outfit: o, born: c.b, love: HEARTS[Math.min(HEARTS.length, whole(c.h) || 1) - 1], food: 90, fun: 90, clean: 100, energy: 100 };
   });
-  const s = restore({ capys, wear, places: { [p.p]: true }, place: p.p, level: p.l, t: now }, now); if (!s) return null;
+  const s = restore({ capys, wear, places: { [p.p]: true }, place: p.p, level: p.l, best: p.r && typeof p.r === 'object' ? p.r : {}, t: now }, now); if (!s) return null;
   s.gift = today(now); s.active = (s.capys[p.a] || s.capys[0]).id; return s;
 }
 /** Prüft ein Profil. `name` ist der Name, unter dem es gefunden wurde. */
@@ -107,6 +109,15 @@ export class Book {
   /** Freunde für die Liste: Neues zuerst, dann nach der letzten Nachricht. */
   get mates() { const last = m => m.chat[m.chat.length - 1]?.t || 0; return this.b.mates.filter(m => m.st !== 'weg').sort((a, b) => (b.fresh > 0) - (a.fresh > 0) || last(b) - last(a) || a.name.localeCompare(b.name)); }
   get asks() { return this.b.asks; }
+  /**
+   * Rangliste eines Spiels: alle Freunde mit Rekord und ich selbst, die Besten zuerst.
+   * Nur angenommene Freunde zählen. Wer eine alte Version hat, schickt keine Rekorde und fehlt.
+   */
+  top(game, mine) {
+    const list = this.b.mates.filter(m => m.st === 'ok' && whole(m.prof?.r?.[game])).map(m => ({ name: m.name, score: m.prof.r[game] }));
+    if (this.name && whole(mine)) list.push({ name: this.name, score: mine, me: true });
+    return list.sort((a, b) => b.score - a.score || !!b.me - !!a.me || a.name.localeCompare(b.name, 'de'));
+  }
   get count() { return this.b.asks.length + this.mates.reduce((n, m) => n + m.fresh, 0); }
   /** Noch nicht ausgepackte Geschenke, das älteste zuerst. */
   get gifts() { return this.mates.flatMap(m => m.chat.filter(q => !q.me && !q.open && (q.g || q.w)).map(q => ({ m, q }))).sort((a, b) => a.q.t - b.q.t); }
