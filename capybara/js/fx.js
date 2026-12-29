@@ -67,6 +67,21 @@ export class Effects {
         case 'ember': { flat(c, E(0, 0, p.s * 1.8), '#ff7b2e', 0.35); flat(c, E(0, 0, p.s), p.col || '#ffd23f'); break; }
         case 'bat': { c.scale(p.s, p.s * (0.7 + 0.3 * Math.abs(Math.sin(p.t * 16)))); flat(c, P('M0 4 C-6 -2 -12 -8 -22 -6 C-18 -2 -18 2 -20 6 C-14 4 -8 6 0 10 C8 6 14 4 20 6 C18 2 18 -2 22 -6 C12 -8 6 -2 0 4Z'), '#3b3346'); break; }
         case 'pixel': c.fillStyle = p.col || '#4fb3ff'; c.fillRect(-p.s / 2, -p.s / 2, p.s, p.s); c.strokeStyle = INK; c.lineWidth = 2; c.strokeRect(-p.s / 2, -p.s / 2, p.s, p.s); break;
+        // Effekte der Popkultur-Sets
+        case 'wheel': c.rotate(p.t * 8); ink(c, E(0, 0, 9 * p.s), '#f4f1ff', 3); line(c, 'M-5 0 H5 M0 -5 V5', 2.5); break;
+        case 'chat': c.scale(p.s, p.s); ink(c, P('M-14 -10 H14 Q18 -10 18 -6 V6 Q18 10 14 10 H-2 L-8 16 L-7 10 H-14 Q-18 10 -18 6 V-6 Q-18 -10 -14 -10Z'), '#ffffff', 2.6); at(c, 0, 0, () => flat(c, P(HEART), '#ff6f91'), 0, 0.55); break;
+        case 'zigzag': line(c, 'M-14 6 L-6 -6 L2 6 L10 -6 L18 6', 5 * p.s, Math.floor(p.t * 6) % 2 ? '#ff4fa3' : '#3ff2ff'); break;
+        case 'firefly': { const k = 0.5 + 0.5 * Math.sin(p.t * 9 + p.x); glow(c, 0, 0, 16 * p.s, '255,240,140', 0.7 * k); flat(c, E(0, 0, 3.5 * p.s), '#fff6b0'); break; }
+        case 'bean': c.rotate(p.t * 3); ink(c, E(0, 0, 7 * p.s, 9 * p.s), '#6b4229', 2.4); line(c, `M-2 ${-7 * p.s} Q3 0 -1 ${7 * p.s}`, 2, '#a8774f'); break;
+        case 'ball': c.rotate(p.t * 5); c.scale(p.s, p.s); ink(c, E(0, 0, 11), '#ffffff', 2.6); flat(c, P('M0 -4 L4 -1 L2.5 4 H-2.5 L-4 -1Z'), INK); break;
+        case 'smoke': flat(c, E(0, 0, (10 + k * 18) * p.s), '#d8d6e2', 0.55 * (1 - k)); break;
+        case 'ghost': c.scale(p.s, p.s); ink(c, P('M-12 12 V-4 C-12 -18 12 -18 12 -4 V12 L6 8 L0 12 L-6 8Z'), '#ffffff', 2.4); flat(c, E(-4, -4, 2, 3), INK); flat(c, E(4, -4, 2, 3), INK); break;
+        case 'rune': line(c, 'M0 -12 V12 M0 -12 L8 -4 M0 0 L8 8', 4 * p.s, '#6fb8ff'); break;
+        case 'dust': flat(c, E(0, 0, (8 + k * 14) * p.s), '#d9b98a', 0.6 * (1 - k)); break;
+        case 'check': { c.scale(p.s, p.s); for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { c.fillStyle = (i + j) % 2 ? '#2a2a36' : '#ffffff'; c.fillRect(-12 + i * 8, -8 + j * 8, 8, 8); } c.strokeStyle = INK; c.lineWidth = 2; c.strokeRect(-12, -8, 24, 16); break; }
+        case 'code': c.font = `400 ${16 * p.s}px "Lilita One", sans-serif`; c.textAlign = 'center'; c.fillStyle = Math.floor(p.x) % 2 ? '#45eaff' : '#ff4fd8'; c.fillText(Math.floor(p.x) % 3 ? '</>' : '{ }', 0, 0); break;
+        case 'comet': line(c, `M0 0 L${-26 * p.s} ${18 * p.s}`, 5, 'rgba(95,240,200,.6)'); flat(c, starPath(8 * p.s, 0.42), '#fff6c0'); break;
+        case 'shadow': flat(c, E(0, 0, (12 + k * 10) * p.s, (18 + k * 14) * p.s), '#1a1830', 0.7 * (1 - k)); flat(c, E(-3, -4, 2, 3), '#f0c95a', 1 - k); flat(c, E(3, -4, 2, 3), '#f0c95a', 1 - k); break;
         case 'coin': { c.scale(Math.cos(p.t * 9) * p.s, p.s); ink(c, E(0, 0, 12), '#ffd23f', 3.4); flat(c, E(0, 0, 6), '#ffb52e'); break; }
       }
       c.restore();

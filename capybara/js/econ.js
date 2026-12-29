@@ -1,8 +1,8 @@
 // Was jeden Tag neu ist: der Tagesladen, drei Tagesaufgaben, eine Wochenaufgabe und die Feste im Jahr.
-// Kein Echtgeld, keine Überraschungskisten. Wer einen Tag auslässt, verliert nichts.
+// Kein Echtgeld. Kostümteile gibt es nur hier im Tagesladen oder aus der Kostüm-Box (boxes.js).
+// Wer einen Tag auslässt, verliert nichts.
 
 import { WEAR } from './wear.js';
-import { SETS, TASKS, needOf } from './sets.js';
 
 const p2 = n => String(n).padStart(2, '0');
 export const dayKey = now => { const d = new Date(now); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`; };
@@ -21,20 +21,8 @@ const shuffled = (list, rnd) => { const a = [...list]; for (let i = a.length - 1
 export const STAT_KEYS = ['play', 'bath', 'feed', 'quests', 'weeks', 'records', 'pet', 'mix', 'trip', 'sets'];
 export const blankStats = () => Object.fromEntries(STAT_KEYS.map(k => [k, 0]));
 
-/** Darf dieses Set schon gekauft werden? Liefert { ok, why } mit einem Satz, was noch fehlt. */
-export function unlocked(s, setId) {
-  const set = SETS[setId]; if (!set) return { ok: true, why: '' };
-  return meets(s, needOf(set));
-}
-/** Gilt auch für Felle: Seltene Felle brauchen dieselbe Stufe wie seltene Sets. */
-export const furUnlocked = (s, tier) => meets(s, needOf({ tier }));
-function meets(s, need) {
-  const miss = [];
-  if (need.level && s.level < need.level) miss.push(`Ab Stufe ${need.level}`);
-  if (need.task) { const [task, n] = need.task, have = s.stats?.[TASKS[task].key] || 0; if (have < n) miss.push(`${TASKS[task].text(n)} (${have}/${n})`); }
-  return { ok: !miss.length, why: miss.join(' · ') };
-}
-export const canBuy = (s, id) => !WEAR[id]?.set || unlocked(s, WEAR[id].set).ok;
+/** Seit Version 4 gibt es keine Stufen- oder Aufgabensperren mehr: Alles kommt aus Boxen oder dem Laden. */
+export const canBuy = id => !!WEAR[id];
 
 /* ---------- Feste im Jahr ---------- */
 
@@ -55,18 +43,41 @@ export const eventNow = now => eventsNow(now)[0] || null;
 
 /* ---------- Tagesladen ---------- */
 
-export const DEAL = 0.3, STALL = 6;
+/** Jeden Tag genau so viele Teile je Stufe, für alle gleich. */
+export const STALL_MIX = { legendaer: 2, episch: 2, selten: 3, normal: 5 };
+export const STALL = Object.values(STALL_MIX).reduce((a, n) => a + n, 0);
+export const DEAL = 0.3;
+const MIX_ORDER = ['legendaer', 'episch', 'selten', 'normal'];
+/** Laufende Tage seit 1970, nach dem Datum des Geräts. */
+const dayNum = now => { const d = new Date(now); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
+let halves = null, halvesFor = 0;
 /**
- * Sechs Sachen für heute, für alle gleich. Die erste ist das Angebot des Tages mit 30 Prozent Rabatt.
- * Während eines Festes kommen seine Sachen zuerst dran. Was gesperrt ist, kommt nicht in den Laden.
+ * Jede Stufe ist fest in zwei Hälften geteilt. Gerade Tage nehmen die eine, ungerade die andere.
+ * So kommt nichts an zwei Tagen hintereinander.
  */
-export function stall(s, now) {
-  const day = dayKey(now), rnd = seeded(`laden|${day}`), ev = eventNow(now);
-  const open = id => WEAR[id] && canBuy(s, id) && WEAR[id].tier !== 'legendaer';
-  const pool = shuffled(Object.keys(WEAR).filter(open), rnd), first = ev ? shuffled(ev.items.filter(open), rnd).slice(0, 2) : [];
-  const ids = [...new Set([...first, ...pool])].slice(0, STALL);
-  return ids.map((id, i) => ({ id, price: i === 0 ? Math.max(5, Math.round(WEAR[id].price * (1 - DEAL) / 5) * 5) : WEAR[id].price, deal: i === 0 }));
+function split() {
+  const n = Object.keys(WEAR).length; if (halves && halvesFor === n) return halves;
+  halves = {}; halvesFor = n;
+  for (const t of MIX_ORDER) { const list = shuffled(Object.keys(WEAR).filter(id => WEAR[id].tier === t && id !== 'yuzu').sort(), seeded(`haelften|${t}`)); halves[t] = [list.filter((_, i) => i % 2 === 0), list.filter((_, i) => i % 2 === 1)]; }
+  return halves;
 }
+/**
+ * Der Laden von heute: 2 legendäre, 2 epische, 3 seltene und 5 normale Teile, für alle gleich.
+ * Das Angebot des Tages kostet 30 Prozent weniger und ist nie legendär. Während eines Festes kommen Fest-Sachen zuerst.
+ * Das erste Argument (früher der Spielstand) wird nicht mehr gebraucht: Der Laden hängt nur vom Tag ab.
+ */
+export function stall(_s, now) {
+  const day = dayKey(now), rnd = seeded(`laden|${day}`), ev = eventNow(now), half = dayNum(now) % 2, parts = split(), out = [];
+  for (const t of MIX_ORDER) {
+    const mine = parts[t][half], other = parts[t][1 - half], fest = ev ? mine.filter(id => ev.items.includes(id)) : [];
+    const pool = [...new Set([...shuffled(fest, rnd), ...shuffled(mine, rnd), ...shuffled(other, rnd)])];
+    for (const id of pool.slice(0, STALL_MIX[t])) out.push({ id, tier: t, fest: fest.includes(id) });
+  }
+  const can = out.filter(o => o.tier !== 'legendaer'), festy = can.filter(o => o.fest), deal = (festy.length ? festy : can)[Math.floor(rnd() * (festy.length || can.length))];
+  return out.map(o => ({ ...o, deal: o === deal, full: WEAR[o.id].price, price: o === deal ? Math.max(5, Math.round(WEAR[o.id].price * (1 - DEAL) / 5) * 5) : WEAR[o.id].price }));
+}
+/** Wann der Laden wechselt: um Mitternacht auf dem Gerät. */
+export const nextStall = now => { const d = new Date(now); d.setHours(24, 0, 0, 0); return d.getTime(); };
 
 /* ---------- Aufgaben ---------- */
 

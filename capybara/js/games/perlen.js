@@ -26,9 +26,11 @@ class Play {
     const { run } = this, n = this.tubes.length, wide = run.w > run.h * 1.1, per = wide ? n : Math.min(n, n > 6 ? Math.ceil(n / 2) : n), rows = Math.ceil(n / per);
     const th = TUBE * (BALL + GAP) + 30, room = run.h - run.top - run.bot - 110, z = Math.min(1.15, (run.fw - 16) / (per * 64), room / (rows * (th + 40)));
     this.z = z; this.spots = this.tubes.map((_, i) => { const r = Math.floor(i / per), inRow = Math.min(per, n - r * per), col = i - r * per; return { x: (col - (inRow - 1) / 2) * 64 * z, y: -run.h + run.top + 30 + (room - rows * (th + 40) * z) / 2 + (r + 1) * (th + 40) * z - 20 * z }; });
-    const by = -run.bot - 50, bw = Math.min(118, (run.fw - 40) / 3); this.undoBtn = { x: -bw - 10, y: by, w: bw, h: 50, text: 'Zurück' }; this.tipBtn = { x: 0, y: by, w: bw, h: 50, text: 'Tipp' }; this.resetBtn = { x: bw + 10, y: by, w: bw, h: 50, text: 'Neu' };
+    const by = -run.bot - 50, bw = Math.min(118, (run.fw - 40) / 3); this.undoBtn = { x: -bw - 10, y: by, w: bw, h: 50, text: 'Zurück' }; this.tipBtn = { x: 0, y: by, w: bw, h: 50, text: 'Tipp' }; this.tipText(); this.resetBtn = { x: bw + 10, y: by, w: bw, h: 50, text: 'Neu' };
   }
   resize() { this.layout(); }
+  /** Auf dem Knopf steht, wie viele Tipps angespart sind. */
+  tipText() { if (this.tipBtn) this.tipBtn.text = `Tipp (${this.run.ctx.tips?.().n ?? 0})`; }
   paint(c) { backdrop(c, this.run, '#bfe9f5', '#fbe3f0'); }
   move() {}
   down(x, y) {
@@ -60,8 +62,10 @@ class Play {
   }
   /** Zeigt den nächsten guten Zug. Führt kein Weg mehr zum Ziel, steht da, dass die Runde verloren ist. */
   tip() {
-    this.pick = -1; const path = solvePerlen(this.tubes, 200000);
-    if (path?.length) { this.hint = { a: path[0][0], b: path[0][1], t: 0 }; this.stuck = null; return play('star'); }
+    this.pick = -1; if (this.hint) return; const left = this.run.ctx.tips?.() || { n: 0, next: 4 };
+    if (!left.n) { play('no'); buzz('tap'); return this.run.fx.word(`Kein Tipp mehr. Nächster in ${left.next} ${left.next === 1 ? 'Stufe' : 'Stufen'}.`, 0, -this.run.bot - 130, { size: 22, life: 1.6, rot: 0 }); }
+    const path = solvePerlen(this.tubes, 200000);
+    if (path?.length) { this.run.ctx.useTip?.(); this.tipText(); this.hint = { a: path[0][0], b: path[0][1], t: 0 }; this.stuck = null; return play('star'); }
     // Suche zu früh abgebrochen: nicht als verloren melden
     if (solvePerlen.ranOut && this.options()) { play('no'); return this.run.fx.word('Gerade kein Tipp, probier weiter!', 0, -this.run.h / 2, { size: 28, life: 1.4 }); }
     this.hint = null; this.stuck = this.options() ? 'sackgasse' : 'leer'; play('over');
@@ -95,13 +99,13 @@ class Play {
       say(c, this.stuck === 'leer' ? 'Es gibt keine Züge mehr.' : 'Diese Stufe ist nicht mehr zu schaffen.', 0, y + 8, w < 330 ? 16 : 18);
       say(c, 'Nimm Züge zurück oder fang neu an.', 0, y + 34, 15, '#8a6a58');
     }
-    button(c, this.undoBtn, this.moves.length > 0); button(c, this.tipBtn, !this.stuck); button(c, this.resetBtn);
+    button(c, this.undoBtn, this.moves.length > 0); button(c, this.tipBtn, !this.stuck && (this.run.ctx.tips?.().n ?? 0) > 0); button(c, this.resetBtn);
   }
 }
 
 export const perlen = {
   name: 'Perlenbad', unit: 'Stufen', short: 'Sortier die Badeperlen!', lives: 0, timed: false, puzzle: true, Play,
-  how: 'Tipp eine Flasche an und dann eine andere: Die obersten Perlen rutschen hinüber, wenn dort Platz ist und die Farbe passt. Am Ende hat jede Flasche nur eine Farbe. Kommst du nicht weiter, zeigt dir der Tipp den nächsten Zug.',
+  how: 'Tipp eine Flasche an und dann eine andere: Die obersten Perlen rutschen hinüber, wenn dort Platz ist und die Farbe passt. Am Ende hat jede Flasche nur eine Farbe. Kommst du nicht weiter, zeigt dir ein Tipp den nächsten Zug. Du startest mit einem Tipp, alle vier geschafften Stufen kommt einer dazu, und du kannst sie ansparen.',
   thumb(c, w, h) {
     const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#bfe9f5'); g.addColorStop(1, '#fbe3f0'); c.fillStyle = g; c.fillRect(0, 0, w, h);
     [[0, 3, 1], [1, 1, 4], [3, 0, 0]].forEach((t, i) => at(c, 48 + i * 42, 96, () => { const glass = R(-24, -88, 48, 88, 18); flat(c, glass, '#fff', 0.55); t.forEach((b, j) => at(c, 0, -16 - j * 26, () => { cel(c, E(0, 0, 12), COLS[b], 'rgba(0,0,0,.18)', -2, -2, 3); mark(c, b); })); line(c, glass, 4); }));

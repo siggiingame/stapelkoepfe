@@ -1,6 +1,6 @@
 // Fenster des Freunde-Bereichs: Name aussuchen, Freunde finden, schreiben, schenken.
 
-import { h, ico, sheet, pop, close, toast, banner, hush } from '../ui.js';
+import { h, ico, money, sheet, pop, close, toast, banner, hush } from '../ui.js';
 import * as T from '../thumbs.js';
 import * as S from '../state.js';
 import { FOOD } from '../food.js';
@@ -192,19 +192,21 @@ export class View {
   /* ---------- Geschenke ---------- */
 
   presents(pk, back) {
-    const { app, book } = this, m = book.mate(pk), s = app.s, food = Object.keys(FOOD).filter(id => s.pantry[id] > 0), wear = Object.values(WEAR).filter(w => s.wear[w.id] && !S.isBasic(w.id));
-    const cell = (kind, id, name, art, n) => h('button', { class: 'good', onclick: () => { play('tap'); this.wrap(pk, kind, id, () => this.presents(pk, back), back); } }, art, h('b', {}, name), n && h('span', { class: 'badge', text: n }));
+    const { app, book } = this, m = book.mate(pk), s = app.s, food = Object.keys(FOOD).filter(id => s.pantry[id] > 0), wear = S.giftShop(Date.now());
+    const cell = (kind, id, name, art, n, price) => h('button', { class: 'good', onclick: () => { play('tap'); this.wrap(pk, kind, id, () => this.presents(pk, back), back); } }, art, h('b', {}, name), n && h('span', { class: 'badge', text: n }), price && money(price));
     this.show(`Geschenk für ${m.name}`, h('div', { class: 'friends' }, h('h3', { text: 'Aus der Küche' }), food.length ? h('div', { class: 'goods' }, food.map(id => cell('food', id, FOOD[id].name, T.foodThumb(id, 62), s.pantry[id]))) : h('p', { class: 'note', text: 'Deine Küche ist leer.' }),
-      h('h3', { text: 'Aus dem Schrank' }), wear.length ? h('div', { class: 'goods' }, wear.map(w => cell('wear', w.id, w.name, T.wearThumb(w.id, 62)))) : h('p', { class: 'note', text: 'Hier kannst du Kleidung verschenken, die du gekauft hast.' })), { back }, { id: 'presents' });
+      h('h3', { text: 'Aus dem Tagesladen' }), h('p', { class: 'note', text: 'Normale und seltene Teile aus dem heutigen Laden, zum vollen Preis. Sie gehen direkt an deinen Freund.' }), h('div', { class: 'goods' }, wear.map(o => cell('wear', o.id, WEAR[o.id].name, T.wearThumb(o.id, 62), null, o.price)))), { back }, { id: 'presents' });
   }
   wrap(pk, kind, id, again, back) {
     const { app, book } = this, m = book.mate(pk), t = thing({ [kind === 'food' ? 'g' : 'w']: id });
     const go = () => {
-      if (kind === 'food' ? !(app.s.pantry[id] > 0) : !app.s.wear[id]) return again();
-      try { book.give(pk, kind, id); } catch (e) { play('no'); toast(explain(e), null, 3200); return; }
-      S.giveAway(app.s, kind, id); write(app.s); app.refresh(); play('whoosh'); toast(`${t.name} ist unterwegs zu ${m.name}!`, 'gift', 2600); (back || close)();
+      if (kind === 'food' && !(app.s.pantry[id] > 0)) return again();
+      const paid = kind === 'wear' ? S.payGift(app.s, id, Date.now()) : null;
+      if (paid && !paid.ok) { play('no'); return toast(paid.why === 'münzen' ? `Dir fehlen noch ${paid.missing} Münzen.` : 'Das gibt es heute nicht mehr im Laden.', 'coin', 2600); }
+      try { book.give(pk, kind, id); } catch (e) { if (paid) app.s.coins += paid.price; play('no'); toast(explain(e), null, 3200); return; }
+      if (kind === 'food') S.giveAway(app.s, kind, id); write(app.s); app.refresh(); play('whoosh'); toast(`${t.name} ist unterwegs zu ${m.name}!`, 'gift', 2600); (back || close)();
     };
-    pop('Verschenken', [h('h2', { text: `${t.name} verschenken?` }), h('div', { class: 'row' }, t.art(104)), h('p', { text: kind === 'food' ? `${m.name} findet das Päckchen auf der eigenen Wiese.` : `Das ist dann nicht mehr in deinem Schrank, sondern bei ${m.name}.` }), h('div', { class: 'row' }, h('button', { class: 'btn pale', onclick: again }, 'Zurück'), h('button', { class: 'btn green', onclick: go }, ico('gift'), 'Schenken'))]);
+    pop('Verschenken', [h('h2', { text: `${t.name} verschenken?` }), h('div', { class: 'row' }, t.art(104)), h('p', { text: kind === 'food' ? `${m.name} findet das Päckchen auf der eigenen Wiese.` : `Das kostet ${S.giftShop(Date.now()).find(o => o.id === id)?.price ?? ''} Münzen und geht direkt an ${m.name}.` }), h('div', { class: 'row' }, h('button', { class: 'btn pale', onclick: again }, 'Zurück'), h('button', { class: 'btn green', onclick: go }, ico('gift'), 'Schenken'))]);
   }
   /** Packt ein Geschenk aus. Ohne Angabe das älteste. */
   unpack(pk, i, back) {
