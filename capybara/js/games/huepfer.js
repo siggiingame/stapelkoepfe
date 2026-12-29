@@ -5,6 +5,7 @@ import { FOOD } from '../food.js';
 import { tree, bush, bloom } from '../rooms.js';
 import { drawCapy } from '../capy.js';
 import { play } from '../sound.js';
+import { buzz } from '../haptic.js';
 
 const G = 1500, JUMP = 890, SPRING = 1560, Z = 0.36, METER = 50;
 /** Himmelsfarben nach Höhe in Metern: oben, unten. */
@@ -37,13 +38,13 @@ class Play {
     for (const p of this.plats) { if (p.kind === 'mover') { p.x += p.dir * p.sp * dt; const m = run.fw / 2 - 54; if (Math.abs(p.x) > m) { p.x = clamp(p.x, -m, m); p.dir *= -1; } } p.dip *= Math.pow(0.002, dt); if (p.gone) p.gone += dt; }
     if (this.v < 0 && !this.fall) {
       if (this.y <= 0 && this.cam < 120) { this.y = 0; this.bounce(JUMP); }
-      else for (const p of this.plats) if (!p.gone && y0 >= p.y - 2 && this.y <= p.y && Math.abs(this.x - p.x) < p.w / 2 + 14) { this.y = p.y; p.dip = 1; if (p.spring) { this.bounce(SPRING); this.spin = 1; play('boing'); run.fx.word('Hui!', clamp(this.x, -120, 120), this.sy(p.y) - 150, { size: 42 }); } else this.bounce(JUMP); if (p.kind === 'frail') { p.gone = 0.001; for (let i = 0; i < 5; i++) run.fx.add('puff', p.x + rand(-40, 40), this.sy(p.y) + rand(-6, 14), { life: 0.6, s: rand(10, 20), vy: 30 }); } break; }
+      else for (const p of this.plats) if (!p.gone && y0 >= p.y - 2 && this.y <= p.y && Math.abs(this.x - p.x) < p.w / 2 + 14) { this.y = p.y; p.dip = 1; if (p.spring) { this.bounce(SPRING); this.spin = 1; play('boing'); buzz('big'); run.fx.word('Hui!', clamp(this.x, -120, 120), this.sy(p.y) - 150, { size: 42 }); } else { this.bounce(JUMP); buzz(p.kind === 'frail' ? 'place' : 'tap'); } if (p.kind === 'frail') { p.gone = 0.001; for (let i = 0; i < 5; i++) run.fx.add('puff', p.x + rand(-40, 40), this.sy(p.y) + rand(-6, 14), { life: 0.6, s: rand(10, 20), vy: 30 }); } break; }
     }
-    for (const q of this.yuzus) if (!q.gone && Math.hypot(q.x - this.x, q.y - this.y - 62) < 58) { q.gone = true; run.bonus++; play('coin'); run.fx.stars(q.x, this.sy(q.y), 5, 80); run.fx.word('+1 Münze', clamp(q.x, -120, 120), this.sy(q.y) - 26, { size: 25, col: '#ffd23f', life: 0.7, rot: 0 }); }
+    for (const q of this.yuzus) if (!q.gone && Math.hypot(q.x - this.x, q.y - this.y - 62) < 58) { q.gone = true; run.bonus++; play('coin'); buzz('tap'); run.fx.stars(q.x, this.sy(q.y), 5, 80); run.fx.word('+1 Münze', clamp(q.x, -120, 120), this.sy(q.y) - 26, { size: 25, col: '#ffd23f', life: 0.7, rot: 0 }); }
     this.cam = Math.max(this.cam, this.y - run.h * 0.4); if (this.y > this.max) { this.max = this.y; run.set(Math.floor(this.max / METER)); }
     while (this.top < this.cam + run.h + 260) this.grow(); this.plats = this.plats.filter(p => p.y > this.cam - 160 && !(p.gone > 0.4)); this.yuzus = this.yuzus.filter(q => !q.gone && q.y > this.cam - 160);
     for (const d of this.drift) { d.x += d.v * dt; if (d.x > run.w / 2 + 90) d.x = -run.w / 2 - 90; }
-    if (this.y < this.cam - 190 && !this.fall) { this.fall = true; play('over'); run.end(); }
+    if (this.y < this.cam - 190 && !this.fall) { this.fall = true; play('over'); buzz('over'); run.end(); }
   }
   bounce(v) { this.v = v; this.sv -= 5; play('jump'); }
   sy(y) { return this.floor - (y - this.cam); }
