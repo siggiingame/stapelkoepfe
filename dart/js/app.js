@@ -7,7 +7,7 @@ import { Camera } from './camera.js';
 import { Link, cleanCode, newCode } from './link.js';
 import { pad, playview, sumpad } from './playview.js';
 import { dartboard } from './dartboard.js';
-import { say, setSound, spoken, tone, unlock } from './voice.js';
+import { say, setSound, setVoice, voiceNow, voices, spoken, tone, unlock } from './voice.js';
 import { installHint, installSteps, registerWorker, standalone } from './install.js';
 import { qrcode } from './lib/qrcode.js';
 
@@ -52,7 +52,8 @@ function home() {
 function settings() {
   const s = store.d.set, flip = (key, text) => h('div', { class: 'opt' }, h('span', { text }), seg([[true, 'An'], [false, 'Aus']], s[key], v => { s[key] = v; setSound(s); store.save(); }));
   sheet('Einstellungen', close => [
-    h('div', { class: 'opt' }, h('span', { text: 'Punkte ansagen' }), seg([['all', 'Jeden Pfeil'], ['sum', 'Nur die Summe'], [false, 'Aus']], s.voice, v => { s.voice = v; setSound(s); store.save(); sample(); })), store.d.tv ? h('div', { class: 'opt' }, h('span', { text: 'Ansage kommt aus' }), seg([['phone', 'iPhone'], ['tv', 'Fernseher']], s.speaker ?? 'phone', v => { s.speaker = v; store.save(); sample(); })) : '',
+    h('div', { class: 'opt' }, h('span', { text: 'Punkte ansagen' }), seg([['all', 'Jeden Pfeil'], ['sum', 'Nur die Summe'], [false, 'Aus']], s.voice, v => { s.voice = v; setSound(s); store.save(); sample(); })), voices.length > 1 ? h('div', { class: 'opt' }, h('span', { text: 'Stimme' }), seg(voices, voiceNow(), v => { s.who = v; setVoice(v); store.save(); sample(); })) : '',
+    store.d.tv ? h('div', { class: 'opt' }, h('span', { text: 'Ansage kommt aus' }), seg([['phone', 'iPhone'], ['tv', 'Fernseher']], s.speaker ?? 'phone', v => { s.speaker = v; store.save(); sample(); })) : '',
     h('button', { class: 'btn quiet', onclick: sample }, 'Ansage testen'), flip('sound', 'Töne'),
     h('div', { class: 'opt' }, h('span', { text: 'Beim Selbst-Eintippen' }), seg([['one', 'Jeden Pfeil'], ['sum', 'Summe je Runde']], s.entry, v => { s.entry = v; store.save(); })),
     h('button', { class: 'btn quiet', onclick: () => { close(); camera(true); } }, ico('cam'), 'Kamera einrichten'),
@@ -211,12 +212,12 @@ let said = [], saidId = Date.now();
 function announce(words, after = false) {
   if (!store.d.set.voice || !words.some(w => w !== '|')) return;
   if (store.d.set.speaker !== 'tv' || !tv?.together) return say(words, after);
-  said = [...said, { i: ++saidId, w: words, a: after }].slice(-3); cast(M ? { play: model() } : { idle: 1, said }); return Promise.resolve('tv');
+  said = [...said, { i: ++saidId, w: words, a: after, v: voiceNow() }].slice(-3); cast(M ? { play: model() } : { idle: 1, said }); return Promise.resolve('tv');
 }
 const noteWords = t => !t ? [] : /^Shanghai/.test(t) ? ['shanghai'] : /ist Killer$/.test(t) ? ['killer'] : /ein Leben$/.test(t) ? ['leben'] : /ist raus$/.test(t) ? ['raus'] : /auf 0$/.test(t) ? ['null'] : [];
 async function sample() {
   if (!store.d.set.voice) return toast('Die Ansage ist aus'); unlock();
-  const r = await announce(store.d.set.voice === 'all' ? ['triple', 20, '|', 'zusammen', 100] : [100]);
+  const r = await announce(store.d.set.voice === 'all' ? ['t20', '|', 'zusammen', 100] : [100]);
   toast(r === 'tv' ? 'Der Fernseher spricht jetzt' : r ? 'Die Ansage läuft. Hörst du nichts, dreh das iPhone lauter.' : 'Der Ton startet nicht. Schließ die App ganz und öffne sie neu.');
 }
 

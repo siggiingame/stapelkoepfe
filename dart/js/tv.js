@@ -46,7 +46,7 @@ function draw() {
 let heard = null;
 function speak(d) {
   const list = (d.play ? d.play.said : d.said) || []; if (heard === null) { heard = list.length ? list[list.length - 1].i : 0; return; }
-  for (const s of list) if (s.i > heard) { heard = s.i; say(s.w, s.a); }
+  for (const s of list) if (s.i > heard) { heard = s.i; say(s.w, s.a, s.v); }
 }
 const link = new Link(code, 'view', { got(d) { speak(d); if (JSON.stringify(d) !== JSON.stringify(data)) { fresh = Date.now(); root.classList.remove('ruht'); } data = d; draw(); }, change() { draw(); } });
 draw();

@@ -5,7 +5,7 @@ import { readFile, readdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = new URL('../', import.meta.url);
-const FOLDERS = { audio: '.mp3', css: '.css', fonts: '.woff2', icons: '.png', js: '.js' };
+const FOLDERS = { css: '.css', fonts: '.woff2', icons: '.png', js: '.js' };
 const BLOCK = /\/\* stamp \*\/[^]*?(?=\n\nconst PREFIX)/;
 
 const hash = data => createHash('sha256').update(data).digest('base64');
