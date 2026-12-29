@@ -31,7 +31,7 @@ export const mixHours = (a, b) => MIX_HOURS[pairTier(a, b)];
 export function canMix(s, a, b) {
   if (!a || !b || a.id === b.id) return { ok: false, why: 'Wähle zwei verschiedene Capybaras.' };
   if (s.nest) return { ok: false, why: 'Im Nest liegt schon ein Baby.' };
-  if (S.everyone(s).length >= S.MAX_CAPYS + S.MAX_HERD) return { ok: false, why: 'Auf der Weide ist kein Platz mehr.' };
+  if (S.headcount(s) >= S.MAX_CAPYS + S.MAX_HERD) return { ok: false, why: 'Auf der Weide ist kein Platz mehr.' };
   const n = S.bond(s, a.id, b.id);
   if (n < S.GOOD_FRIENDS) return { ok: false, why: `${a.name} und ${b.name} sind noch keine guten Freunde. Füttere beide am selben Tag (${n} von ${S.GOOD_FRIENDS} Tagen).` };
   if (S.growth(a).name === 'Baby' || S.growth(b).name === 'Baby') return { ok: false, why: 'Babys sind zum Mischen noch zu klein.' };

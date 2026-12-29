@@ -76,3 +76,27 @@ test('Stimmen: abschaltbar, Babys klingen höher', () => {
   const c = S.active(s); const baby = S.pitchOf(c); c.love = 200; assert.ok(baby > S.pitchOf(c));
   assert.ok(S.pitchOf(c) > 0.7 && baby < 1.5);
 });
+
+test('Rekorde und Rätselstufen der neuen Spiele bleiben nach dem Laden erhalten', () => {
+  const s = game(); s.best.perlen = 5; s.best.socke = 300; s.best.kroko = 40;
+  const back = S.restore(JSON.parse(JSON.stringify(s)), T0);
+  assert.equal(back.best.perlen, 5); assert.equal(back.best.socke, 300); assert.equal(back.best.kroko, 40); assert.equal(back.best.regen, 0);
+  const bad = JSON.parse(JSON.stringify(s)); bad.best.quatsch = 9; bad.best.paare = -3; const b2 = S.restore(bad, T0);
+  assert.equal(b2.best.quatsch, undefined); assert.equal(b2.best.paare, undefined);
+});
+
+test('wer auf Reisen ist, zählt beim Platz mit und geht nie verloren', () => {
+  const s = game(); for (let i = 0; i < 65; i++) S.moveIn(s, S.newCapy({ name: `C${i}`, fur: 'klassisch' }, T0));
+  assert.equal(S.everyone(s).length, 66); const mo = s.capys[1]; mo.love = 50;
+  assert.equal(V.startTrip(s, mo.id, 'strand', T0).ok, true);
+  assert.equal(S.adoptPrice(s), null, 'kein Platz mehr, auch wenn einer verreist ist');
+  const back = S.restore(JSON.parse(JSON.stringify(s)), T0); assert.equal(S.headcount(back), 66);
+});
+
+test('verschenkte Sachen verschwinden auch bei Capys auf der Weide und auf Reisen', () => {
+  const s = game(); s.coins = 9999; S.adopt(s, { name: 'Mo', fur: 'honig' }, T0); S.adopt(s, { name: 'Pip', fur: 'honig' }, T0);
+  s.wear.stroh = true; const [a, b, c] = s.capys; a.outfit.hat = 'stroh'; b.outfit.hat = 'stroh'; c.outfit.hat = 'stroh'; b.love = 50;
+  S.toHerd(s, a.id); V.startTrip(s, b.id, 'strand', T0);
+  assert.equal(S.giveAway(s, 'wear', 'stroh'), true);
+  for (const x of [...S.everyone(s), ...s.trips.map(t => t.capy)]) assert.equal(x.outfit.hat, undefined, x.name);
+});

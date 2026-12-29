@@ -90,6 +90,8 @@ export function newGame(now) {
 export const active = s => s.capys.find(c => c.id === s.active) || s.capys[0] || null;
 /** Alle Capybaras, zu Hause und auf der Weide. */
 export const everyone = s => [...s.capys, ...(s.herd || [])];
+/** Alle, auch wer gerade auf Reisen ist. Danach richtet sich, ob noch Platz ist. */
+export const headcount = s => everyone(s).length + (s.trips?.length || 0);
 export const find = (s, id) => everyone(s).find(c => c.id === id) || null;
 
 /* ---------- Album ---------- */
@@ -269,7 +271,7 @@ export function checkSet(s, c) {
   return { ...set, first };
 }
 
-export const adoptPrice = s => { const n = everyone(s).length; return n >= MAX_CAPYS + MAX_HERD ? null : ADOPT_PRICE[Math.min(n, ADOPT_PRICE.length - 1)]; };
+export const adoptPrice = s => { const n = headcount(s); return n >= MAX_CAPYS + MAX_HERD ? null : ADOPT_PRICE[Math.min(n, ADOPT_PRICE.length - 1)]; };
 
 export function adopt(s, who, now, rnd = Math.random) {
   const price = adoptPrice(s);
@@ -364,7 +366,7 @@ export const isBasic = id => id === 'yuzu';
 export function giveAway(s, kind, id) {
   if (kind === 'food') { if (!known(FOOD, id) || !(s.pantry[id] > 0)) return false; s.pantry[id]--; if (!s.pantry[id]) delete s.pantry[id]; return true; }
   if (kind !== 'wear' || !known(WEAR, id) || !s.wear[id] || !giftable(id)) return false;
-  const { slot } = WEAR[id]; delete s.wear[id]; for (const c of s.capys) if (c.outfit[slot] === id) delete c.outfit[slot]; return true;
+  const { slot } = WEAR[id]; delete s.wear[id]; for (const c of [...everyone(s), ...(s.trips || []).map(t => t.capy)]) if (c.outfit[slot] === id) delete c.outfit[slot]; return true;
 }
 /** Episches und Legendäres bleibt beim Besitzer, sonst ließen sich die Preise mit Freunden umgehen. */
 export const giftable = id => known(WEAR, id) && !isBasic(id) && TIERS[WEAR[id].tier]?.gift !== false;
@@ -390,7 +392,8 @@ export function restore(raw, now) {
   s.pantry = {}; for (const [k, n] of Object.entries(raw.pantry || {})) if (known(FOOD, k) && num(n, 0) >= 1) s.pantry[k] = Math.floor(num(n, 0, 0, 99));
   s.wear = flags(raw.wear, WEAR, base.wear); s.furs = flags(raw.furs, FUR, base.furs); s.places = flags(raw.places, PLACES, base.places);
   s.place = known(s.places, raw.place) ? raw.place : 'wiese';
-  for (const k of Object.keys(s.best)) s.best = { ...s.best, [k]: Math.floor(num(raw.best?.[k], 0)) };
+  // Rekorde aller Spiele, auch der neuen. Bei Rätseln ist es die erreichte Stufe.
+  for (const k of new Set([...Object.keys(s.best), ...Object.keys(PAY)])) { const v = Math.floor(num(raw.best?.[k], 0)); if (v > 0 || k in s.best) s.best[k] = v; }
   s.plays = num(raw.plays, 0); s.gift = typeof raw.gift === 'string' ? raw.gift : ''; s.streak = Math.floor(num(raw.streak, 0));
   s.sound = raw.sound !== false; s.music = raw.music !== false; s.voice = raw.voice !== false;
   s.seen = Object.fromEntries(Object.entries(raw.seen && typeof raw.seen === 'object' ? raw.seen : {}).filter(([, v]) => v === true));
