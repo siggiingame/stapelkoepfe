@@ -25,6 +25,6 @@ export function start(app) {
     peek() { if (app.s.capys.length) book.peek(); },
     show: on,
     /** Die App ist nicht mehr zu sehen. Was noch raus muss, bekommt ein paar Sekunden. */
-    hide() { if (!book.name) return; if (app.s.capys.length) book.peek(true); clearTimeout(leaving); leaving = setTimeout(() => { if (document.hidden) book.stop(); }, 5000); },
+    hide() { if (!book.name) return; if (app.s.capys.length) book.peek(true); clearTimeout(leaving); leaving = setTimeout(() => { if (document.hidden) book.stop(); }, 120000); },
   };
 }

@@ -154,3 +154,11 @@ test('Rekorde merken sich das Capy, das sie geholt hat', () => {
   capy.name = 'Keks'; S.finishGame(s, capy, 'regen', 10); assert.equal(s.bestBy.regen, 'Mochi');
   const back = S.restore(JSON.parse(JSON.stringify(s)), Date.now()); assert.equal(back.bestBy.regen, 'Mochi'); assert.equal(back.bestBy.huepfer, undefined);
 });
+
+test('Mitteilungen: alte Spielstände werden beim nächsten Start einmal gefragt, die Antwort bleibt', () => {
+  const now = Date.UTC(2027, 0, 5), s = S.newGame(now); s.capys.push(S.newCapy({ name: 'Mochi', fur: 'klassisch' }, now)); s.active = s.capys[0].id;
+  assert.equal(s.notifyAsked, false);
+  const old = JSON.parse(JSON.stringify(s)); delete old.notifyAsked; assert.equal(S.restore(old, now).notifyAsked, false, 'alter Stand: noch nicht gefragt');
+  assert.equal(S.restore({ ...old, notifyAsked: true }, now).notifyAsked, true);
+  assert.equal(S.restore({ ...old, notifyAsked: 'ja' }, now).notifyAsked, false);
+});

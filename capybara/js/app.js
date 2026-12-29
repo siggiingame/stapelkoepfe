@@ -12,6 +12,7 @@ import * as T from './thumbs.js';
 import { play, voice, wakeAudio, setSound, setMusic, setVoice, audioSleep, musicMode } from './sound.js';
 import { load, write, soon, wipe, alsoSave } from './save.js';
 import { setBuzz, buzz, canBuzz, iosVersion, isIOS, tapPad } from './haptic.js';
+import { askNotify, notifyState, badge as setBadge } from './notify.js';
 import { GAMES, GAME_LEVEL, GROUPS, startGame, gameOpen, pauseGame } from './games.js';
 import { cloud, handover } from './cloud.js';
 import { traitData } from './personality.js';
@@ -252,7 +253,7 @@ const app = {
   parcel() { return friends?.parcel() || ''; },
   /** Zeigt an, wie viel Neues bei den Freunden wartet. */
   news() {
-    const n = friends?.count || 0, b = $('friendsbtn'), qn = this.s?.capys.length ? E.ready(this.s) : 0, qb = $('questbtn'); $('t-wiese')?.classList.toggle('post', n + qn > 0);
+    const n = friends?.count || 0; setBadge(n); const b = $('friendsbtn'), qn = this.s?.capys.length ? E.ready(this.s) : 0, qb = $('questbtn'); $('t-wiese')?.classList.toggle('post', n + qn > 0);
     const tb = $('tripbtn'); if (tb) { const back = (this.s?.trips || []).some(t => t.end <= Date.now()); tb.hidden = !this.s?.trips?.length; tb.querySelector('.badge').hidden = !back; tb.setAttribute('aria-label', back ? 'Reisen, jemand ist zurück' : 'Reisen'); }
     const nb = $('nestbtn'); if (nb) { const ready = !!this.s?.nest && !nestLeft(this.s, Date.now()); nb.hidden = !this.s?.nest; nb.querySelector('.badge').hidden = !ready; nb.setAttribute('aria-label', ready ? 'Nest, das Baby ist da' : 'Nest'); }
     if (qb) { const g = qb.querySelector('.badge'); g.textContent = qn; g.hidden = !qn; qb.setAttribute('aria-label', qn ? `Aufgaben und Laden, ${qn} zum Abholen` : 'Aufgaben und Laden'); }
@@ -314,6 +315,18 @@ const app = {
 
 /** Der Freunde-Bereich wird erst geladen, wenn er gebraucht wird. In Claude gibt es keine Verbindung nach draußen. */
 let friends = null, loading = null, invite = '';
+/** Einmal fragen, ob Nachrichten von Freunden als Mitteilung kommen sollen. Die Erlaubnis selbst holt erst das Tippen auf „Ja“. */
+function askMessages(force = false) {
+  const s = app.s; if (!force && (s.notifyAsked || !s.capys.length || notifyState() !== 'default' || !canFriends() || gameOpen())) return;
+  s.notifyAsked = true; app.save();
+  pop('Mitteilungen', [h('h2', { text: 'Mitteilung bei Nachrichten?' }), h('p', { text: 'Wenn dir ein Freund schreibt oder etwas schenkt, kann dein Handy Bescheid sagen, auch wenn Capybande gerade im Hintergrund ist.' }),
+    h('div', { class: 'row' }, h('button', { class: 'btn pale', onclick: () => { play('tap'); close(); } }, 'Nein danke'), h('button', { class: 'btn green', onclick: async () => { play('tap'); const r = await askNotify(); close(); toast(r === 'granted' ? 'Alles klar, du bekommst eine Mitteilung, wenn Post kommt.' : 'Keine Mitteilungen. Du kannst sie in den Einstellungen wieder einschalten.', 'chat', 3200); } }, 'Ja, gern'))]);
+}
+function notifyOpt() {
+  const st = notifyState(); if (!st) return h('button', { class: 'opt', onclick: () => pop('Mitteilungen', [h('h2', { text: 'Mitteilungen' }), h('p', { text: isIOS ? 'Auf dem iPhone gehen Mitteilungen nur, wenn Capybande als App auf dem Home-Bildschirm liegt (ab iOS 16.4).' : 'Dieses Gerät kann hier keine Mitteilungen zeigen.' }), h('button', { class: 'btn green', onclick: () => close() }, 'Verstanden')]) }, ico('chat'), h('span', { text: 'Mitteilungen gehen hier nicht' }));
+  const text = st === 'granted' ? 'Mitteilungen bei Nachrichten: an' : st === 'denied' ? 'Mitteilungen sind gesperrt' : 'Mitteilungen bei Nachrichten einschalten';
+  return h('button', { class: 'opt', onclick: () => { if (st === 'default') return askMessages(true); pop('Mitteilungen', [h('h2', { text: 'Mitteilungen' }), h('p', { text: st === 'granted' ? 'Du bekommst eine Mitteilung, wenn ein Freund schreibt oder schenkt. Ausschalten geht in den Einstellungen des Handys unter Mitteilungen, Capybande.' : 'Du hast Mitteilungen für Capybande abgelehnt. Erlauben kannst du sie in den Einstellungen des Handys unter Mitteilungen, Capybande.' }), h('button', { class: 'btn green', onclick: () => close() }, 'Verstanden')]); } }, ico('chat'), h('span', { text }));
+}
 const canFriends = () => !window.claude && typeof WebSocket === 'function' && !!window.crypto?.subtle;
 function loadFriends() {
   if (!canFriends()) return Promise.resolve(null);
@@ -438,6 +451,7 @@ function settings() {
   const s = app.s, opt = (sym, text, key, set) => h('button', { class: 'opt', role: 'switch', 'aria-checked': String(s[key]), onclick: e => { s[key] = !s[key]; set(s[key]); e.currentTarget.setAttribute('aria-checked', String(s[key])); wakeAudio(); play('tap'); app.save(); } }, ico(sym), h('span', { text }), h('i', { class: 'switch' }));
   sheet('Einstellungen', h('div', { class: 'opts' }, opt('speaker', 'Töne', 'sound', setSound), opt('note', 'Musik', 'music', setMusic), opt('heart', 'Capy-Stimmen', 'voice', setVoice), opt('hand', 'Vibration', 'buzz', setBuzz),
     testBuzz(() => { buzz('combo'); if (!s.buzz) toast('Die Vibration ist ausgeschaltet.', 'hand'); else if (!canBuzz()) pop('Vibration', [h('h2', { text: 'Vibration' }), h('p', { text: iosVersion() ? `Auf dem iPhone geht Vibration in einer Webseite erst ab iOS 18. Dein iPhone hat iOS ${iosVersion()}.` : 'Dieses Gerät kann aus einer Webseite heraus nicht vibrieren.' }), h('button', { class: 'btn green', onclick: () => close() }, 'Verstanden')]); else if (iosVersion()) toast('Gespürt? Sonst: Einstellungen, Töne & Haptik, System-Haptik einschalten.', 'hand'); }),
+    notifyOpt(),
     h('button', { class: 'opt', onclick: () => playerSheet(settings) }, ico('paw'), h('span', { text: `Spielername: ${s.player}` })),
     h('button', { class: 'opt', onclick: () => installGuide() }, ico('addbox'), h('span', { text: standalone() ? 'Capybande ist schon als App da' : 'Als App auf den Home-Bildschirm' })),
     h('button', { class: 'opt', onclick: () => pop('Neu anfangen', [h('h2', { text: 'Ganz von vorne?' }), h('p', { text: `Deine Bande, alle Münzen und alle Sachen sind dann für immer weg.${friends?.name ? ' Deinen Freundesnamen und deine Freunde behältst du.' : ''}` }), h('div', { class: 'row' }, h('button', { class: 'btn pale', onclick: () => close() }, 'Lieber nicht'), h('button', { class: 'btn', onclick: () => restart() }, 'Alles löschen'))]) }, ico('close'), h('span', { text: 'Neu anfangen' })),
@@ -476,6 +490,8 @@ async function boot() {
   setInterval(() => { arrive(); if (document.hidden || !app.s.capys.length) return; S.tick(app.s, Date.now()); if (!gameOpen()) app.refresh(); if ((app.s.nest || app.s.trips?.length) && ++app.nestTick % 20 === 0) app.news(); }, 1000); setInterval(() => { if (!document.hidden) app.save(); }, 15000);
   registerWorker(() => !gameOpen() && !dialogOpen() && !friends?.visiting); navigator.storage?.persist?.().catch(() => {});
   const other = await cloud.start(app.s, s => { late = s; }); if (other) { app.s = other; S.tick(app.s, Date.now()); setSound(app.s.sound); setMusic(app.s.music); setVoice(app.s.voice); setBuzz(app.s.buzz); } alsoSave(s => cloud.push(s));
+  // Kurz nach dem Start einmal nach Mitteilungen fragen, sobald kein anderes Fenster offen ist.
+  if (app.s.capys.length) setTimeout(function later(n = 0) { if (dialogOpen() || gameOpen()) { if (n < 20) setTimeout(() => later(n + 1), 4000); return; } askMessages(); }, 3000);
   if (app.s.capys.length) begin(false); else if (installHint() && !standalone() && matchMedia('(pointer: coarse)').matches) welcome(); else adoptBox(true);
   $('splash').classList.add('bye'); setTimeout(() => $('splash').remove(), 500);
 }
