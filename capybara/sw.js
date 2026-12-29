@@ -2,11 +2,11 @@
 // Nach jeder Änderung an der App einmal `npm run stamp` ausführen, sonst bekommt niemand die neue Version.
 
 /* stamp */
-const VERSION = '7QD2myQgIJ';
+const VERSION = 'G5ZLkwgIlF';
 const FILES = {
-  './': 'sha256-XIMYTtZaZn1X+Jl+SquvQnWYk8VwX80xKM96/eGcLVE=',
+  './': 'sha256-38vOdKgoUDY1VuL5gQga495eEATkLfjH/awFwyUopPA=',
   'manifest.webmanifest': 'sha256-tMZnUUFcDOXHd61X631XnNqm7HFJXKP5A6/hJ9ZzhsI=',
-  'css/app.css': 'sha256-OhQ3P89aQKtpPbCkpygPnHyvS1mbqVDD5i2Lc/RZ6JE=',
+  'css/app.css': 'sha256-dvZe4dIaPttChlYhrt0aNaPnybP4Qbn+Xoi8t3uGGN8=',
   'fonts/lilita-one.woff2': 'sha256-JQ/75na8jPWqdfd/f9KIVP1YxJWaG+bwZQK2ToqswCA=',
   'fonts/nunito-700.woff2': 'sha256-rw3xy6l5LVMF0BGwVZ8MIrD6HvOwOUG3CzKpRrmwRx8=',
   'fonts/nunito-900.woff2': 'sha256-b/5590aBovsu6iAeP76/rHAcPg9ik6Z6HPzZcXEVQ7g=',
@@ -15,10 +15,16 @@ const FILES = {
   'icons/icon-512.png': 'sha256-jZ5F8GW4VM2+hmA60EhYp49jXOZpBSKZ2OiGz6PtnyQ=',
   'icons/icon-maskable.png': 'sha256-Z7fPvt+RQlsQmwOueSKU/lNmlCLw7iUGGUMQCrerna4=',
   'js/actor.js': 'sha256-m1SFJyY2HQMBjkeuYHDBMraECxkI+6FbDPbIHGdib4U=',
-  'js/app.js': 'sha256-zT5IdPHqcL0ibc67GGVTUIOjvYsBrCD6Hbg6OHYKQH8=',
+  'js/app.js': 'sha256-f77qHYS5fuTuaOZ4InGSTD0nOuzUaOTsyePncuiq3XI=',
   'js/capy.js': 'sha256-NVMFAYCtOe6zL2dG47dcTKEE2XrUcn1Y93BQ6zQi/7E=',
   'js/cloud.js': 'sha256-jmdfmMaYC84iazvA61ptF0e+cbrfC0X0lJx3Yfa7+L8=',
   'js/food.js': 'sha256-zl1fu/Mz+eQR+FAbw4VKnBCBDS7+dZ+1RBPzQNpWK3M=',
+  'js/friends/book.js': 'sha256-w0YV0zxdQ3icYphwIk9h8E+iGlqdgi8MznJCWL3I7q4=',
+  'js/friends/crypt.js': 'sha256-tpjV07jrdS157DxT5aQjdER4hkqXFSNE8hpnEYSdmys=',
+  'js/friends/main.js': 'sha256-gGZre9riwbma+j9novPzIE70sDfOJIARtJXHLUauFC0=',
+  'js/friends/net.js': 'sha256-9mwJaadhz+ay0OGqIvWhJRN23wX/AXnyaU0pr0uI1Bo=',
+  'js/friends/view.js': 'sha256-Qu6cKdxkiHdcM7tojTPA6ueqosyesNI15rnlkkHOBU8=',
+  'js/friends/visit.js': 'sha256-FcD5WBVGF1Wxg3Ujtm35CWlhRtjM22YotCqBazGgbTI=',
   'js/fx.js': 'sha256-94rApU/fH2Y61VRKTaHoaPrF5zpxUUNmGP9AdhwMgag=',
   'js/games.js': 'sha256-5J4HDjBVq/Lqic7SHepB68bxCl+mEHc187khhgLYgqY=',
   'js/games/huepfer.js': 'sha256-nfpocX6NKeVa3zymJe9WVUVevPMVEv7xenarJLdWTr8=',
@@ -26,18 +32,19 @@ const FILES = {
   'js/games/memo.js': 'sha256-GlXUEaUuwIIABEHgb6Ko07bKVEaG9Pm11RPlTSUTszs=',
   'js/games/regen.js': 'sha256-0ugfdgtVT2KDUt311zKzbry3Fxtf1j4qUNuLQUkUJCg=',
   'js/games/turm.js': 'sha256-g1/dZuFN7hjbJIKJtNep0chn5rbxczOkQZWRP50uP1Y=',
-  'js/icons.js': 'sha256-wq7qKvJymn8gqtktNO6I0V8v7m14Mm9LSpWNuPjCgYA=',
+  'js/icons.js': 'sha256-4EkPlVotm4aE+kSvesGDsIyEktbTqxe2gHmQZmH3mDA=',
   'js/install.js': 'sha256-xGjg061kKkSUEDJ18hItgJIhkTFyzi7d/29Xmtq3wbI=',
+  'js/lib/secp256k1.js': 'sha256-PGNPEqzxCMaxG5UBCDu529Dur92YVcmhEG1I4366M3I=',
   'js/pace.js': 'sha256-HX3Q1+tMs0guEji4SB2WOjkfFO2oETuBc/gDTwHmHSw=',
   'js/pen.js': 'sha256-jmk9bUPxGq/qRQVRuq6QH5lGm9+CVt5wVDx427kVHJU=',
-  'js/props.js': 'sha256-zslOGDov8d89TvJnmVPoKUYrS7uHEBDMj89+29WD0dY=',
+  'js/props.js': 'sha256-3094cBxEpQy1qYkrGXa5Mwf3Rn78fEd1fXk6NLJnjKQ=',
   'js/rooms.js': 'sha256-8785thSt8XzJ+A1/1mYJveSMjZiBjNRYw6GIkpoM/CM=',
   'js/save.js': 'sha256-JbZ2aBeAy1dtysL/KYysQ2JP7YDaArgeBYSC1Yj+iwE=',
   'js/sound.js': 'sha256-8nGIseRk+W9khFGowG8CGxtKakY7QQSqqu24iSP+4Mk=',
-  'js/stage.js': 'sha256-lK4ntcIMRMkvccryLaIkpqTwg8mUyGuRkwOJ2o6eewA=',
-  'js/state.js': 'sha256-twO6IVziXmvEbQd8uMzrtpjSaLq+Z7i9JEK/tln74cU=',
-  'js/thumbs.js': 'sha256-fMS65ygmg46O4pDKtr0UgHRNJAqDuJFjjQXNGh8dPFM=',
-  'js/ui.js': 'sha256-QHtYVbJR1Ub0hPFn+FjTiweUzpPl3TF5fL61fUnm53M=',
+  'js/stage.js': 'sha256-pIt3Dz+08RknryJteemHdQuTyIVxOkTY5lQ3Hv09K/k=',
+  'js/state.js': 'sha256-5sOglkVGzCJy/6Ila2mWbYtIQaCHqsB78YaDGxwUoVM=',
+  'js/thumbs.js': 'sha256-DVlVFLtDbY1SQVjxgWsi3mxy/eu9U34g2rs/JvYjwYc=',
+  'js/ui.js': 'sha256-3EBWZPQPyke7oKm7+vwmU9QZGn08xpNP6+nb3tL5koU=',
   'js/wear.js': 'sha256-iMVfeyvjTuUY2p1/edi26sqeMiRvz+6K9GtXX7dikK4=',
 };
 

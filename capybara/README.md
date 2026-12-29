@@ -26,6 +26,14 @@ Der Spielstand im Browser zieht nicht mit um. Am besten zuerst auf den Home-Bild
 
 Bis zu sechs Capybaras können zur Bande gehören. Sie werden hungrig, müde und schmutzig, aber es kann keins sterben oder weglaufen.
 
+## Freunde
+
+Auf der Wiese führt der runde Knopf mit den zwei Capybaras zu den Freunden. Dort suchst du dir einen Freundesnamen aus. Wer deinen Namen kennt, findet dich, kann deine Bande auf seiner Wiese besuchen und streicheln und dir eine Freundschaftsanfrage schicken. Freunde können sich Nachrichten schreiben und Essen oder Kleidung schenken. Ein Geschenk steht als blaues Päckchen auf der Wiese. Mit „Einladen“ schickst du einen Link, der gleich nach dir sucht.
+
+Für Freunde braucht es Internet, das restliche Spiel läuft weiter ohne. Es gibt kein Konto und nichts kostet etwas. Die Daten liegen verschlüsselt auf sieben freien, öffentlichen Servern des Nostr-Netzes, die andere Leute betreiben. Sie können Daten verlieren oder abschalten, darauf gibt es keine Garantie. Wer einen Freundesnamen kennt, kann die Bande dahinter sehen. Nachrichten können nur die beiden Freunde lesen. Was nicht mehr gebraucht wird, löschen die Server nach 180 Tagen. Mitteilungen auf dem Sperrbildschirm gibt es nicht, neue Post zeigt ein Punkt am Knopf.
+
+Auf dem iPhone haben Safari und die App auf dem Home-Bildschirm getrennte Speicher. Den Freundesnamen also am besten erst in der App aussuchen. In der Claude-App gibt es keine Freunde, weil Seiten dort nicht ins Internet dürfen.
+
 ## Für Änderungen am Programm
 
 Es gibt keinen Bauschritt, der Browser lädt die Dateien direkt. Node.js wird nur zum Testen gebraucht.
@@ -47,8 +55,12 @@ npm test
 | `js/save.js`, `js/cloud.js` | speichern auf dem Gerät und, in der Claude-App, zusätzlich im eigenen Konto |
 | `js/install.js`, `sw.js` | Betrieb ohne Internet und neue Versionen |
 | `js/sound.js` | berechnet Töne und Musik |
+| `js/friends/` | Freunde: `crypt.js` verschlüsselt und unterschreibt, `net.js` spricht mit den Servern, `book.js` enthält die Regeln, `view.js` und `visit.js` die Fenster und den Besuch |
+| `js/lib/secp256k1.js` | Unterschriften, aus `@noble/secp256k1` 3.3.0, unverändert (MIT, siehe `js/lib/LIZENZ-secp256k1.txt`) |
 | `js/app.js` | verbindet alles |
 
 Stapelköpfe liegt im Ordner darüber. Damit sich beide nicht in die Quere kommen, lässt `../sw.js` diesen Ordner aus.
+
+Die Tests der Freunde laufen ohne Internet gegen nachgebaute Server (`tests/relay.js`).
 
 Die Schriften „Lilita One“ und „Nunito“ stehen unter der SIL Open Font License, siehe `fonts/LIZENZEN.txt`.

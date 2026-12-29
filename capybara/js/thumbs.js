@@ -38,4 +38,14 @@ export function figure(k, capy, w, h, pose, zoom = 1) {
   const d = dpr(), a = Math.round(w * d), b = Math.round(h * d); if (k.width !== a || k.height !== b) { k.width = a; k.height = b; k.style.width = `${w}px`; k.style.height = `${h}px`; }
   const c = k.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, h); c.translate(w / 2, h - 8); const z = Math.min(w / 300, h / 470) * zoom; c.scale(z, z); drawCapy(c, capy, pose); return k;
 }
-export const placeThumb = (id, w, h, part = 'day') => canvas(w, h, c => { const z = w / 430, y = h + 205 * z; c.translate(w / 2, y); c.scale(z, z); ROOMS.wiese.back(c, { l: -215, r: 215, t: -y / z, b: -190 }, { part, place: id }); });
+/** Malt eine ganze Bande. Vorne stehen höchstens drei, das aktive Capybara in der Mitte. */
+function crowd(c, capys, active, w, h) {
+  const me = capys.find(q => q.id === active) || capys[0], rest = capys.filter(q => q !== me), front = [rest[0], me, rest[1]].filter(Boolean), back = rest.slice(2), z = Math.min(h / (back.length ? 540 : 430), w / (front.length * 235));
+  const row = (list, y, s, gap) => list.forEach((p, i) => { c.save(); c.translate(w / 2 + (i - (list.length - 1) / 2) * gap, y); c.scale(s, s); drawCapy(c, p, { eyes: p === me ? 'open' : 'happy', open: 0.45 }); c.restore(); });
+  if (back.length) row(back, h - 6 - 175 * z, z * 0.8, 225 * z); row(front, h - 6, z, 240 * z);
+}
+export const group = (capys, active, w, h) => canvas(w, h, c => crowd(c, capys, active, w, h));
+function land(c, id, w, h, part) { c.save(); const z = w / 430, y = h + 205 * z; c.translate(w / 2, y); c.scale(z, z); ROOMS.wiese.back(c, { l: -215, r: 215, t: -y / z, b: -190 }, { part, place: id }); c.restore(); }
+export const placeThumb = (id, w, h, part = 'day') => canvas(w, h, c => land(c, id, w, h, part));
+/** Postkarte: eine Bande vor ihrer Landschaft. */
+export const postcard = (s, w, h) => canvas(w, h, c => { land(c, s.place, w, h, 'day'); crowd(c, s.capys, s.active, w, h); });

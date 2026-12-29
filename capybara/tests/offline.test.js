@@ -16,7 +16,8 @@ test('alles, was die App lädt, ist auch ohne Internet da', async () => {
   collect(await text('index.html'), /(?:href|src)="([^"]+)"/g);
   collect(await text('css/app.css'), /url\(["']?([^"')]+)["']?\)/g, 'css/');
   collect(await text('manifest.webmanifest'), /"src": "([^"]+)"/g);
-  for (const name of await readdir(new URL('../js/', import.meta.url), { recursive: true })) if (name.endsWith('.js')) collect(await text(`js/${name}`), /from '([^']+)'/g, `js/${name}`);
+  // Nur echte Importe zählen, auch nachgeladene. Beispielcode in Kommentaren nicht.
+  for (const name of await readdir(new URL('../js/', import.meta.url), { recursive: true })) if (name.endsWith('.js')) { const source = await text(`js/${name}`); collect(source, /^[ \t]*(?:import|export)\b[^;]*?\bfrom\s*'([^']+)'/gm, `js/${name}`); collect(source, /\bimport\(\s*'([^']+)'\s*\)/g, `js/${name}`); }
   assert.ok(needed.size >= 25, `nur ${needed.size} Dateien gefunden`);
   for (const path of needed) assert.ok(stamp.includes(`'${path}'`), `${path} fehlt in sw.js`);
 });

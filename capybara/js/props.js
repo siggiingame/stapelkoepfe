@@ -26,10 +26,12 @@ export function drawShower(c, on, held) {
   }, 0);
 }
 
-export function drawGift(c, t) {
+/** Päckchen. Das Tagesgeschenk ist rosa, Post von Freunden ist blau. */
+export function drawGift(c, t, blue) {
+  const [side, sideS, lid, lidS] = blue ? ['#5cb6f2', '#3a8fca', '#8fd0ff', '#62aadf'] : ['#ff6f91', '#d9466c', '#ff8fab', '#e0608a'];
   const j = Math.max(0, Math.sin(t * 3.2)) * 7, w = Math.sin(t * 13) * 0.035 * (Math.sin(t * 3.2) > 0 ? 1 : 0);
   flat(c, E(0, 4, 44, 9), INK, 0.2); at(c, 0, -j, () => {
-    cel(c, R(-36, -48, 72, 50, 7), '#ff6f91', '#d9466c', -6, -4, 5); ink(c, R(-9, -48, 18, 50, 1), '#ffe066', 4); cel(c, R(-42, -66, 84, 21, 7), '#ff8fab', '#e0608a', -4, -4, 5); ink(c, R(-9, -66, 18, 21, 1), '#ffe066', 4);
+    cel(c, R(-36, -48, 72, 50, 7), side, sideS, -6, -4, 5); ink(c, R(-9, -48, 18, 50, 1), '#ffe066', 4); cel(c, R(-42, -66, 84, 21, 7), lid, lidS, -4, -4, 5); ink(c, R(-9, -66, 18, 21, 1), '#ffe066', 4);
     for (const s of [-1, 1]) { c.save(); c.scale(s, 1); cel(c, P('M2 -66 C6 -94 36 -98 36 -80 C36 -68 16 -64 2 -66Z'), '#ffe066', '#eeb01d', -3, -3, 4.5); c.restore(); } ink(c, E(0, -68, 8), '#ffd23f', 4); }, w);
 }
 

@@ -31,10 +31,12 @@ const GROWN = [[130, 1, 'Groß'], [40, 0.9, 'Kind'], [0, 0.8, 'Baby']];
 export const NAMES = ['Mochi', 'Yuzu', 'Keks', 'Knödel', 'Pancho', 'Bruno', 'Waffel', 'Toffee', 'Schnuffel', 'Nugget', 'Pudding', 'Carlos', 'Krümel', 'Mango', 'Kiwi', 'Bärchen', 'Momo', 'Lotte', 'Rosi', 'Paul'];
 
 const clamp = v => Math.max(0, Math.min(100, v));
+/** Gibt es das in der Liste wirklich? Schützt auch vor Wörtern wie „constructor“, die jedes Objekt kennt. */
+const known = (list, id) => typeof id === 'string' && Object.prototype.hasOwnProperty.call(list, id);
 const pick = (list, rnd) => list[Math.floor(rnd() * list.length) % list.length];
 
 export function cleanName(text, fallback = 'Capy') {
-  const t = String(text ?? '').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim();
+  const t = String(text ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069<>]/g, '').replace(/\s+/g, ' ').trim();
   return [...t].slice(0, 12).join('').trim() || fallback;
 }
 
@@ -47,7 +49,7 @@ export function today(now) {
 export function newCapy({ name, fur }, now, rnd = Math.random) {
   return {
     id: `c${Math.floor(now).toString(36)}${Math.floor(rnd() * 1e6).toString(36)}`,
-    name: cleanName(name), fur: FUR[fur] ? fur : 'klassisch', born: now, love: 0,
+    name: cleanName(name), fur: known(FUR, fur) ? fur : 'klassisch', born: now, love: 0,
     fav: pick(Object.keys(FOOD).filter(id => !FOOD[id].drink), rnd), favKnown: false,
     food: 55, fun: 60, clean: 48, energy: 85, sleeping: false, cuddle: CUDDLES,
     outfit: {},
@@ -232,10 +234,28 @@ export function openGift(s, now, rnd = Math.random) {
   return { coins, food: id, streak: s.streak };
 }
 
+/* ---------- Geschenke unter Freunden ---------- */
+
+/** Kleidung, die jeder von Anfang an hat. Sie lässt sich nicht verschenken. */
+export const isBasic = id => id === 'yuzu';
+
+/** Gibt etwas her. kind: 'food' aus der Speisekammer oder 'wear' aus dem Schrank. */
+export function giveAway(s, kind, id) {
+  if (kind === 'food') { if (!known(FOOD, id) || !(s.pantry[id] > 0)) return false; s.pantry[id]--; if (!s.pantry[id]) delete s.pantry[id]; return true; }
+  if (kind !== 'wear' || !known(WEAR, id) || !s.wear[id] || isBasic(id)) return false;
+  const { slot } = WEAR[id]; delete s.wear[id]; for (const c of s.capys) if (c.outfit[slot] === id) delete c.outfit[slot]; return true;
+}
+/** Bekommt etwas. Was schon da ist, wird zu Münzen. null, wenn diese Version das Geschenk noch nicht kennt. */
+export function receive(s, kind, id) {
+  const list = { food: FOOD, wear: WEAR }[kind]; if (!list || !known(list, id)) return null;
+  const full = kind === 'food' ? s.pantry[id] >= 99 : !!s.wear[id], coins = full ? Math.ceil(list[id].price / 2) : 0;
+  if (full) s.coins += coins; else SHELF[kind].give(s, id); return { coins };
+}
+
 /* ---------- Laden eines gespeicherten Spiels ---------- */
 
 const num = (v, d, lo = 0, hi = 1e9) => typeof v === 'number' && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d;
-const flags = (v, list, base) => ({ ...base, ...Object.fromEntries(Object.keys(v && typeof v === 'object' ? v : {}).filter(k => list[k] && v[k]).map(k => [k, true])) });
+const flags = (v, list, base) => ({ ...base, ...Object.fromEntries(Object.keys(v && typeof v === 'object' ? v : {}).filter(k => known(list, k) && v[k]).map(k => [k, true])) });
 
 /** Prüft einen gespeicherten Stand und ergänzt, was fehlt. null, wenn er nicht zu retten ist. */
 export function restore(raw, now) {
@@ -243,9 +263,9 @@ export function restore(raw, now) {
   const base = newGame(now), s = { ...base };
   s.t = num(raw.t, now, 0, now); s.started = num(raw.started, now, 0, now); s.rev = num(raw.rev, 0); s.savedAt = num(raw.savedAt, 0, 0, now);
   s.coins = Math.floor(num(raw.coins, base.coins)); s.level = Math.floor(num(raw.level, 1, 1, 999)); s.xp = num(raw.xp, 0, 0, xpFor(s.level) - 1);
-  s.pantry = {}; for (const [k, n] of Object.entries(raw.pantry || {})) if (FOOD[k] && num(n, 0) >= 1) s.pantry[k] = Math.floor(num(n, 0, 0, 99));
+  s.pantry = {}; for (const [k, n] of Object.entries(raw.pantry || {})) if (known(FOOD, k) && num(n, 0) >= 1) s.pantry[k] = Math.floor(num(n, 0, 0, 99));
   s.wear = flags(raw.wear, WEAR, base.wear); s.furs = flags(raw.furs, FUR, base.furs); s.places = flags(raw.places, PLACES, base.places);
-  s.place = s.places[raw.place] ? raw.place : 'wiese';
+  s.place = known(s.places, raw.place) ? raw.place : 'wiese';
   for (const k of Object.keys(s.best)) s.best = { ...s.best, [k]: Math.floor(num(raw.best?.[k], 0)) };
   s.plays = num(raw.plays, 0); s.gift = typeof raw.gift === 'string' ? raw.gift : ''; s.streak = Math.floor(num(raw.streak, 0));
   s.sound = raw.sound !== false; s.music = raw.music !== false;
@@ -256,8 +276,8 @@ export function restore(raw, now) {
     n.id = typeof c.id === 'string' && c.id && !ids.has(c.id) ? c.id : `${n.id}${i}`; ids.add(n.id);
     for (const k of STATS) n[k] = num(c[k], n[k], 0, 100);
     n.love = num(c.love, 0, 0, 9999); n.cuddle = num(c.cuddle, CUDDLES, 0, CUDDLES); n.sleeping = c.sleeping === true; n.rested = c.rested === true;
-    if (FOOD[c.fav]) n.fav = c.fav; n.favKnown = c.favKnown === true;
-    for (const [slot, id] of Object.entries(c.outfit || {})) if (WEAR[id]?.slot === slot && s.wear[id]) n.outfit[slot] = id;
+    if (known(FOOD, c.fav)) n.fav = c.fav; n.favKnown = c.favKnown === true;
+    for (const [slot, id] of Object.entries(c.outfit || {})) if (known(WEAR, id) && WEAR[id].slot === slot && s.wear[id]) n.outfit[slot] = id;
     return n;
   });
   if (!s.capys.length) return null;

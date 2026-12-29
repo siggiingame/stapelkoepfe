@@ -31,9 +31,9 @@ function show(cls, label, box, { onclose, locked } = {}) {
   document.body.append(d); if (d.showModal) d.showModal(); else d.setAttribute('open', '');
   open = { d, onclose }; home(); return d;
 }
-/** Großes Fenster von unten. */
+/** Großes Fenster von unten. `back` zeigt einen Zurück-Knopf, `head` ersetzt die ganze Kopfzeile. */
 export function sheet(title, body, opts = {}) {
-  return show('sheet', title, h('div', { class: 'box', tabindex: '-1', autofocus: true }, h('header', {}, h('h2', { text: title }), opts.extra, h('button', { class: 'round', 'aria-label': 'Schließen', icon: 'close', onclick: () => close() })), h('div', { class: 'body' }, body)), opts);
+  return show(`sheet ${opts.cls || ''}`, title, h('div', { class: 'box', tabindex: '-1', autofocus: true }, h('header', {}, opts.head || [opts.back && h('button', { class: 'round', 'aria-label': 'Zurück', icon: 'back', onclick: opts.back }), h('h2', { text: title }), opts.extra, h('button', { class: 'round', 'aria-label': 'Schließen', icon: 'close', onclick: () => close() })]), h('div', { class: 'body' }, body)), opts);
 }
 /** Kleines Fenster in der Mitte. */
 export function pop(label, kids, opts = {}) { return show('pop', label, h('div', { class: 'box', tabindex: '-1', autofocus: true }, kids), opts); }
@@ -44,6 +44,18 @@ export function close(now) {
   if (now) end(); else { d.classList.add('bye'); d.style.pointerEvents = 'none'; setTimeout(end, 180); }
   onclose?.();
 }
+
+/**
+ * Solange getippt wird, nimmt das Fenster nur den Platz über der Tastatur ein. Das iPhone legt die Tastatur
+ * sonst einfach darüber und schiebt die Seite hoch, sodass die Überschrift verschwindet.
+ */
+const view = window.visualViewport;
+function fit() {
+  if (!open || !view) return; const { d } = open, on = document.activeElement?.tagName === 'INPUT' && d.contains(document.activeElement) && Math.abs(view.scale - 1) < 0.05 && document.documentElement.clientHeight - view.height > 90;
+  d.style.top = on ? `${view.offsetTop}px` : ''; d.style.bottom = on ? 'auto' : ''; d.style.height = on ? `${view.height}px` : ''; d.classList.toggle('typing', on);
+}
+view?.addEventListener('resize', fit); view?.addEventListener('scroll', fit);
+document.addEventListener('focusout', e => { if (e.target.tagName === 'INPUT') setTimeout(() => { fit(); if (document.activeElement?.tagName !== 'INPUT') scrollTo(0, 0); }, 60); });
 
 /* ---------- Meldungen ---------- */
 
@@ -65,6 +77,8 @@ function next() {
   const q = queue.shift(); if (!q) { busy = false; return; } busy = true;
   const e = h('div', { class: 'banner' }, ico(q.sym), h('div', {}, h('b', { text: q.title }), h('span', { text: q.text }))); box().prepend(e); q.onshow?.(); bye(e, 2400); setTimeout(next, 2700);
 }
+/** Nimmt große Meldungen weg, wenn sie nicht mehr passen, zum Beispiel weil das Geschenk schon ausgepackt wird. */
+export function hush() { queue.length = 0; for (const e of box().querySelectorAll('.banner')) e.remove(); }
 function bye(e, ms) { setTimeout(() => { e.classList.add('bye'); setTimeout(() => e.remove(), 300); }, ms); }
 
 /** Lässt eine Zahl kurz hüpfen. */

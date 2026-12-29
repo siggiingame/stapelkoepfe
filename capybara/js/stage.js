@@ -220,6 +220,8 @@ export class Stage {
   }
   endRally() { const n = Math.min(10, this.ball.hits - 1); this.app.earn(n); this.app.toast(`${this.ball.hits} Kopfbälle! +${n} Münzen`); this.me.do('yay'); play('yay'); }
   giftAt() { return [this.v.sl + 62, 26]; }
+  /** Was steht am Geschenkplatz? Erst das Tagesgeschenk, danach Päckchen von Freunden. Bei anderen zu Besuch nichts. */
+  parcel() { if (this.app.guest) return null; if (S.giftReady(this.app.s, Date.now())) return { from: '' }; const from = this.app.parcel?.(); return from ? { from } : null; }
   behind_wiese(c, v) {
     const night = this.env.part === 'night'; if (!night) for (const k of this.clouds) drawCloud(c, k.x, Math.max(v.t + 40, -560) - k.y * 34 + 40, k.s); c.save(); if (night) for (let i = 0; i < 9; i++) { const x = Math.sin(this.t * 0.3 + i * 2) * 0.46 * (v.r - v.l), y = -90 - i * 28 + Math.cos(this.t * 0.7 + i) * 24, a = 0.5 + 0.5 * Math.sin(this.t * 2.4 + i * 1.7); glow(c, x, y, 17, '255,240,138', 0.6 * a); flat(c, E(x, y, 4), '#fffbd0', a); } c.restore();
     if (!night && !['winter'].includes(this.app.s.place)) for (const [i, col] of [[0, '#ff8ac0'], [1, '#7ad0ff']]) { const a = this.t * 0.32 + i * 3; drawButterfly(c, Math.sin(a) * (v.r - 40), -250 + Math.sin(a * 2.3 + i) * 70, this.t + i, col); }
@@ -227,16 +229,20 @@ export class Stage {
   mid_wiese(c) {
     const b = this.ball, me = this.me; for (const q of this.app.s.capys) { const a = this.actor(q); if (a !== me && !a.move) this.tag(c, a); }
     flat(c, E(b.x, 34, b.r * clamp(1 + b.y / 900, 0.4, 1), 7), INK, 0.2 * clamp(1 + b.y / 700, 0.2, 1)); c.save(); c.translate(b.x, b.y); drawBall(c, b.r, b.rot); c.restore();
-    if (S.giftReady(this.app.s, Date.now())) { c.save(); c.translate(...this.giftAt()); drawGift(c, this.t); c.restore(); }
+    const p = this.parcel(); if (p) { const [x, y] = this.giftAt(); c.save(); c.translate(x, y); drawGift(c, this.t, !!p.from); c.restore(); if (p.from) this.label(c, `von ${p.from}`, x, y - 112, 0.86); }
+  }
+  /** Schrift auf der Wiese. Sie rutscht nie über den Rand. */
+  label(c, text, x, y, s) {
+    c.save(); c.font = '400 25px "Lilita One", sans-serif'; const w = (c.measureText(text).width / 2 + 7) * s; c.translate(clamp(x, this.v.sl + w, Math.max(this.v.sl + w, this.v.sr - w)), y); c.scale(s, s);
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = 8; c.strokeStyle = INK; c.strokeText(text, 0, 0); c.fillStyle = '#fff6e5'; c.fillText(text, 0, 0); c.restore();
   }
   /** Name und Wunsch der Capybaras, die gerade nicht dran sind. */
   tag(c, a) {
-    const s = 0.8 + a.s * 0.5, [dx, up] = a.sign || [0]; c.save(); c.font = '400 25px "Lilita One", sans-serif'; const w = (c.measureText(a.capy.name).width / 2 + 7) * s;
-    c.translate(clamp(a.x + dx, this.v.sl + w, Math.max(this.v.sl + w, this.v.sr - w)), up ? a.y - 446 * a.size : a.y + 26 * s); c.scale(s, s); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = 8; c.strokeStyle = INK; c.strokeText(a.capy.name, 0, 0); c.fillStyle = '#fff6e5'; c.fillText(a.capy.name, 0, 0); c.restore();
+    const s = 0.8 + a.s * 0.5, [dx, up] = a.sign || [0]; this.label(c, a.capy.name, a.x + dx, up ? a.y - 446 * a.size : a.y + 26 * s, s);
     const n = S.need(a.capy); if (n) { c.save(); c.translate(a.x + (up ? 190 : 88) * a.size, a.y - (up ? 300 : 356) * a.size); c.scale(0.62, 0.62); drawWish(c, 0, 0, n, this.t); c.restore(); }
   }
   down_wiese(x, y) {
-    if (S.giftReady(this.app.s, Date.now())) { const [a, b] = this.giftAt(); if (Math.abs(x - a) < 58 && y > b - 100 && y < b + 22) { this.grab = 'gift'; return true; } }
+    if (this.parcel()) { const [a, b] = this.giftAt(); if (Math.abs(x - a) < 58 && y > b - 100 && y < b + 22) { this.grab = 'gift'; return true; } }
     const b = this.ball; if (Math.hypot(x - b.x, y - b.y) < b.r + 20) { this.grab = 'ball'; b.vx = b.vy = 0; b.hits = 0; play('tap'); return true; }
   }
   move_wiese(x, y) { if (this.grab === 'gift') return true; if (this.grab !== 'ball') return false; const b = this.ball; b.x = clamp(x, this.v.sl + b.r, this.v.sr - b.r); b.y = clamp(y, this.v.t + b.r, 14); return true; }
