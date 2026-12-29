@@ -13,13 +13,14 @@ const T0 = Date.UTC(2027, 1, 3, 9), DAY = 864e5;
 const start = () => { const s = S.newGame(T0); S.adopt(s, { name: 'Mochi', fur: 'klassisch' }, T0); return s; };
 
 // Preis auf Wunsch von 250 auf 500 Münzen erhöht.
-test('Box: 500 Münzen, 1 oder 5 auf einmal, nie mehr abgebucht als angezeigt', () => {
-  const s = start(); s.coins = 2600;
+// Seit 29.12.2026 auf Wunsch alle Preise halbiert: Box 250 statt 500.
+test('Box: 250 Münzen, 1 oder 5 auf einmal, nie mehr abgebucht als angezeigt', () => {
+  const s = start(); s.coins = 1300;
   assert.equal(B.openBoxes(s, 'fur', 3, T0).ok, false, 'nur 1 oder 5');
-  const r = B.openBoxes(s, 'fur', 5, T0, E.seeded('a')); assert.equal(r.ok, true); assert.equal(r.cost, 2500); assert.equal(r.list.length, 5);
-  assert.equal(s.coins, 2600 - 2500 + r.coins);
+  const r = B.openBoxes(s, 'fur', 5, T0, E.seeded('a')); assert.equal(r.ok, true); assert.equal(r.cost, 1250); assert.equal(r.list.length, 5);
+  assert.equal(s.coins, 1300 - 1250 + r.coins);
   assert.equal(B.openBoxes(s, 'fur', 1, T0).why, 'offen', 'erst ansehen, dann die nächste');
-  B.ackBoxes(s); s.coins = 499; assert.equal(B.openBoxes(s, 'wear', 1, T0).why, 'münzen'); assert.equal(s.coins, 499);
+  B.ackBoxes(s); s.coins = 249; assert.equal(B.openBoxes(s, 'wear', 1, T0).why, 'münzen'); assert.equal(s.coins, 249);
 });
 
 test('Chancen stimmen mit festem Zufall: 80 / 16 / 3,5 / 0,5 Prozent', () => {
@@ -46,12 +47,12 @@ test('Doppeltes wird zu Münzen, auch innerhalb einer 5er-Öffnung', () => {
   const s = start(), id = B.pool('fur').normal[0]; let k = 0;
   // Zufall, der fünfmal dieselbe normale Box mit demselben Fell ergibt.
   const rnd = () => (k++ % 2 === 0 ? 0.5 : 0);
-  s.coins = 2500; const r = B.openBoxes(s, 'fur', 5, T0, rnd);
+  s.coins = 1250; const r = B.openBoxes(s, 'fur', 5, T0, rnd);
   assert.deepEqual(r.list.map(x => x.id), Array(5).fill(id)); assert.deepEqual(r.list.map(x => x.dupe), [false, true, true, true, true]);
-  assert.equal(r.coins, 4 * B.DUPE.fur.normal); assert.equal(s.coins, 4 * 75); assert.equal(s.furs[id], true);
+  assert.equal(r.coins, 4 * B.DUPE.fur.normal); assert.equal(s.coins, 4 * 35); assert.equal(s.furs[id], true);
   B.ackBoxes(s); k = 0; s.coins = 500; const w = B.openBoxes(s, 'wear', 1, T0, rnd); assert.equal(w.list[0].dupe, false); B.ackBoxes(s); k = 0; s.coins = 500;
   assert.equal(B.openBoxes(s, 'wear', 1, T0, rnd).coins, B.DUPE.wear.normal);
-  assert.deepEqual(B.DUPE, { fur: { normal: 75, selten: 200, episch: 1000, legendaer: 5000 }, wear: { normal: 75, selten: 150, episch: 500, legendaer: 2000 } });
+  assert.deepEqual(B.DUPE, { fur: { normal: 35, selten: 100, episch: 500, legendaer: 2500 }, wear: { normal: 35, selten: 75, episch: 250, legendaer: 1000 } });
 });
 
 test('Ergebnis steht vor der Animation fest: neu laden zeigt dasselbe und bucht nichts doppelt ab', () => {
@@ -98,10 +99,11 @@ test('Tagesladen: an 365 Tagen genau 2 legendäre, 2 epische, 3 seltene und 5 no
   assert.deepEqual(E.stall(null, T0), E.stall(start(), T0 + 3600e3), 'für alle gleich');
 });
 
-test('Richtpreise im Laden: normal 100 bis 300, selten um 600, episch um 2000, legendär um 6000', () => {
+// Halbiert seit 29.12.2026.
+test('Richtpreise im Laden: normal 50 bis 150, selten um 300, episch um 1000, legendär um 3000', () => {
   const avg = t => { const l = Object.values(WEAR).filter(w => w.tier === t).map(w => w.price); return l.reduce((a, b) => a + b, 0) / l.length; };
-  for (const w of Object.values(WEAR).filter(w => w.tier === 'normal')) assert.ok(w.price >= 100 && w.price <= 300, w.id);
-  assert.ok(Math.abs(avg('selten') - 600) < 120); assert.ok(Math.abs(avg('episch') - 2000) < 400); assert.ok(Math.abs(avg('legendaer') - 6000) < 1200);
+  for (const w of Object.values(WEAR).filter(w => w.tier === 'normal')) assert.ok(w.price >= 50 && w.price <= 150, w.id);
+  assert.ok(Math.abs(avg('selten') - 300) < 60); assert.ok(Math.abs(avg('episch') - 1000) < 200); assert.ok(Math.abs(avg('legendaer') - 3000) < 600);
 });
 
 test('Geschenke umgehen Box und Laden nicht: nur Normales und Seltenes aus dem heutigen Laden, voller Preis', () => {

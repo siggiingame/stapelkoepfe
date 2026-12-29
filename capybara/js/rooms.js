@@ -106,10 +106,10 @@ function lily(c, x, y, s, bloomed) { at(c, x, y, () => { ink(c, P('M0 0 L24 -7 A
 
 export const PLACES = {
   wiese: { name: 'Sommerwiese', price: 0, far: '#8fd0b0', mid: '#79c76f', ground: ['#b4e67d', '#74c75e'], edge: '#4f9a4a', tree: ['rund', ['#5fbf5a', '#43a04a', '#8ad97a']], blooms: ['#ffffff', '#ff8fab', '#ffd23f', '#c79bff'] },
-  bluete: { name: 'Kirschblüte', price: 180, far: '#e7b8d4', mid: '#9bd391', ground: ['#c6ec94', '#86cf6e'], edge: '#5aa654', tree: ['rund', ['#ffb3cf', '#f08bb1', '#ffd9e8']], blooms: ['#ffd9e8', '#ff8fab', '#ffffff'], fall: 'petal' },
-  strand: { name: 'Palmenstrand', price: 220, sea: true, far: '#7ed3d8', mid: '#f4dc9a', ground: ['#ffe9b0', '#f3cd7c'], edge: '#c99a4b', tree: ['palme', ['#5fbf5a', '#3c9a4c']], blooms: null },
-  herbst: { name: 'Bunter Herbst', price: 180, far: '#e0b072', mid: '#cdb04e', ground: ['#dcd073', '#b9b14f'], edge: '#8d8436', tree: ['rund', ['#ff9f45', '#e2722a', '#ffd06a']], blooms: ['#ff7043', '#ffd23f'], fall: 'leaf' },
-  winter: { name: 'Schneezauber', price: 260, far: '#bcd9ef', mid: '#dcecf8', ground: ['#ffffff', '#d8e8f6'], edge: '#9cb9d3', tree: ['tanne', ['#4f9d86', '#3a7f6d', '#ffffff']], blooms: null, fall: 'snow' },
+  bluete: { name: 'Kirschblüte', price: 90, far: '#e7b8d4', mid: '#9bd391', ground: ['#c6ec94', '#86cf6e'], edge: '#5aa654', tree: ['rund', ['#ffb3cf', '#f08bb1', '#ffd9e8']], blooms: ['#ffd9e8', '#ff8fab', '#ffffff'], fall: 'petal' },
+  strand: { name: 'Palmenstrand', price: 110, sea: true, far: '#7ed3d8', mid: '#f4dc9a', ground: ['#ffe9b0', '#f3cd7c'], edge: '#c99a4b', tree: ['palme', ['#5fbf5a', '#3c9a4c']], blooms: null },
+  herbst: { name: 'Bunter Herbst', price: 90, far: '#e0b072', mid: '#cdb04e', ground: ['#dcd073', '#b9b14f'], edge: '#8d8436', tree: ['rund', ['#ff9f45', '#e2722a', '#ffd06a']], blooms: ['#ff7043', '#ffd23f'], fall: 'leaf' },
+  winter: { name: 'Schneezauber', price: 130, far: '#bcd9ef', mid: '#dcecf8', ground: ['#ffffff', '#d8e8f6'], edge: '#9cb9d3', tree: ['tanne', ['#4f9d86', '#3a7f6d', '#ffffff']], blooms: null, fall: 'snow' },
 };
 
 function meadow(c, v, env) {

@@ -69,10 +69,11 @@ export class View {
   setup() {
     const { app, book, wanted } = this, me = S.active(app.s), f = this.namePick(idea(me.name)), btn = h('button', { class: 'btn green wide' }, 'Diesen Namen nehmen');
     const pals = [{ id: 1, fur: 'honig', outfit: { hat: 'stroh' } }, { id: 0, fur: me.fur, genes: me.genes, form: me.form, outfit: me.outfit }, { id: 2, fur: 'erdbeer', outfit: { neck: 'fliege' } }], apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    const go = async e => { e.preventDefault(); if (btn.disabled || !await f.take(btn)) return; play('yay'); toast(`Geschafft! Du heißt jetzt ${book.name}.`, 'friends', 3000); if (form.isConnected) this.list(); };
+    const show = h('input', { type: 'checkbox', checked: true }), listBox = h('label', { class: 'check' }, show, h('span', { text: 'In der Spielerliste stehen, damit andere mich finden' }));
+    const go = async e => { e.preventDefault(); if (btn.disabled || !await f.take(btn)) return; if (show.checked) book.listMe(true).catch(() => {}); play('yay'); toast(`Geschafft! Du heißt jetzt ${book.name}.`, 'friends', 3000); if (form.isConnected) this.list(); };
     const form = h('form', { class: 'setup', novalidate: true, onsubmit: go }, T.group(pals, 0, 250, 128),
       h('p', { text: wanted ? `Gleich geht es zu „${wanted}“! Such dir vorher einen eigenen Freundesnamen aus.` : 'Besucht euch, schreibt euch und macht euch Geschenke. Such dir einen Freundesnamen aus, damit dich andere finden.' }),
-      f.box, f.error, h('p', { class: 'note', text: 'Nimm lieber nicht deinen echten Namen.' }), btn,
+      f.box, f.error, h('p', { class: 'note', text: 'Nimm lieber nicht deinen echten Namen.' }), listBox, btn,
       apple && installHint() && !standalone() && h('p', { class: 'note', text: 'Tipp: Leg Capybande erst als App auf den Home-Bildschirm. Name und Freunde aus Safari sind dort sonst nicht dabei.' }),
       h('button', { type: 'button', class: 'link', onclick: () => this.privacy(() => this.setup()) }, 'Was wird dabei gespeichert?'));
     this.show('Freunde', form, {}, { id: 'setup' });
@@ -81,6 +82,7 @@ export class View {
     pop('Was wird gespeichert?', [h('h2', { text: 'Was wird gespeichert?' }), h('ul', { class: 'facts' }, [
       'Dein Freundesname, deine Capybaras und deine Post liegen verschlüsselt auf mehreren freien Servern im Internet.',
       'Deine Capybaras sieht jeder, der deinen Freundesnamen kennt.',
+      'Stehst du in der Spielerliste, sieht jeder deinen Freundesnamen und deine Stufe. Das kannst du unter „Alle Spieler“ abschalten.',
       'Nachrichten und Geschenke könnt nur ihr beide lesen. Schreiben können dir nur Freunde, die du angenommen hast.',
       'Die Server gehören fremden Leuten. Wie bei jeder Webseite sehen sie deine Internetadresse. Dass alles immer klappt, ist nicht sicher.',
       'Dein Name und deine Freunde gehören zu diesem Gerät. Löschst du die App, sind sie weg.',
@@ -120,10 +122,25 @@ export class View {
     const me = h('b', {}), at = { id: 'list', draw, timer: setInterval(() => { off.hidden = net.live > 0 || Date.now() - born < 5000; }, 1000) };
     this.show('Freunde', h('div', { class: 'friends' },
       h('div', { class: 'mine' }, h('span', {}, h('small', { text: 'Du heißt hier' }), me), h('button', { class: 'btn small pale', onclick: () => this.share() }, ico('share'), 'Einladen')),
-      h('form', { class: 'find', novalidate: true, onsubmit: e => { e.preventDefault(); search(input.value); } }, input, h('button', { class: 'btn small', 'aria-label': 'Suchen' }, ico('search'), h('span', { text: 'Suchen' }))),
+      h('form', { class: 'seek', novalidate: true, onsubmit: e => { e.preventDefault(); search(input.value); } }, input, h('button', { class: 'btn small', 'aria-label': 'Suchen' }, ico('search'), h('span', { text: 'Suchen' }))),
+      h('button', { class: 'btn wide blue allplayers', onclick: () => { play('tap'); this.players(); } }, ico('friends'), 'Alle Spieler'),
       hits, off, asks, list,
       h('div', { class: 'links' }, h('button', { class: 'link', onclick: () => this.rename() }, 'Name ändern'), h('button', { class: 'link', onclick: () => this.privacy(() => this.list()) }, 'Was wird gespeichert?'), h('button', { class: 'link', onclick: () => this.leave() }, 'Freunde abschalten'))), {}, at);
     if (this.wanted) { const w = this.wanted; this.wanted = ''; input.value = w; search(w); }
+  }
+  /** Alle Spieler aus der öffentlichen Spielerliste. Antippen sucht den Namen wie von Hand. */
+  players() {
+    const { book } = this, rows = h('div', { class: 'players', 'aria-live': 'polite' }, h('p', { class: 'note', text: 'Die Spielerliste wird geladen …' })), mine = h('input', { type: 'checkbox', checked: book.listed });
+    mine.addEventListener('change', async () => { const on = mine.checked; mine.disabled = true; try { await book.listMe(on); toast(on ? 'Du stehst jetzt in der Spielerliste.' : 'Du stehst nicht mehr in der Spielerliste.', 'friends', 2600); } catch (e) { mine.checked = !on; toast(explain(e), 'friends', 3000); } mine.disabled = false; });
+    const open = name => { play('tap'); this.wanted = name; this.list(); };
+    this.show('Alle Spieler', h('div', { class: 'friends' },
+      h('label', { class: 'check mine' }, mine, h('span', { text: `Ich (${book.name}) stehe in der Liste` })),
+      h('p', { class: 'note', text: 'Hier stehen alle, die mitmachen, die neuesten zuerst. Tipp auf einen Namen, um die Bande zu sehen und eine Anfrage zu schicken.' }),
+      rows, h('button', { class: 'btn pale wide', onclick: () => { play('tap'); this.list(); } }, 'Zurück zu den Freunden')), {}, { id: 'players' });
+    book.players().then(list => {
+      if (!rows.isConnected) return; const mates = new Set(book.mates.map(m => m.pk));
+      rows.replaceChildren(...(list.length ? list.map(x => h('button', { class: 'player', onclick: () => open(x.name) }, h('b', { text: x.name }), h('small', { text: `Stufe ${x.level}${mates.has(x.pk) ? ' · Freund' : ''}` }), ico('paw'))) : [h('p', { class: 'note', text: 'Noch steht niemand in der Liste. Sag deinen Freunden, sie sollen sich unter „Alle Spieler“ eintragen.' })]));
+    }).catch(e => { if (rows.isConnected) rows.replaceChildren(h('p', { class: 'error', role: 'alert', text: explain(e) })); });
   }
   /** Gefundener Spieler als Postkarte. */
   card(x, many) {

@@ -15,6 +15,8 @@ export const KIND = 34785;
 const DAY = 86400, KEEP = 180 * DAY, RENEW = 14 * DAY, HEX = /^[0-9a-f]+$/;
 /** So viele Server müssen geantwortet haben, damit „gibt es nicht“ glaubhaft ist. */
 const NEED = 3;
+/** Adresse der öffentlichen Spielerliste. Dort steht nur, wer mitmachen will: Name und Stufe, unverschlüsselt. */
+export const LIST = 'capybande-spielerliste';
 export const LIMIT = { mates: 30, asks: 12, text: 200, pending: 30, chat: 80, gifts: 5, got: 10 };
 
 /** Etwas, das der Oberfläche in Worten gesagt werden muss. */
@@ -79,7 +81,7 @@ const sane = (e, now) => isHex(e.id, 64) && isHex(e.pubkey, 64) && isHex(e.sig, 
 
 /* ---------- Das Buch ---------- */
 
-const blank = () => ({ v: 1, sk: '', pk: '', box: '', name: '', since: 0, addr: '', key: '', mates: [], asks: [], no: [], seen: {}, post: {}, looked: {} });
+const blank = () => ({ v: 1, sk: '', pk: '', box: '', name: '', since: 0, addr: '', key: '', mates: [], asks: [], no: [], seen: {}, post: {}, looked: {}, listed: false });
 function revive(raw) {
   const b = blank(); if (!raw || typeof raw !== 'object' || !isHex(raw.sk, 64) || !isHex(raw.pk, 64) || !isHex(raw.box, 32) || raw.name && wrong(raw.name)) return b;
   for (const k of Object.keys(b)) if (raw[k] !== undefined && raw[k] !== null && typeof raw[k] === typeof b[k] && Array.isArray(raw[k]) === Array.isArray(b[k])) b[k] = raw[k];
@@ -133,6 +135,7 @@ export class Book {
     if (!this.name) return; const { post, mates } = this.b;
     for (const m of [...mates]) if (m.st === 'weg' && (!post[m.pk] || post[m.pk].ok.length >= NEED && this.secs - post[m.pk].ev.created_at > 2 * DAY)) { mates.splice(mates.indexOf(m), 1); delete post[m.pk]; }
     if (post.alt && this.secs - post.alt.ev.created_at > RENEW) delete post.alt;
+    if (this.b.listed && (!post.liste || this.secs - post.liste.ev.created_at > RENEW)) this.stale.add('liste');
     for (const who of ['ich', ...mates.map(m => m.pk)]) if (!post[who] || this.secs - post[who].ev.created_at > RENEW || (post[who].a || 0) < (this.mate(who)?.inN || 0)) this.stale.add(who);
     this.subscribe(); this.net.refresh(); this.work();
   }
@@ -172,6 +175,11 @@ export class Book {
     const data = { ...this.snapshot(name), s: since }, content = await this.crypt.seal(await this.crypt.profileKey(key), data);
     return { sum: sum(JSON.stringify(data)), ok: [], ev: await this.crypt.sign(this.b, { kind: KIND, at, tags: this.tags(addr), content }) };
   }
+  /** Eintrag in der Spielerliste: nur Name und Stufe, für alle lesbar. */
+  async listNote(at) {
+    const data = { v: 1, n: this.name, l: this.snapshot(this.name).l || 1 };
+    return { sum: sum(JSON.stringify(data)), ok: [], ev: await this.crypt.sign(this.b, { kind: KIND, at, tags: this.tags(LIST), content: JSON.stringify(data) }) };
+  }
   async letterNote(m, at) {
     const bye = m.st === 'weg' || m.st === 'bye', data = { v: 1, n: this.name, s: bye ? 'bye' : m.st, a: m.inN, m: bye ? [] : m.out.map(q => ({ ...q })) }, top = m.outN;
     const content = await this.crypt.seal(await this.pair(m.pk, false), data);
@@ -186,8 +194,8 @@ export class Book {
     if (this.busy || !this.name) return; this.busy = true;
     try {
       while (this.stale.size) {
-        const who = this.stale.values().next().value; this.stale.delete(who); const m = this.mate(who); if (who !== 'ich' && !m) continue;
-        const p = who === 'ich' ? await this.profileNote(this.b, this.stamp(who)) : await this.letterNote(m, this.stamp(who)); if (!this.name) return;
+        const who = this.stale.values().next().value; this.stale.delete(who); const m = this.mate(who); if (who === 'liste' && !this.b.listed) continue; if (who !== 'ich' && who !== 'liste' && !m) continue;
+        const p = who === 'ich' ? await this.profileNote(this.b, this.stamp(who)) : who === 'liste' ? await this.listNote(this.stamp(who)) : await this.letterNote(m, this.stamp(who)); if (!this.name) return;
         this.b.post[who] = p; this.save(); for (const l of this.net.lines) this.send(l, p);
       }
     } finally { this.busy = false; }
@@ -230,7 +238,8 @@ export class Book {
     const me = { name, ...k, since: this.b.since || this.secs }, p = await this.profileNote(me, this.stamp('ich')); p.ok = await this.publish(p.ev); if (p.ok.length < 2) throw new Trouble('netz');
     Object.assign(this.b, me); this.b.post.ich = p;
     if (old) { this.b.post.alt = { ok: [], ev: await this.erase([old]) }; for (const l of this.net.lines) this.send(l, this.b.post.alt); for (const m of this.b.mates) this.stale.add(m.pk); this.work(); }
-    this.save(); this.subscribe(); this.tell('change');
+    if (this.b.listed) this.stale.add('liste');
+    this.save(); this.subscribe(); this.tell('change'); this.work();
   }
   erase(list) { return this.crypt.sign(this.b, { kind: 5, at: this.secs, tags: [...list.map(d => ['a', `${KIND}:${this.b.pk}:${d}`]), ['k', String(KIND)]] }); }
 
@@ -238,7 +247,7 @@ export class Book {
   async leave() {
     if (!await this.reach()) throw new Trouble('netz'); const jobs = [];
     for (const m of this.b.mates) jobs.push(this.publish((await this.letterNote({ ...m, st: 'weg' }, this.stamp(m.pk))).ev, 3));
-    jobs.push(this.publish(await this.erase([this.b.addr]), 3)); const got = await Promise.all(jobs); if (got[got.length - 1].length < 1) throw new Trouble('netz');
+    jobs.push(this.publish(await this.erase([this.b.addr, ...(this.b.listed ? [LIST] : [])]), 3)); const got = await Promise.all(jobs); if (got[got.length - 1].length < 1) throw new Trouble('netz');
     const back = this.b.mates.flatMap(loose); this.stop(); this.b = blank(); this.stale.clear(); this.pairs.clear(); this.known.clear(); this.net.filters = null; this.save(); this.tell('change'); return back;
   }
   /** Wartet kurz, bis Leitungen stehen. */
@@ -246,6 +255,24 @@ export class Book {
 
   /* ---------- Freunde finden und verwalten ---------- */
 
+  /** In der Spielerliste stehen oder nicht. */
+  async listMe(on) {
+    if (!this.name) throw new Trouble('name'); if (!await this.reach()) throw new Trouble('netz');
+    if (on) { this.b.listed = true; this.save(); this.touch('liste'); }
+    else { const ok = await this.publish(await this.erase([LIST]), 2); if (!ok.length) throw new Trouble('netz'); this.b.listed = false; delete this.b.post.liste; this.save(); }
+    this.tell('change');
+  }
+  /** Alle, die in der Spielerliste stehen, die neuesten zuerst. Ich selbst nicht. */
+  async players() {
+    await this.reach(); const { events, answers } = await this.net.ask([{ kinds: [KIND], '#d': [LIST], limit: 300 }]), seen = new Map();
+    for (const e of events.filter(q => sane(q, this.secs) && tag(q, 'd') === LIST).sort((a, b) => b.created_at - a.created_at)) {
+      if (seen.has(e.pubkey) || e.pubkey === this.b.pk || !await this.crypt.genuine(e)) continue; seen.set(e.pubkey, null);
+      let d = null; try { d = JSON.parse(e.content); } catch { continue; } const n = tidy(d?.n); if (wrong(n)) continue;
+      seen.set(e.pubkey, { pk: e.pubkey, name: n, level: Math.min(999, whole(d.l) || 1), at: e.created_at });
+    }
+    const list = [...seen.values()].filter(Boolean); if (!list.length && answers < 1) throw new Trouble('netz'); return list;
+  }
+  get listed() { return !!this.b.listed; }
   /** Sucht jemanden. Liefert eine Liste, weil zwei Leute denselben Namen haben können. */
   async find(text) {
     const name = tidy(text), bad = wrong(name); if (bad) throw new Trouble('name', bad); if (plain(name) === plain(this.name)) throw new Trouble('ich');

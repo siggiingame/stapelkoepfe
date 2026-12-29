@@ -238,9 +238,9 @@ dialog::backdrop { background: rgba(45, 24, 40, .5); animation: fade .2s; }
 .mine:not(.cell) small { color: var(--soft); font-size: 12px; }
 .mine:not(.cell) b { font: 400 22px/1.1 var(--title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mine:not(.cell) .btn { flex: none; }
-.find { display: flex; gap: 8px; }
-.find .field { flex: 1; min-width: 0; }
-.find .btn { flex: none; min-height: 48px; }
+.seek { display: flex; gap: 8px; }
+.seek .field { flex: 1; min-width: 0; }
+.seek .btn { flex: none; min-height: 48px; }
 .hits { display: grid; gap: 10px; }
 .hits:empty { display: none; }
 .hit { display: grid; gap: 8px; width: 100%; padding: 8px; background: #fff; border: 3px solid var(--ink); border-radius: 22px; text-align: left; animation: rise .25s; }
@@ -360,7 +360,7 @@ dialog::backdrop { background: rgba(45, 24, 40, .5); animation: fade .2s; }
   .pop .box { padding: 16px 14px 20px; width: min(100% - 24px, 380px); }
   .pop .btn { padding: 8px 13px 10px; font-size: 17px; }
   .furs { gap: 5px; }
-  .find .btn span { display: none; }
+  .seek .btn span { display: none; }
   .mine:not(.cell) .btn { padding-inline: 10px; }
   .bubble { max-width: 88%; }
   .visitfoot .btn { padding: 8px 13px 10px; font-size: 17px; }
@@ -616,3 +616,13 @@ dialog::backdrop { background: rgba(45, 24, 40, .5); animation: fade .2s; }
 .trend .have { font: 400 15px var(--title); color: #3f9a4a; }
 .acell { position: relative; }
 .acell .count { position: absolute; top: 2px; right: 4px; font: 400 12px var(--title); font-style: normal; background: var(--yuzu); border: 2px solid var(--ink); border-radius: 10px; padding: 0 5px; }
+
+/* Alle Spieler */
+.allplayers { margin: 4px 0 2px; }
+.check { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: #fff; border: 3px solid var(--edge); border-radius: 16px; font: 800 15px/1.2 "Nunito", sans-serif; text-align: left; }
+.check input { width: 26px; height: 26px; flex: none; accent-color: #5bbf4e; }
+.players { display: grid; gap: 8px; }
+.player { display: grid; grid-template-columns: 1fr auto 28px; align-items: center; gap: 8px; min-height: 56px; padding: 8px 14px; background: #fff; border: 3px solid var(--ink); border-radius: 16px; text-align: left; font: inherit; color: inherit; }
+.player b { font: 400 19px/1.1 var(--title); overflow-wrap: anywhere; }
+.player small { color: var(--soft); font-weight: 800; }
+.player .ico { width: 24px; height: 24px; }
