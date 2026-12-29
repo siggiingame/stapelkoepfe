@@ -90,7 +90,7 @@ export function newGame(now) {
     places: { wiese: true }, place: 'wiese',
     player: playerName(now), best: { regen: 0, huepfer: 0, turm: 0, memo: 0 }, bestBy: {}, plays: 0,
     gift: '', streak: 0,
-    sound: true, music: true, voice: true, buzz: true, tips: TIP_START, tipStep: 0, seen: {},
+    sound: true, music: true, voice: true, buzz: true, notifyAsked: false, tips: TIP_START, tipStep: 0, seen: {},
     stats: blankStats(), sets: {}, boxes: blankBoxes(), unbox: null, q: null, w: null, earn: null, deals: {}, daily: null, boss: null, trips: [], finds: {}, cards: {},
     herd: [], bonds: {}, fed: null, nest: null, album: { v: Object.fromEntries(FREE_FURS.map(f => [f, true])), m: {} },
     quatsch: { got: {}, cur: null, next: now + 10 * 60e3 }, eggs: {}, trends: {},
@@ -448,7 +448,7 @@ export function restore(raw, now) {
   for (const [id, n] of Object.entries(rq.got || {})) if (known(QUATSCH, id) && num(n, 0) >= 1) s.quatsch.got[id] = Math.floor(num(n, 1, 1, 999));
   if (rq.cur && known(QUATSCH, rq.cur.id)) s.quatsch.cur = { id: rq.cur.id, until: num(rq.cur.until, 0, 0, now + QUATSCH_STAY) };
   s.plays = num(raw.plays, 0); s.gift = typeof raw.gift === 'string' ? raw.gift : ''; s.streak = Math.floor(num(raw.streak, 0));
-  s.sound = raw.sound !== false; s.music = raw.music !== false; s.voice = raw.voice !== false; s.buzz = raw.buzz !== false;
+  s.sound = raw.sound !== false; s.music = raw.music !== false; s.voice = raw.voice !== false; s.buzz = raw.buzz !== false; s.notifyAsked = raw.notifyAsked === true;
   // Perlenbad-Tipps: angespart, alle TIP_EVERY geschafften Stufen kommt einer dazu
   s.tips = 'tips' in raw ? Math.max(0, Math.min(TIP_MAX, Math.floor(num(raw.tips, 0)))) : TIP_START; s.tipStep = Math.max(0, Math.min(TIP_EVERY - 1, Math.floor(num(raw.tipStep, 0))));
   s.seen = Object.fromEntries(Object.entries(raw.seen && typeof raw.seen === 'object' ? raw.seen : {}).filter(([, v]) => v === true));
