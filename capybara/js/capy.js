@@ -4,7 +4,7 @@ import { INK, P, E, R, ink, line, flat, inside, at, cel, starPath, HEART, clamp 
 import { WEAR, TOWEL, LOOK } from './wear.js';
 import { FORMS } from './forms.js';
 import { VARIANTS } from './genes.js';
-import { coatOf, drawPattern, drawEar, drawTop, drawFace, heartCheeks, drawHeartCheek, drawSparkle, drawHalo, irisOf, solidBelly } from './coat.js';
+import { coatOf, drawPattern, drawEar, drawTop, drawFace, heartCheeks, drawHeartCheek, drawSparkle, drawHalo, irisOf, solidBelly, drawBrows } from './coat.js';
 
 /**
  * Fellfarben. base = Fell, shade = Fell im Schatten, light = Bauch,
@@ -111,6 +111,8 @@ function arm(c, f, side, angle, sleeve) {
 }
 
 const pattern = (c, f, where, t) => drawPattern(c, f, where, t);
+/** Durchscheinende Felle (Qualle, Hologramm): Die Fläche lässt etwas vom Hintergrund durch, Umrisse bleiben kräftig. */
+function jelly(c, f, fn) { if (!f.jelly) return fn(); c.save(); c.globalAlpha *= 0.78; fn(); c.restore(); }
 
 /** Schlammflecken. Je schmutziger, desto mehr davon. */
 function mud(c, where, dirt) {
@@ -132,9 +134,9 @@ export function drawCapy(c, look, pose) {
   c.translate(0, -p.hop); c.rotate(p.lean); c.scale(p.sx, p.sy);
 
   // Körper
-  drawHalo(c, f);
+  drawHalo(c, f, p.t);
   back?.draw(c, p.t);
-  cel(c, BODY, f.base, f.shade, -12, -6, 0);
+  jelly(c, f, () => cel(c, BODY, f.base, f.shade, -12, -6, 0));
   inside(c, BODY, () => { pattern(c, f, 'body', p.t); flat(c, BELLY, f.light, solidBelly(f) ? 1 : 0.75); pattern(c, f, 'over', p.t); });
   if (f.p === 'keins') line(c, 'M-112 -88 l10 5 M-117 -70 l11 4 M112 -88 l-10 5 M117 -70 l-11 4', 4.5, f.shade);
   if (body?.cloth) inside(c, BODY, () => body.cloth(c));
@@ -168,9 +170,9 @@ function drawHead(c, f, p, hat, face, form) {
     c.scale(s, 1); c.rotate(0.5 + p.ear);
     drawEar(c, f);
   });
-  const top = !hat && drawTop(c, f);
+  const top = !hat && drawTop(c, f, p.t);
   if (!hat && !top) cel(c, TUFT, f.base, f.shade, -4, -2, 5);
-  cel(c, HEAD, f.base, f.shade, -12, -6, 0);
+  jelly(c, f, () => cel(c, HEAD, f.base, f.shade, -12, -6, 0));
   if (f.p !== 'keins' || f.shine) inside(c, HEAD, () => pattern(c, f, 'head', p.t));
   inside(c, HEAD, () => drawFace(c, f));
   if (p.dirt > 0.05) inside(c, HEAD, () => mud(c, 'head', p.dirt));
@@ -202,6 +204,7 @@ function drawHead(c, f, p, hat, face, form) {
     at(c, x, y, () => eye(c, f, p, s), 0, 1 - far * 0.24, 1);
     if (p.brow) at(c, x - s * 2, y - 39, () => line(c, 'M-12 0 Q0 -5 12 0', 5.5), s * -p.brow * 0.4);
   }
+  if (!p.brow && p.eyes === 'open') drawBrows(c, f, lx, ly);
   if (form?.head) at(c, lx * 6, ly * 5, () => form.head(c, f, face, hat, p.t));
   if (face) at(c, lx * 7 * (face.move || 1), ly * 6 * (face.move || 1), () => face.draw(c));
   if (hat) at(c, -lx * 4, -97 - ly * 2, () => hat.draw(c, p.t));

@@ -40,11 +40,20 @@ export function canMix(s, a, b) {
 }
 
 /** Beispiele, wie ein Baby aussehen könnte. Immer dieselben für dasselbe Paar, damit die Vorschau nicht flackert. */
-export function examples(a, b, n = 4) {
+/** Ein Fell aus der Fell-Box, das man noch nicht gezogen hat? Das darf Mischen weder zeigen noch schenken. */
+export const isSecret = (s, g) => { const id = variantOf(g); return !!id && !!s && !s.furs?.[id]; };
+/** Würfelt so lange neu, bis kein geheimes Fell herauskommt. Klappt das nicht, bekommt das Baby andere Ohren. */
+export function safeBreed(s, a, b, rnd) {
+  for (let i = 0; i < 30; i++) { const r = breed(a, b, rnd); if (!isSecret(s, r.genes)) return r; }
+  const r = breed(a, b, rnd); for (const e of ['puschel', 'spitz', 'klein', 'schlapp', 'rund']) { r.genes = { ...r.genes, e }; if (!isSecret(s, r.genes)) break; }
+  return r;
+}
+
+export function examples(a, b, n = 4, s = null) {
   let seed = 0; for (const ch of a.id + b.id) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
   const rnd = () => { seed = (seed + 0x6d2b79f5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const out = [], seen = new Set();
-  for (let i = 0; i < 40 && out.length < n; i++) { const g = breed(a, b, rnd).genes; if (isMutant(g)) continue; const k = JSON.stringify(g); if (!seen.has(k)) { seen.add(k); out.push(g); } }
+  for (let i = 0; i < 40 && out.length < n; i++) { const g = breed(a, b, rnd).genes; if (isMutant(g) || isSecret(s, g)) continue; const k = JSON.stringify(g); if (!seen.has(k)) { seen.add(k); out.push(g); } }
   return out;
 }
 
@@ -52,7 +61,7 @@ export function examples(a, b, n = 4) {
 export function startMix(s, aId, bId, now, rnd = Math.random) {
   const a = S.find(s, aId), b = S.find(s, bId), ok = canMix(s, a, b); if (!ok.ok) return ok;
   const cost = mixCost(a, b); s.coins -= cost;
-  const { genes, mutation } = breed(a, b, rnd);
+  const { genes, mutation } = safeBreed(s, a, b, rnd);
   s.nest = { a: a.id, b: b.id, genes, mutation, started: now, ready: now + mixHours(a, b) * HOUR };
   return { ok: true, cost, ready: s.nest.ready };
 }

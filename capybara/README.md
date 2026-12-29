@@ -4,53 +4,108 @@ Ein Spiel zum Kümmern: Du nimmst Capybaras auf, fütterst und badest sie, bring
 
 **Spielen:** https://siggiingame.github.io/stapelkoepfe/capybara/
 
-## Auf das iPhone holen
+## Auf den Home-Bildschirm holen
 
-1. Die Adresse oben in Safari öffnen.
-2. Auf „Teilen“ tippen. Ab iOS 26 steckt das hinter den drei Punkten neben der Adresse.
-3. „Zum Home-Bildschirm“ wählen, „Als Web-App öffnen“ eingeschaltet lassen und auf „Hinzufügen“ tippen.
-4. Capybande einmal mit Internet über das neue Symbol öffnen. Danach startet es auch ohne.
+Dann startet Capybande wie eine App mit eigenem Symbol und läuft auch ohne Internet. In der App steht dieselbe Anleitung unter Einstellungen (Zahnrad oben rechts), „Als App auf den Home-Bildschirm“.
 
-Der Spielstand im Browser zieht nicht mit um. Am besten zuerst auf den Home-Bildschirm legen und dann anfangen.
+**iPhone mit Safari** (empfohlen)
+
+1. Safari öffnen (das blaue Kompass-Symbol) und oben die Adresse eingeben: `siggiingame.github.io/stapelkoepfe/capybara`
+2. Unten auf das Teilen-Zeichen tippen: ein Kästchen mit einem Pfeil nach oben. Ist keine Leiste zu sehen, kurz auf die Seite tippen. Ab iOS 26 steckt Teilen hinter den drei Punkten neben der Adresse.
+3. In der Liste nach oben wischen, bis „Zum Home-Bildschirm“ kommt, und darauf tippen.
+4. „Als Web-App öffnen“ eingeschaltet lassen und oben rechts auf „Hinzufügen“ tippen.
+5. Auf dem Home-Bildschirm ist jetzt das Capybande-Symbol. Einmal mit Internet darüber öffnen. Danach startet es auch ohne.
+
+**iPhone mit Chrome**
+
+1. Capybande in Chrome öffnen.
+2. Oben in der Adressleiste auf das Teilen-Zeichen tippen.
+3. „Zum Home-Bildschirm“ und dann „Hinzufügen“ wählen. Fehlt der Punkt, Safari nehmen.
+4. Einmal mit Internet über das neue Symbol öffnen.
+
+**Android**
+
+1. Capybande in Chrome öffnen.
+2. Oben rechts auf die drei Punkte tippen.
+3. „App installieren“ oder „Zum Startbildschirm hinzufügen“ wählen und bestätigen.
+4. Einmal mit Internet über das neue Symbol öffnen.
+
+Der Spielstand im Browser zieht nicht mit um, weil Safari und die App auf dem Home-Bildschirm getrennte Speicher haben. Am besten zuerst auf den Home-Bildschirm legen und dann anfangen.
 
 ## Was es gibt
 
 | Ort | Was dort geht |
 |---|---|
-| Wiese | streicheln, Ball werfen, das tägliche Geschenk öffnen, die Landschaft wechseln, Fotos machen |
+| Wiese | streicheln, Ball werfen, das tägliche Geschenk öffnen, die Landschaft wechseln, Fotos machen, Tanzparty |
 | Küche | Essen einkaufen und zum Mund ziehen. Jedes Capybara hat ein Lieblingsessen |
 | Quelle | einseifen und abduschen |
 | Bett | Licht aus, dann wird geschlafen, auch wenn die App zu ist |
-| Schrank | Hüte, Brillen, Schals, Kleidung, Flügel, Fellfarben und ganze Kostüm-Sets anprobieren und kaufen |
-| Spiele | 14 Minispiele in drei Fächern. Sie bringen Münzen |
+| Schrank | Hüte, Brillen, Schals, Kleidung, Flügel, Fellfarben und ganze Kostüm-Sets anprobieren |
+| Spiele | 18 Minispiele in drei Fächern. Sie bringen Münzen |
 
 Zu Hause wohnen bis zu sechs Capybaras, auf der großen Weide bis zu 60 weitere. Sie werden hungrig, müde und schmutzig, aber es kann keins sterben oder weglaufen.
 
-Auf der Wiese gibt es außerdem Tagesaufgaben, Wochenaufgaben und einen Tagesladen, über das Jahr verteilt sechs Feste (zum Beispiel Winterzauber und Gruselnacht) und Stufen, die neue Sachen und Spiele freischalten.
+Auf der Wiese gibt es außerdem Tagesaufgaben, Wochenaufgaben, den Tagesladen, die Boxen, das Trend-Regal, über das Jahr verteilt sechs Feste (zum Beispiel Winterzauber und Gruselnacht) und Stufen, die neue Spiele freischalten.
 
-### Fellvarianten und Mischen
+### Boxen und Tagesladen
 
-Es gibt 32 Fellvarianten in vier Seltenheiten. Zwei Capybaras können im Nest ein Baby bekommen, das Merkmale von beiden mischt. Manchmal kommt eine seltene Mutation dazu. Das Album zeigt, was du schon entdeckt hast.
+Fünf Felle hat jeder von Anfang an. Alle anderen Felle kommen aus der **Fell-Box**, Kostümteile aus der **Kostüm-Box** oder dem **Tagesladen**. Eine Box kostet 500 Münzen, fünf auf einmal 2.500.
 
-![Alle Fellvarianten](docs/varianten.jpg)
+| Seltenheit | Chance pro Box | Doppelt wird zu |
+|---|---|---|
+| Normal | 80 % | ein paar Münzen |
+| Selten | 16 % | mehr Münzen |
+| Episch | 3,5 % | 1.000 Münzen (Fell) |
+| Legendär | 0,5 % | 5.000 Münzen (Fell) |
+
+Spätestens nach 40 Boxen einer Sorte kommt etwas Episches, spätestens nach 200 etwas Legendäres. Das Ergebnis wird gespeichert, bevor die Box aufgeht, Schließen oder Neuladen ändert also nichts.
+
+Der Tagesladen hat jeden Tag 12 Teile, für alle gleich: 2 legendäre, 2 epische, 3 seltene und 5 normale. Eins davon ist das Angebot des Tages mit 30 % Rabatt. Was du schon hast, ist mit „Hast du“ markiert. Während eines Festes kommen Fest-Sachen zuerst. Freunden kann man normale und seltene Teile aus dem heutigen Laden zum vollen Preis schenken.
+
+Es gibt 62 Felle in vier Seltenheiten. Felle, die du noch nicht hast, bleiben im Album geheim. Zwei Capybaras können im Nest ein Baby bekommen, das Merkmale von beiden mischt. Manchmal kommt eine seltene Mutation dazu.
+
+![Album, Boxen und Tagesladen](docs/boxen.jpg)
 
 ### Kostüm-Sets
 
-28 Sets mit je mehreren Teilen, von „normal“ bis „legendär“. Wer ein Set komplett anzieht, bekommt einen eigenen Effekt. Seltene Sets gibt es erst ab einer Stufe und nach Aufgaben. Mit dem Heldenbaukasten stellst du Maske, Umhang, Zeichen, Farben und Superkraft selbst zusammen.
+48 Sets mit zusammen 224 Teilen, von „normal“ bis „legendär“. Wer ein Set komplett anzieht, bekommt einen eigenen Effekt. Mit dem Heldenbaukasten stellst du Maske, Umhang, Zeichen, Farben und Superkraft selbst zusammen.
 
-![Alle Kostüm-Sets](docs/sets.jpg)
+![Kostüm-Sets](docs/sets.jpg)
+
+Dazu kommen 20 Sets zu Popkultur-Themen mit je fünf Teilen (Kopf, Brille oder Gesicht, Hals, Körper, Extra), alle selbst entworfen, ohne Figuren, Logos oder Marken. Keins verdeckt die Augen.
+
+![Die 20 Popkultur-Sets](docs/popkultur.jpg)
 
 ### Spiele
 
 | Fach | Spiele |
 |---|---|
-| Flink | Obstregen, Wolkenhüpfer, Capy-Turm, Kroko-Ritt, Quell-Plumps |
+| Flink | Obstregen, Wolkenhüpfer, Capy-Turm, Kroko-Ritt, Quell-Plumps, Eierklau, Endlos-Therme, Nacht im Wald |
 | Knobeln | Memory, Kistenpacker, Perlenbad, Entenflucht, Aufräumen, Snackpaare, Snackwerkstatt |
-| Mit der Bande | Modenschau (jede Woche ein neues Motto), Riesensocke (ein Gegner pro Woche für die ganze Bande) |
+| Mit der Bande | Modenschau (jede Woche ein neues Motto), Riesensocke (ein Gegner pro Woche für die ganze Bande), Pose nachmachen |
+
+Das Fach „Alle Spiele“ zeigt alle Spiele untereinander, mit Rekord und dem Namen des Capys, das ihn geholt hat. Ganz oben steht dein Spielername. Jeder bekommt am Anfang einen, etwa „Flauschbohne 27“, und kann ihn dort oder in den Einstellungen ändern.
 
 Neue Spiele kommen mit den Stufen dazu. Die Knobelspiele haben Stufen, die schwerer werden, und jeden Tag ein Tagesrätsel. Jede Stufe wird so gebaut, dass sie sicher lösbar ist, die Tests spielen die Lösungen durch. Jedes Spiel merkt sich den Rekord, hat eine kurze Erklärung und eine Pause. Wie viele Münzen es gibt, ist pro Tag begrenzt, damit sich stundenlanges Spielen nicht lohnt.
 
 ![Alle Spiele](docs/spiele.jpg)
+
+Die vier neuen Spiele kommen ab Stufe 13 bis 16:
+
+- **Eierklau:** Eier aus den Nestern holen, solange Gans Gerda nicht hinsieht. Bemalte Eier landen im Album, sonst gibt es nur Münzen.
+- **Endlos-Therme:** durch stille, geheimnisvolle Hallen schwimmen, Steinen und Dampf ausweichen.
+- **Pose nachmachen:** Das Capy macht eine Folge von Posen vor, du machst sie nach. Jede Runde kommt eine dazu.
+- **Nacht im Wald:** zehn Nächte lang das Lagerfeuer am Leben halten. Wind und Regen machen es schwerer.
+
+### Trends
+
+- **Wesen:** Jedes Capy ist frech, schüchtern, verträumt, sportlich, eine Dramaqueen, gemütlich, neugierig oder lieb. Das ändert seine Posen, wie es aufs Antippen reagiert und was es sagt.
+- **Quatsch-Besuch:** Ab und zu schaut ein schräges Capy vorbei, etwa eins mit Toast auf dem Kopf oder eins im Karton. Antippen, bevor es weg ist, dann kommt es ins Album. Zwölf gibt es.
+- **Tanzparty:** Der Knopf mit der Note auf der Wiese lässt die ganze Bande tanzen.
+- **Teilen:** Im Fotomodus gibt es den Clip „Zusammen groß geworden“ (das Capy wächst vom Baby bis heute) und den Jahresrückblick als Bild.
+- **Trend-Regal:** unter Aufgaben. Jeden Monat stehen dort vier neue Sachen: Tänze für die Tanzparty, Sprüche für die Capys und Sticker fürs Album. Keine Kostüme und keine Felle. Neue Regale kommen in `js/trends.js` dazu.
+
+![Trend-Regal und Tanzparty](docs/trends.jpg)
 
 ### Entwicklung
 
@@ -107,7 +162,9 @@ npm test
 | `js/forms.js` | die Formen der Erwachsenen |
 | `js/travel.js`, `js/tripdata.js`, `js/tripview.js` | Reisen, Postkarten und Fundstücke |
 | `js/photo.js` | Fotomodus und Verwandlungsclip |
-| `js/econ.js` | Münzen, Aufgaben, Laden und Feste |
+| `js/econ.js` | Münzen, Aufgaben, Tagesladen und Feste |
+| `js/boxes.js`, `js/boxview.js`, `js/market.js` | Boxen, Chancen und Laden-Fenster |
+| `js/personality.js`, `js/quatsch.js`, `js/eggs.js`, `js/trends.js`, `js/share.js` | Wesen, Quatsch-Besuch, Eier, Trend-Regal, Teilen |
 | `js/save.js`, `js/cloud.js` | speichern auf dem Gerät und, in der Claude-App, zusätzlich im eigenen Konto |
 | `js/install.js`, `sw.js` | Betrieb ohne Internet und neue Versionen |
 | `js/sound.js`, `audio/` | berechnet Töne und Musik und spielt die drei Capy-Laute ab |
@@ -116,6 +173,8 @@ npm test
 | `js/app.js` | verbindet alles |
 
 Stapelköpfe liegt im Ordner darüber. Damit sich beide nicht in die Quere kommen, lässt `../sw.js` diesen Ordner aus.
+
+`node tools/sim.js [Tage] [Anteil Laden]` rechnet nach, wie schnell man bei 20 Minuten am Tag vorankommt: Münzen pro Tag, erste epische und legendäre Sachen, erstes Set, komplette Sammlung.
 
 Die Tests der Freunde laufen ohne Internet gegen nachgebaute Server (`tests/relay.js`).
 

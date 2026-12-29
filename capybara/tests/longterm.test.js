@@ -93,10 +93,11 @@ test('wer auf Reisen ist, zählt beim Platz mit und geht nie verloren', () => {
   const back = S.restore(JSON.parse(JSON.stringify(s)), T0); assert.equal(S.headcount(back), 66);
 });
 
-test('verschenkte Sachen verschwinden auch bei Capys auf der Weide und auf Reisen', () => {
+// Seit Version 4 lässt sich Kleidung aus dem eigenen Schrank nicht mehr verschenken. Getragenes bleibt also überall.
+test('Kleidung bleibt bei Capys auf der Weide und auf Reisen, verschenken geht nur aus dem Laden', () => {
   const s = game(); s.coins = 9999; S.adopt(s, { name: 'Mo', fur: 'honig' }, T0); S.adopt(s, { name: 'Pip', fur: 'honig' }, T0);
   s.wear.stroh = true; const [a, b, c] = s.capys; a.outfit.hat = 'stroh'; b.outfit.hat = 'stroh'; c.outfit.hat = 'stroh'; b.love = 50;
   S.toHerd(s, a.id); V.startTrip(s, b.id, 'strand', T0);
-  assert.equal(S.giveAway(s, 'wear', 'stroh'), true);
-  for (const x of [...S.everyone(s), ...s.trips.map(t => t.capy)]) assert.equal(x.outfit.hat, undefined, x.name);
+  assert.equal(S.giveAway(s, 'wear', 'stroh'), false);
+  for (const x of [...S.everyone(s), ...s.trips.map(t => t.capy)]) assert.equal(x.outfit.hat, 'stroh', x.name);
 });

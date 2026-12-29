@@ -64,13 +64,22 @@ class Play {
     return (this.preview = { key, cells });
   }
   down(x, y) {
-    if (this.over) return; const i = this.tray.findIndex((p, k) => p && Math.abs(x - this.slotX(k)) < this.run.fw / 6.5 && Math.abs(y - this.ty) < 70); if (i < 0) return;
-    this.drag = { p: this.tray[i], i, x, y: y - this.z * 2.2, fx: this.slotX(i), fy: this.ty }; this.lift = 0; this.back = null; play('tap'); buzz('tap');
+    if (this.over) return; const i = this.tray.findIndex((p, k) => p && Math.abs(x - this.slotX(k)) < this.run.fw / 6.5 && Math.abs(y - this.ty) < 70);
+    // Zweite Steuerung: Stein antippen, dann Zielfeld antippen. So tippt der Finger, und das iPhone kann vibrieren.
+    if (i < 0) { if (this.sel) { const d = { p: this.sel.p, i: this.sel.i, x, y }, at = this.target(d); if (at) { this.sel = null; this.drop(d, at); } else { play('no'); buzz('tap'); } } return; }
+    const was = this.sel?.i === i; this.sel = null;
+    this.drag = { p: this.tray[i], i, x, y: y - this.z * 2.2, fx: this.slotX(i), fy: this.ty, sx: x, sy: y, moved: false, was }; this.lift = 0; this.back = null; play('tap'); buzz('tap');
   }
-  move(x, y) { if (this.drag) { this.drag.x = x; this.drag.y = y - this.z * 2.2; } }
+  move(x, y) { const d = this.drag; if (d) { d.x = x; d.y = y - this.z * 2.2; if (Math.hypot(x - d.sx, y - d.sy) > 14) d.moved = true; } }
   up() {
-    const d = this.drag; this.drag = null; this.preview = null; if (!d || this.over) return; const at = this.target(d);
+    const d = this.drag; this.drag = null; this.preview = null; if (!d || this.over) return;
+    if (!d.moved) { this.sel = d.was ? null : { p: d.p, i: d.i }; return; }
+    const at = this.target(d);
     if (!at) { this.back = { p: d.p, x: d.x, y: d.y, i: d.i, t: 0 }; buzz('tap'); return play('no'); }
+    this.drop(d, at);
+  }
+  /** Setzt den Stein und räumt ab. */
+  drop(d, at) {
     const sh = SHAPES[d.p.s], before = [...this.grid]; for (const [dx, dy] of sh) before[(at[1] + dy) * N + at[0] + dx] = d.p.k;
     const r = place(this.grid, sh, at[0], at[1], d.p.k); this.tray[d.i] = null; this.placed++;
     for (const [dx, dy] of sh) this.pops.set((at[1] + dy) * N + at[0] + dx, this.t);
@@ -133,6 +142,7 @@ class Play {
       if (!p || p === d?.p) return; const k = ease((this.t - p.born) / 0.35); if (k <= 0) return;
       const ok = this.canPlace(SHAPES[p.s]), sc = z * 0.55 * spring((this.t - p.born) / 0.35);
       if (this.back?.p === p) { const q = ease(this.back.t / 0.22); return this.piece(c, p, this.back.x + (this.slotX(i) - this.back.x) * q, this.back.y + (this.ty - this.back.y) * q, z * (1 - 0.45 * q), 1); }
+      if (this.sel?.p === p) { const bob = Math.sin(this.t * 6) * 3; flat(c, E(this.slotX(i), this.ty - 14, this.run.fw / 7.5, 52), 'rgba(255,255,255,.55)'); return this.piece(c, p, this.slotX(i), this.ty - 16 + bob, z * 0.68, 1); }
       this.piece(c, p, this.slotX(i), this.ty + (1 - k) * 60, sc, (ok ? 1 : 0.35) * k);
     });
     // Das gezogene Teil wächst beim Hochheben auf volle Größe und wirft einen Schatten
@@ -146,7 +156,7 @@ class Play {
 
 export const kiste = {
   name: 'Kistenpacker', unit: 'Punkte', short: 'Pack das Lager voll!', lives: 0, timed: false, Play,
-  how: 'Zieh die Steine aufs Feld. Volle Reihen und Spalten werden abgeholt. Räumst du immer wieder ab, wächst der Multiplikator: Er hält, solange du innerhalb von drei Zügen wieder etwas abholst. Räumst du das ganze Feld leer, gibt es 300 Extrapunkte und neue Farben. Passt kein Stein mehr hinein, ist die Runde vorbei.',
+  how: 'Zieh die Steine aufs Feld, oder tipp einen Stein an und dann das Feld, wo er hin soll. Volle Reihen und Spalten werden abgeholt. Räumst du immer wieder ab, wächst der Multiplikator: Er hält, solange du innerhalb von drei Zügen wieder etwas abholst. Räumst du das ganze Feld leer, gibt es 300 Extrapunkte und neue Farben. Passt kein Stein mehr hinein, ist die Runde vorbei.',
   thumb(c, w, h) {
     c.fillStyle = THEMES[0].bg[0]; c.fillRect(0, 0, w, h); const z = 18, x0 = 26, y0 = 14;
     cel(c, R(x0 - 4, y0 - 4, 8 * z + 8, 4 * z + 8, 8), '#a86a32', '#8a5226', 0, 0, 3);
