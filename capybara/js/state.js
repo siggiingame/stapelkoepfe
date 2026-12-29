@@ -27,7 +27,7 @@ export const VERSION = 4;
 export const MAX_CAPYS = 6;
 export const MAX_HERD = 60;
 /** Preis für das erste, zweite, dritte … Capybara. Danach bleibt es beim letzten Preis. */
-export const ADOPT_PRICE = [0, 50, 150, 300, 500, 800, 1000, 1200, 1400, 1600];
+export const ADOPT_PRICE = [0, 25, 75, 150, 250, 400, 500, 600, 700, 800];
 export const STATS = ['food', 'fun', 'clean', 'energy'];
 
 /** So viel sinkt ein Wert pro Stunde. Es passiert nie etwas Schlimmes, die Capybaras werden nur unzufrieden. */

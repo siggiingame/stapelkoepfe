@@ -13,7 +13,7 @@ export const FREE_FURS = ['klassisch', 'honig', 'schoko', 'vanille', 'nebel'];
 /** Das Startteil im Schrank. Es kommt nicht in Boxen. */
 export const STARTER = ['yuzu'];
 
-export const BOX_PRICE = 500, MULTI = 5;
+export const BOX_PRICE = 250, MULTI = 5;
 /** Chancen pro Box. Innerhalb einer Stufe ist jedes Teil gleich wahrscheinlich. */
 export const ODDS = { normal: 0.8, selten: 0.16, episch: 0.035, legendaer: 0.005 };
 const DOWN = ['legendaer', 'episch', 'selten', 'normal'];
@@ -21,8 +21,8 @@ const DOWN = ['legendaer', 'episch', 'selten', 'normal'];
 export const PITY_EPIC = 40, PITY_LEG = 200;
 /** So viele Münzen gibt es für etwas, das man schon hat. */
 export const DUPE = {
-  fur: { normal: 75, selten: 200, episch: 1000, legendaer: 5000 },
-  wear: { normal: 75, selten: 150, episch: 500, legendaer: 2000 },
+  fur: { normal: 35, selten: 100, episch: 500, legendaer: 2500 },
+  wear: { normal: 35, selten: 75, episch: 250, legendaer: 1000 },
 };
 
 export const BOXES = {

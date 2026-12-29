@@ -13,7 +13,7 @@ export const TIERS = {
 export const TIER_ORDER = ['normal', 'selten', 'episch', 'legendaer'];
 
 /** Ladenpreis eines Teils: Richtwert der Stufe, je nach Platz etwas mehr oder weniger. */
-export const SHOP_PRICE = { normal: 200, selten: 600, episch: 2000, legendaer: 6000 };
+export const SHOP_PRICE = { normal: 100, selten: 300, episch: 1000, legendaer: 3000 };
 const SLOT_K = { body: 1.25, hat: 1.1, back: 1.1, face: 0.8, neck: 0.75 };
 export const shopPrice = (tier, slot) => Math.round(SHOP_PRICE[tier] * (SLOT_K[slot] || 1) / 10) * 10;
 
