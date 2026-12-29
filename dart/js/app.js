@@ -97,7 +97,7 @@ function begin(cfg, ids, throws = []) {
   store.d.chosen = [...ids]; const names = ids.map(id => store.player(id)?.name ?? '?');
   M = { cfg, ids, names, throws, wait: false, saved: null, base: ids.map(id => { const t = store.stats(id); return [t.s, t.d]; }) }; M.S = play(cfg, names, throws); keep(); stayAwake(true); startTv();
   if (store.d.set.input === 'cam') { cam.empty(); cam.hold(false); cam.start(); if (!store.d.calib) { camera(); return; } }
-  match(); if (!throws.length) announce(['beginnt']);
+  match(); if (!throws.length) { announce(['beginnt']); need(); }
 }
 function resume() { const L = store.d.live; if (!L?.ids?.every(id => store.player(id))) { store.d.live = null; store.save(); return home(); } begin(L.cfg, L.ids, unpack(L.throws)); }
 function keep() { store.d.live = M && M.S.winner === null ? { cfg: M.cfg, ids: M.ids, throws: pack(M.throws) } : null; store.save(); }
@@ -142,8 +142,8 @@ function throwDart(d) {
   const end = L.bust ? ['ueberworfen'] : L.set ? ['satz'] : L.leg ? ['leg'] : L.note ? noteWords(L.note) : M.cfg.average ? [...(each.length ? ['zusammen'] : []), L.points] : [];
   announce([...each, '|', ...end]); if (!M.wait) setTimeout(need, 1300); match();
 }
-/** Sagt an, was der nächste Spieler noch braucht. */
-function need() { const S = M?.S; if (!S || S.winner !== null || S.darts.length || M.cfg.rule !== 'x01') return; const p = S.p[S.turn]; if (p.open && checkout(p.rest, 3, M.cfg.out)) announce(['brauchst', p.rest], true); }
+/** Sagt an, was der nächste Spieler noch braucht, sobald es 180 oder weniger sind. */
+function need() { const S = M?.S; if (!S || S.winner !== null || S.darts.length || M.cfg.rule !== 'x01') return; const p = S.p[S.turn]; if (p.rest <= 180) announce(['brauchst', p.rest], true); }
 /** Die Pfeile sind gezogen. Fehlen welche, gingen sie daneben. */
 function pulled(byHand = false) {
   const S = M.S; cam.hold(false); if (M.wait) { M.wait = false; match(); need(); return; }
@@ -195,7 +195,7 @@ function camera(fresh = false) {
       trouble: () => [h('p', { class: 'big', text: camTrouble }), h('button', { class: 'btn', text: 'Noch einmal versuchen', onclick: () => { camTrouble = ''; cam.start(); draw(); } }), M && h('button', { class: 'btn quiet', text: 'Selbst eintippen', onclick: () => { store.d.set.input = 'keys'; store.save(); match(); } })],
       seek: () => [h('p', { class: 'big', text: 'Ich suche die Scheibe' }), h('p', { class: 'note', text: 'Stell das iPhone auf ein Stativ, schräg von der Seite, ein bis anderthalb Meter entfernt. Die ganze Scheibe muss im Bild sein, ohne Pfeile.' }), h('button', { class: 'btn quiet', text: 'Von Hand einstellen', onclick: byHand })],
       hand: () => [h('p', { class: 'big', text: 'Zieh die vier Kreise auf die Drahtecken' }), h('p', { class: 'note', text: 'Außen am Doppelring, zwischen 5 und 20, 13 und 6, 17 und 3, 8 und 11.' }), h('button', { class: 'btn green', text: 'Passt', onclick: () => { const H = cam.H; leaveHand(); cam.blocked = false; cam.accept(H); draw(); } }), h('button', { class: 'btn quiet', text: 'Automatisch suchen', onclick: () => { leaveHand(); cam.seek(); draw(); } })],
-      watch: () => [h('p', { class: 'big', text: tip }), h('p', { class: 'note', text: 'Das Netz muss genau auf den Drähten liegen und die 20 oben stehen.' }), h('button', { class: 'btn green', text: M ? 'Spielen' : 'Fertig', onclick: () => { cam.empty(); back(); if (M && !M.throws.length) announce(['beginnt']); } }), h('div', { class: 'row' }, h('button', { class: 'btn quiet', text: 'Neu suchen', onclick: () => { cam.blocked = false; cam.seek(); draw(); } }), h('button', { class: 'btn quiet', text: '20 drehen', onclick: () => cam.turn(2) }), h('button', { class: 'btn quiet', text: 'Von Hand', onclick: byHand }))],
+      watch: () => [h('p', { class: 'big', text: tip }), h('p', { class: 'note', text: 'Das Netz muss genau auf den Drähten liegen und die 20 oben stehen.' }), h('button', { class: 'btn green', text: M ? 'Spielen' : 'Fertig', onclick: () => { cam.empty(); back(); if (M && !M.throws.length) { announce(['beginnt']); need(); } } }), h('div', { class: 'row' }, h('button', { class: 'btn quiet', text: 'Neu suchen', onclick: () => { cam.blocked = false; cam.seek(); draw(); } }), h('button', { class: 'btn quiet', text: '20 drehen', onclick: () => cam.turn(2) }), h('button', { class: 'btn quiet', text: 'Von Hand', onclick: byHand }))],
       off: () => [h('p', { class: 'big', text: 'Kamera startet' }), h('p', { class: 'note', text: 'Bitte den Zugriff auf die Kamera erlauben.' })],
     }[mode]().filter(Boolean));
   };
