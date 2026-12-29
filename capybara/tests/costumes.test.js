@@ -21,7 +21,7 @@ test('23 Kostüm-Sets und der Heldenbaukasten, jedes Teil an seinem Platz', () =
     const set = SETS[id]; assert.ok(set, id); assert.ok(set.parts.length >= 3, id);
     const slots = set.parts.map(p => WEAR[p]?.slot); assert.ok(slots.every(Boolean), `${id}: alle Teile gibt es`); assert.equal(new Set(slots).size, slots.length, `${id}: jedes Teil an einem anderen Platz`);
     for (const p of set.parts) assert.equal(WEAR[p].set, id, `${p} gehört zu ${id}`);
-    const sum = set.parts.reduce((a, p) => a + WEAR[p].price, 0); assert.ok(Math.abs(sum - TIERS[set.tier].price) <= 10, `${id}: ${sum} passt zur Stufe`);
+    for (const p of set.parts) assert.equal(WEAR[p].tier, set.tier, `${p} hat die Stufe des Sets`);
     assert.ok(set.fx && set.pose, id);
   }
   const tiers = new Set(NEW.map(id => SETS[id].tier)); assert.deepEqual([...tiers].sort(), ['episch', 'legendaer', 'normal', 'selten']);
@@ -43,11 +43,11 @@ test('jedes Kostüm lässt sich zeichnen, auch mit jedem Heldenbaukasten', () =>
   for (const [part, opt] of Object.entries(K.HERO_OPTIONS)) for (const v of Object.keys(opt.list)) assert.doesNotThrow(() => drawCapy(c, { fur: 'honig', hero: { [part]: v }, outfit }, { t: 2 }), `${part}=${v}`);
 });
 
-test('seltene Sets brauchen eine Stufe oder Aufgabe', () => {
+// Seit Version 4 (Boxen) gibt es keine Stufensperren mehr, und direkt kaufen geht nur im Tagesladen.
+test('Kostümteile lassen sich nicht mehr direkt kaufen, nur im Laden oder aus der Box', () => {
   const s = S.newGame(T0); s.coins = 99999;
-  assert.equal(S.buy(s, 'wear', 'sternhut').why, 'gesperrt'); assert.equal(S.buy(s, 'wear', 'mooshut').why, 'gesperrt');
-  assert.equal(S.buy(s, 'wear', 'zylinder').ok, true);
-  s.level = 8; assert.equal(S.buy(s, 'wear', 'mooshut').ok, true);
+  for (const id of ['sternhut', 'mooshut', 'zylinder']) assert.equal(S.buy(s, 'wear', id).why, 'laden');
+  assert.equal(s.coins, 99999);
 });
 
 test('der Heldenbaukasten wird gespeichert, geprüft und an Freunde geschickt', () => {

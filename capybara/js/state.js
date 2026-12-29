@@ -5,17 +5,20 @@ import { WEAR } from './wear.js';
 import { FUR } from './capy.js';
 import { PLACES } from './rooms.js';
 import { TIERS, SETS, fullSet } from './sets.js';
-import { blankStats, STAT_KEYS, QUESTS, track, gameCoins, canBuy, furUnlocked, eventNow, questsFor, stall, dayKey, weekKey } from './econ.js';
+import { blankStats, STAT_KEYS, QUESTS, track, gameCoins, eventNow, questsFor, stall, dayKey, weekKey } from './econ.js';
 import { SOCK_HP } from './games/socke.js';
 import { cleanHero } from './costumes/herokit.js';
 import { DESTS, FINDS } from './tripdata.js';
 import { FORMS, CARE, FORM_CARE, formOf, careOfGame } from './forms.js';
 import { VARIANTS, cleanGenes, looksOf, variantOf, geneKey, mixName } from './genes.js';
+import { FREE_FURS, blankBoxes, cleanBoxes, cleanUnbox } from './boxes.js';
+export { FREE_FURS };
 export { track };
 
 /** Version 2: neue Preise, Sets, Aufgaben und Tagesladen. Version 3: Erbanlagen, Mischen, große Weide, Album.
+ * Version 4: Fell-Box und Kostüm-Box, Tagesladen mit zwölf Teilen, keine Direktkäufe mehr.
  * Ältere Stände werden beim Laden übernommen. */
-export const VERSION = 3;
+export const VERSION = 4;
 /** So viele Capybaras wohnen zu Hause. Alle weiteren grasen auf der großen Weide und können jederzeit tauschen. */
 export const MAX_CAPYS = 6;
 export const MAX_HERD = 60;
@@ -31,11 +34,7 @@ const HOUR = 3600e3, LONGEST = 24 * 14;
 /** So viele Streicheleinheiten zählen am Stück für Freundschaft und Erfahrung. Alle drei Minuten kommt eine dazu. */
 const CUDDLES = 24, CUDDLES_PER_HOUR = 20;
 
-/** Fellfarben, die von Anfang an zur Auswahl stehen. Der Rest wird gekauft. */
-export const FREE_FURS = ['klassisch', 'honig', 'schoko', 'vanille', 'nebel'];
-/** Fellpreise nach Stufe. Wer ein Fell schon hat, behält es. */
-export const FUR_TIER_PRICE = { normal: 400, selten: 1500, episch: 4500, legendaer: 15000 };
-export const FUR_PRICE = Object.fromEntries(Object.entries(VARIANTS).filter(([id]) => !FREE_FURS.includes(id)).map(([id, v]) => [id, FUR_TIER_PRICE[v.tier]]));
+/** Seit Version 4 kommen Felle nur noch aus der Fell-Box (boxes.js). Wer ein Fell schon gekauft hat, behält es. */
 
 /** Ab so vielen Freundschaftspunkten gibt es das nächste Herz. */
 export const HEARTS = [0, 40, 130, 280, 500];
@@ -82,7 +81,7 @@ export function newGame(now) {
     best: { regen: 0, huepfer: 0, turm: 0, memo: 0 }, plays: 0,
     gift: '', streak: 0,
     sound: true, music: true, voice: true, buzz: true, tips: TIP_START, tipStep: 0, seen: {},
-    stats: blankStats(), sets: {}, q: null, w: null, earn: null, deals: {}, daily: null, boss: null, trips: [], finds: {}, cards: {},
+    stats: blankStats(), sets: {}, boxes: blankBoxes(), unbox: null, q: null, w: null, earn: null, deals: {}, daily: null, boss: null, trips: [], finds: {}, cards: {},
     herd: [], bonds: {}, fed: null, nest: null, album: { v: Object.fromEntries(FREE_FURS.map(f => [f, true])), m: {} },
   };
 }
@@ -230,7 +229,6 @@ export function sleep(s, c, on) {
 const SHELF = {
   food: { list: FOOD, price: id => FOOD[id].price, has: () => false, give: (s, id) => { s.pantry[id] = Math.min(99, (s.pantry[id] || 0) + 1); } },
   wear: { list: WEAR, price: id => WEAR[id].price, has: (s, id) => !!s.wear[id], give: (s, id) => { s.wear[id] = true; } },
-  fur: { list: FUR, price: id => FUR_PRICE[id] ?? 0, has: (s, id) => !!s.furs[id], give: (s, id) => { s.furs[id] = true; } },
   place: { list: PLACES, price: id => PLACES[id].price, has: (s, id) => !!s.places[id], give: (s, id) => { s.places[id] = true; } },
 };
 
@@ -239,11 +237,11 @@ export function buy(s, kind, id, deal = null) {
   if (!q?.list[id]) return { ok: false, why: 'unbekannt' };
   if (q.has(s, id)) return { ok: false, why: 'schon da' };
   if (kind === 'food' && s.pantry[id] >= 99) return { ok: false, why: 'voll' };
-  if (kind === 'wear' && !canBuy(s, id)) return { ok: false, why: 'gesperrt' };
-  if (kind === 'fur' && !furUnlocked(s, VARIANTS[id].tier).ok) return { ok: false, why: 'gesperrt' };
+  // Kostümteile gibt es nur im Tagesladen (mit dessen Preis) oder aus der Kostüm-Box.
+  if (kind === 'wear' && deal === null) return { ok: false, why: 'laden' };
   const price = deal ?? q.price(id);
   if (s.coins < price) return { ok: false, why: 'münzen', missing: price - s.coins };
-  s.coins -= price; q.give(s, id); if (kind === 'fur') s.album.v[id] = true;
+  s.coins -= price; q.give(s, id);
   return { ok: true, ups: addXp(s, kind === 'food' ? 0 : 5), quests: track(s, 'buy', 1, s.t) };
 }
 
@@ -368,14 +366,21 @@ export function openGift(s, now, rnd = Math.random) {
 /** Kleidung, die jeder von Anfang an hat. Sie lässt sich nicht verschenken. */
 export const isBasic = id => id === 'yuzu';
 
-/** Gibt etwas her. kind: 'food' aus der Speisekammer oder 'wear' aus dem Schrank. */
+/** Gibt Essen aus der Speisekammer her. Kleidung aus dem eigenen Schrank lässt sich seit Version 4 nicht mehr verschenken. */
 export function giveAway(s, kind, id) {
-  if (kind === 'food') { if (!known(FOOD, id) || !(s.pantry[id] > 0)) return false; s.pantry[id]--; if (!s.pantry[id]) delete s.pantry[id]; return true; }
-  if (kind !== 'wear' || !known(WEAR, id) || !s.wear[id] || !giftable(id)) return false;
-  const { slot } = WEAR[id]; delete s.wear[id]; for (const c of [...everyone(s), ...(s.trips || []).map(t => t.capy)]) if (c.outfit[slot] === id) delete c.outfit[slot]; return true;
+  if (kind !== 'food' || !known(FOOD, id) || !(s.pantry[id] > 0)) return false;
+  s.pantry[id]--; if (!s.pantry[id]) delete s.pantry[id]; return true;
 }
-/** Episches und Legendäres bleibt beim Besitzer, sonst ließen sich die Preise mit Freunden umgehen. */
+/** Nur Normales und Seltenes darf verschenkt werden, sonst ließen sich Boxen und Laden mit Freunden umgehen. */
 export const giftable = id => known(WEAR, id) && !isBasic(id) && TIERS[WEAR[id].tier]?.gift !== false;
+/** Was man heute für Freunde kaufen kann: normale und seltene Teile aus dem heutigen Laden, zum vollen Preis. */
+export const giftShop = now => stall(null, now).filter(o => giftable(o.id)).map(o => ({ id: o.id, tier: o.tier, price: o.full }));
+/** Bezahlt ein Kleidungsgeschenk aus dem heutigen Laden. Es landet nicht im eigenen Schrank. */
+export function payGift(s, id, now) {
+  const o = giftShop(now).find(x => x.id === id); if (!o) return { ok: false, why: 'weg' };
+  if (s.coins < o.price) return { ok: false, why: 'münzen', missing: o.price - s.coins };
+  s.coins -= o.price; return { ok: true, price: o.price };
+}
 /** Bekommt etwas. Was schon da ist, wird zu wenigen Münzen, damit nichts doppelt im Schrank liegt.
  *  null, wenn diese Version das Geschenk noch nicht kennt oder es nicht verschenkt werden darf. */
 export function receive(s, kind, id) {
@@ -409,6 +414,8 @@ export function restore(raw, now) {
   s.stats = blankStats(); for (const k of STAT_KEYS) s.stats[k] = Math.floor(num(raw.stats?.[k], 0));
   if (!(raw.v >= 2)) s.stats.play = Math.floor(num(raw.plays, 0));
   s.sets = flags(raw.sets, SETS, {});
+  // Ab Version 4: Boxen. Ein Ergebnis, das noch nicht angesehen wurde, bleibt erhalten.
+  s.boxes = cleanBoxes(raw.boxes); s.unbox = cleanUnbox(raw.unbox);
   const day = x => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x);
   s.q = raw.q && day(raw.q.day) && Array.isArray(raw.q.list) ? { day: raw.q.day, list: raw.q.list.filter(x => x && typeof x.id === 'string').slice(0, 3).map(x => ({ id: x.id, n: Math.floor(num(x.n, 0)), got: x.got === true })) } : null;
   if (s.q && !s.q.list.every(x => known(QUESTS, x.id))) s.q = null;

@@ -18,6 +18,8 @@ import { installHint, installSteps, registerWorker, standalone, whenOffline } fr
 import { SETS, TIERS } from './sets.js';
 import * as E from './econ.js';
 import { market } from './market.js';
+import { boxSheet, reveal } from './boxview.js';
+import { secret as secretMark } from './boxart.js';
 import { familySheet } from './familyview.js';
 import { mixName } from './genes.js';
 import { nestLeft } from './family.js';
@@ -93,10 +95,10 @@ const app = {
   enter(room) {
     for (const id of Object.keys(ROOMS)) { const t = $(`t-${id}`); if (id === room) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); }
     const tools = $('tools'), side = $('side'); tools.replaceChildren(); side.replaceChildren(); this.shelfKey = ''; this.bedKey = '';
-    if (room === 'wiese') side.append(h('button', { class: 'round', 'aria-label': 'Landschaft wechseln', icon: 'hill', onclick: () => { play('tap'); placeSheet(); } }), h('button', { class: 'round', id: 'nestbtn', hidden: !this.s.nest, 'aria-label': 'Nest', onclick: () => { play('tap'); familySheet(this, 'mischen'); } }, ico('nest'), h('span', { class: 'badge new', hidden: true, text: '!' })), h('button', { class: 'round', 'aria-label': 'Fotomodus', icon: 'camera', onclick: () => { play('tap'); photoSheet(this); } }), h('button', { class: 'round', id: 'tripbtn', hidden: !this.s.trips?.length, 'aria-label': 'Reisen', onclick: () => { play('tap'); familySheet(this, 'reisen'); } }, ico('trip'), h('span', { class: 'badge new', hidden: true, text: '!' })), h('button', { class: 'round', id: 'questbtn', 'aria-label': 'Aufgaben und Laden', onclick: () => { play('tap'); market(this); } }, ico('quest'), h('span', { class: 'badge new', hidden: true })), h('button', { class: 'round', id: 'friendsbtn', 'aria-label': 'Freunde', onclick: () => openFriends() }, ico('friends'), h('span', { class: 'badge new', hidden: true })));
+    if (room === 'wiese') side.append(h('button', { class: 'round', 'aria-label': 'Landschaft wechseln', icon: 'hill', onclick: () => { play('tap'); placeSheet(); } }), h('button', { class: 'round', id: 'nestbtn', hidden: !this.s.nest, 'aria-label': 'Nest', onclick: () => { play('tap'); familySheet(this, 'mischen'); } }, ico('nest'), h('span', { class: 'badge new', hidden: true, text: '!' })), h('button', { class: 'round', 'aria-label': 'Fotomodus', icon: 'camera', onclick: () => { play('tap'); photoSheet(this); } }), h('button', { class: 'round', id: 'tripbtn', hidden: !this.s.trips?.length, 'aria-label': 'Reisen', onclick: () => { play('tap'); familySheet(this, 'reisen'); } }, ico('trip'), h('span', { class: 'badge new', hidden: true, text: '!' })), h('button', { class: 'round', 'aria-label': 'Boxen', icon: 'box', onclick: () => { play('tap'); boxSheet(this); } }), h('button', { class: 'round', id: 'questbtn', 'aria-label': 'Aufgaben und Laden', onclick: () => { play('tap'); market(this); } }, ico('quest'), h('span', { class: 'badge new', hidden: true })), h('button', { class: 'round', id: 'friendsbtn', 'aria-label': 'Freunde', onclick: () => openFriends() }, ico('friends'), h('span', { class: 'badge new', hidden: true })));
     if (room === 'kueche') { tools.append(h('div', { class: 'shelf', id: 'shelf' })); this.shelf(); dragFood($('shelf')); }
     if (room === 'bett') { tools.append(h('div', { class: 'bedbar', id: 'bedbar' })); this.bedbar(room); }
-    if (room === 'schrank') { tools.append(h('div', { class: 'closet', id: 'closet' })); this.closet(); side.append(h('button', { class: 'round', 'aria-label': 'Zufälliges Outfit', icon: 'dice', onclick: () => this.surprise() }), h('button', { class: 'round', 'aria-label': 'Alles ausziehen', icon: 'naked', onclick: () => this.undress() })); }
+    if (room === 'schrank') { tools.append(h('div', { class: 'closet', id: 'closet' })); this.closet(); side.append(h('button', { class: 'round', 'aria-label': 'Boxen', icon: 'box', onclick: () => { play('tap'); boxSheet(this, this.slot === 'fur' ? 'fur' : 'wear'); } }), h('button', { class: 'round', 'aria-label': 'Zufälliges Outfit', icon: 'dice', onclick: () => this.surprise() }), h('button', { class: 'round', 'aria-label': 'Alles ausziehen', icon: 'naked', onclick: () => this.undress() })); }
     if (room === 'spiele') { tools.append(h('div', { class: 'gamebox', id: 'gamebox' })); this.gameList(); }
     this.measure(room); this.tip(room); this.news();
   },
@@ -141,16 +143,23 @@ const app = {
 
   closet() {
     const el = $('closet'); if (!el) return; const s = this.s, c = S.active(s), old = el.querySelector('.grid'), x = old && el.dataset.slot === this.slot ? old.scrollLeft : 0; el.dataset.slot = this.slot;
-    const cell = (kind, id, name, price, mine, on, art, tier = 'normal', lock = '') => h('button', { class: `cell t-${tier}${mine ? ' mine' : ''}${on ? ' on' : ''}${lock && !mine ? ' locked' : ''}${this.trying?.id === id ? ' try' : ''}`, 'aria-label': `${name}${mine ? on ? ', angezogen' : '' : lock ? `, gesperrt: ${lock}` : `, ${price} Münzen`}`, 'aria-pressed': on ? 'true' : 'false', onclick: () => this.wear(kind, id) }, art, mine ? null : h('span', { class: 'price' }, ico(lock ? 'lock' : 'coin'), String(price)));
-    const cells = this.slot === 'sets' ? this.setCells(cell) : this.slot === 'fur' ? [...(c.genes ? [cell('fur', 'eigen', `Eigenes Fell: ${mixName(c.genes)}`, 0, true, c.fur === 'eigen', T.portrait(document.createElement('canvas'), { fur: 'eigen', genes: c.genes, outfit: {} }, 62), 'normal')] : []),
-      ...Object.keys(FUR).map(id => { const mine = !!s.furs[id], lock = mine ? '' : E.furUnlocked(s, FUR[id].tier).why; return cell('fur', id, FUR[id].name, S.FUR_PRICE[id], mine, c.fur === id, T.portrait(document.createElement('canvas'), { fur: id, outfit: {} }, mine ? 62 : 52), FUR[id].tier, lock); })]
-      : Object.values(WEAR).filter(w => w.slot === this.slot).map(w => { const mine = !!s.wear[w.id], lock = w.set ? E.unlocked(s, w.set).why : ''; return cell('wear', w.id, w.name, w.price, mine, c.outfit[w.slot] === w.id, T.wearThumb(w.id, 64, mine ? 70 : 52), w.tier, lock); });
+    const today = new Set(E.stall(s, Date.now()).map(o => o.id));
+    // Was fehlt, steht grau da. Ein Tipp probiert es an und zeigt, wo es das gibt: Kostüm-Box oder Tagesladen.
+    const cell = (kind, id, name, mine, on, art, tier = 'normal', hint = '') => h('button', { class: `cell t-${tier}${mine ? ' mine' : ' missing'}${on ? ' on' : ''}${this.trying?.id === id ? ' try' : ''}`, 'aria-label': `${name}${mine ? on ? ', angezogen' : '' : hint ? `, ${hint}` : ''}`, 'aria-pressed': on ? 'true' : 'false', onclick: () => this.wear(kind, id) }, art, mine ? null : h('span', { class: 'price' }, ico(today.has(id) ? 'stall' : 'box')));
+    const secret = (id, tier) => { const b = h('button', { class: `cell t-${tier} missing secret${this.trying?.id === id ? ' try' : ''}`, 'aria-label': `Geheimes Fell, ${TIERS[tier].name}. Kommt aus der Fell-Box.`, onclick: () => this.wear('fur', id) }, T.canvas(52, 52, g => { g.translate(26, 26); secretMark(g, tier, 21); })); return b; };
+    const furs = Object.keys(FUR), got = furs.filter(id => s.furs[id]).length;
+    const cells = this.slot === 'sets' ? this.setCells(cell) : this.slot === 'fur' ? [...(c.genes ? [cell('fur', 'eigen', `Eigenes Fell: ${mixName(c.genes)}`, true, c.fur === 'eigen', T.portrait(document.createElement('canvas'), { fur: 'eigen', genes: c.genes, outfit: {} }, 62), 'normal')] : []),
+      ...furs.filter(id => s.furs[id]).map(id => cell('fur', id, FUR[id].name, true, c.fur === id, T.portrait(document.createElement('canvas'), { fur: id, outfit: {} }, 62), FUR[id].tier)),
+      ...furs.filter(id => !s.furs[id]).map(id => secret(id, FUR[id].tier))]
+      : Object.values(WEAR).filter(w => w.slot === this.slot).sort((a, b) => !!s.wear[b.id] - !!s.wear[a.id]).map(w => { const mine = !!s.wear[w.id]; return cell('wear', w.id, w.name, mine, c.outfit[w.slot] === w.id, T.wearThumb(w.id, 64, mine ? 70 : 52), w.tier, today.has(w.id) ? 'heute im Tagesladen' : 'aus der Kostüm-Box'); });
     const t = this.trying, set = t?.kind === 'set' && SETS[t.id], missing = set ? set.parts.filter(p => !s.wear[p]) : [];
-    const price = t && (t.kind === 'fur' ? S.FUR_PRICE[t.id] : set ? missing.reduce((a, p) => a + WEAR[p].price, 0) : WEAR[t.id].price), name = t && (t.kind === 'fur' ? `Fell ${FUR[t.id].name}` : set ? `${set.name}: ${missing.length} ${missing.length === 1 ? 'Teil fehlt' : 'Teile fehlen'}` : WEAR[t.id].name);
-    const lock = t && (set ? E.unlocked(s, t.id).why : t.kind === 'fur' ? E.furUnlocked(s, FUR[t.id].tier).why : WEAR[t.id].set ? E.unlocked(s, WEAR[t.id].set).why : '');
+    const name = t && (t.kind === 'fur' ? `Geheimes Fell (${TIERS[FUR[t.id].tier].name})` : set ? `${set.name}: ${missing.length} ${missing.length === 1 ? 'Teil fehlt' : 'Teile fehlen'}` : WEAR[t.id].name);
+    const shop = t && t.kind === 'wear' && today.has(t.id), wantShop = shop || (set && missing.some(p => today.has(p)));
     if (t) $('tip').hidden = true; else this.tip('schrank');
-    el.replaceChildren(...[t && h('div', { class: `buybar${this.slot === 'body' || set ? ' up' : ''}` }, h('span', { text: name }), lock ? h('span', { class: 'why' }, ico('lock'), lock) : h('button', { class: 'btn small', 'aria-disabled': s.coins < price ? 'true' : null, onclick: () => this.buyTry(price) }, set ? 'Alles kaufen' : 'Kaufen', money(price))),
-      h('div', { class: 'chips', role: 'group', 'aria-label': 'Fächer' }, [...SLOTS, { id: 'sets', name: 'Sets' }, { id: 'fur', name: 'Fell' }].map(q => h('button', { class: 'chip', 'aria-pressed': q.id === this.slot ? 'true' : 'false', onclick: () => { play('tap'); this.slot = q.id; this.stopTry(); this.closet(); } }, q.name))),
+    el.replaceChildren(...[t && h('div', { class: `buybar${this.slot === 'body' || set ? ' up' : ''}` }, h('span', { text: name }),
+      h('div', { class: 'where' }, wantShop ? h('button', { class: 'btn small green', onclick: () => { play('tap'); market(this, 'laden'); } }, ico('stall'), shop ? 'Heute im Laden' : 'Laden') : null,
+        h('button', { class: 'btn small', onclick: () => { play('tap'); boxSheet(this, t.kind === 'fur' ? 'fur' : 'wear'); } }, ico('box'), t.kind === 'fur' ? 'Fell-Box' : 'Kostüm-Box'))),
+      h('div', { class: 'chips', role: 'group', 'aria-label': 'Fächer' }, [...SLOTS, { id: 'sets', name: 'Sets' }, { id: 'fur', name: `Fell ${got}/${furs.length}` }].map(q => h('button', { class: 'chip', 'aria-pressed': q.id === this.slot ? 'true' : 'false', onclick: () => { play('tap'); this.slot = q.id; this.stopTry(); this.closet(); } }, q.name))),
       h('div', { class: 'grid' }, cells)].filter(Boolean));
     el.querySelector('.grid').scrollLeft = x;
     const hero = SETS.held.parts.some(p => s.wear[p]) && (this.slot === 'sets' || Object.values(c.outfit).some(p => SETS.held.parts.includes(p)));
@@ -162,10 +171,10 @@ const app = {
     const order = Object.keys(TIERS);
     return Object.entries(SETS).sort((a, b) => order.indexOf(a[1].tier) - order.indexOf(b[1].tier)).map(([id, set]) => {
       const have = set.parts.filter(p => s.wear[p]).length, all = have === set.parts.length, on = set.parts.every(p => worn.has(p)), outfit = Object.fromEntries(set.parts.map(p => [WEAR[p].slot, p]));
-      const b = cell('set', id, `${set.name}, ${TIERS[set.tier].name}, ${have} von ${set.parts.length}`, `${have}/${set.parts.length}`, all, on, T.portrait(document.createElement('canvas'), { fur: c.fur, genes: c.genes, hero: c.hero, outfit }, 52, { open: 0.3 }), set.tier, E.unlocked(s, id).why);
-      const lock = !all && E.unlocked(s, id).why; b.querySelector('.price')?.remove(); b.classList.add('setcell');
-      b.prepend(h('small', { class: 'setname', text: set.name })); b.append(h('span', { class: 'price' }, ico(lock ? 'lock' : 'set'), `${have}/${set.parts.length}`));
-      b.setAttribute('aria-label', `Set ${set.name}, ${TIERS[set.tier].name}, ${have} von ${set.parts.length} Teilen${on ? ', angezogen' : ''}${lock ? `, gesperrt: ${lock}` : ''}`);
+      const b = cell('set', id, set.name, all, on, T.portrait(document.createElement('canvas'), { fur: c.fur, genes: c.genes, hero: c.hero, outfit }, 52, { open: 0.3 }), set.tier);
+      b.querySelector('.price')?.remove(); b.classList.add('setcell');
+      b.prepend(h('small', { class: 'setname', text: set.name })); b.append(h('span', { class: 'price' }, ico('set'), `${have}/${set.parts.length}`));
+      b.setAttribute('aria-label', `Set ${set.name}, ${TIERS[set.tier].name}, ${have} von ${set.parts.length} Teilen${on ? ', angezogen' : ''}`);
       return b;
     });
   },
@@ -175,7 +184,7 @@ const app = {
     if (kind === 'set') return this.wearSet(id);
     if (kind === 'fur' ? s.furs[id] || (id === 'eigen' && c.genes) : s.wear[id]) {
       this.stopTry(); if (kind === 'fur') { if (c.fur !== id) { c.fur = id; this.stage.dressed(true); } } else { S.dress(s, c, id); if (c.outfit[this.slot] === id) this.dressedSet(); else { play('pop'); me.poke(4); } } this.seen('anziehen'); this.done();
-    } else if (this.trying?.id === id) { this.stopTry(); play('pop'); } else { this.stopTry(); this.trying = { kind, id }; if (kind === 'fur') me.previewFur = id; else me.preview = { [WEAR[id].slot]: id }; play('pop'); me.poke(5); me.do('surprise'); }
+    } else if (this.trying?.id === id) { this.stopTry(); play('pop'); } else { this.stopTry(); this.trying = { kind, id }; if (kind !== 'fur') { me.preview = { [WEAR[id].slot]: id }; me.poke(5); me.do('surprise'); } play('pop'); }
     this.closet();
   },
   /** Ein Set antippen: Hat man alle Teile, wird es angezogen (oder wieder ausgezogen), sonst anprobiert. */
@@ -214,19 +223,9 @@ const app = {
     this.stage.me.do('twirl'); this.stage.aura(r, 60); setTimeout(() => this.stage.aura(r, 40), 500);
     if (r.first) banner(`Verwandlung: ${r.name}!`, 'Dein Capybara verwandelt sich mit Funkeln und einer Drehung.', 'set', () => this.party()); else toast(`Verwandlung: ${r.name}!`, 'set', 1800);
   },
-  buyTry(price) {
-    const { kind, id } = this.trying, s = this.s, c = S.active(s);
-    if (kind === 'set') {
-      const missing = SETS[id].parts.filter(p => !s.wear[p]); if (s.coins < price) return broke({ missing: price - s.coins });
-      let last = null; for (const p of missing) { const r = S.buy(s, 'wear', p); if (!r.ok) return broke(r); last = r; }
-      this.stopTry(); for (const p of SETS[id].parts) c.outfit[WEAR[p].slot] = p; play('buy'); this.pay(); this.dressedSet(); this.seen('anziehen'); this.done(last); return this.closet();
-    }
-    const r = S.buy(s, kind, id); if (!r.ok) return r.why === 'gesperrt' ? toast(kind === 'fur' ? E.furUnlocked(s, FUR[id].tier).why : E.unlocked(s, WEAR[id].set).why, 'lock') : broke(r, price);
-    this.stopTry(); if (kind === 'fur') c.fur = id; else c.outfit[WEAR[id].slot] = id; play('buy'); this.pay(); if (kind === 'fur') this.stage.dressed(true); else this.dressedSet(); this.seen('anziehen'); this.done(r); this.closet();
-  },
   surprise() {
     const s = this.s, c = S.active(s), own = Object.keys(s.wear); this.stopTry(); const before = JSON.stringify(c.outfit); for (let i = 0; i < 8 && JSON.stringify(c.outfit) === before; i++) { c.outfit = {}; for (const { id } of SLOTS) { const list = own.filter(w => WEAR[w].slot === id); if (list.length && Math.random() < (id === 'hat' ? 0.9 : 0.6)) c.outfit[id] = pick(list); } }
-    if (own.length < 3) toast('Kauf ein paar Sachen, dann wird es bunter!', 'schrank'); this.stage.dressed(true); this.done(); this.closet();
+    if (own.length < 3) toast('Hol dir Sachen aus der Kostüm-Box oder dem Tagesladen, dann wird es bunter!', 'schrank'); this.stage.dressed(true); this.done(); this.closet();
   },
   undress() { const c = S.active(this.s); this.stopTry(); c.outfit = {}; play('whoosh'); this.stage.me.do('giggle'); this.done(); this.closet(); },
 
@@ -416,6 +415,8 @@ function arrive() { if (!late || gameOpen() || friends?.visiting) return; const 
 function begin(fresh) {
   const st = app.stage; $('ui').hidden = false; app.enter('wiese'); st.room = 'wiese'; app.refresh(); st.resize(); st.seat(true); st.start(); st.me.jump(420); st.me.do(fresh ? 'yay' : S.need(S.active(app.s)) ? 'wave' : 'yay');
   if (fresh) { app.party(); st.fx.word('Hallo!', 0, -400, { size: 56, life: 1.6 }); }
+  // Wurde beim Öffnen einer Box neu geladen, kommt dasselbe Ergebnis noch einmal, ohne neue Kosten.
+  if (app.s.unbox) { const kind = app.s.unbox.kind; setTimeout(() => reveal(app, () => boxSheet(app, kind)), 700); }
   if (invite || localStorage.getItem('capybande-freunde')) loadFriends().then(() => setTimeout(useInvite, fresh ? 1400 : 500));
   if (!app.s.seen.offline) whenOffline(() => setTimeout(() => { if (app.s.seen.offline) return; app.seen('offline'); toast('Läuft jetzt auch ohne Internet!', 'heart', 3200); }, 5000));
 }

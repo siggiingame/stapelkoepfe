@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 globalThis.Path2D ??= class { addPath() {} ellipse() {} moveTo() {} lineTo() {} arcTo() {} closePath() {} };
 const S = await import('../js/state.js');
 const E = await import('../js/econ.js');
-const { WEAR, OLD_PRICE } = await import('../js/wear.js');
+const { WEAR } = await import('../js/wear.js');
 const { SETS, TIERS, fullSet, setOf } = await import('../js/sets.js');
 
 const T0 = Date.UTC(2026, 11, 29, 9, 0), H = 3600e3, DAY = 24 * H;
@@ -20,45 +20,38 @@ test('ein echter Spielstand aus Version 1 läuft ohne Verlust weiter', () => {
   for (const id of Object.keys(raw.furs)) assert.equal(s.furs[id], true, `Fell ${id} fehlt`);
   assert.deepEqual(s.places, raw.places); assert.equal(s.stats.play, raw.plays);
   assert.ok(s.q.list.length === 3 && s.w.n === 0, 'Aufgaben gibt es auch für alte Stände');
-  // Was schon gekauft war, bleibt, auch wenn es jetzt mehr kostet.
-  assert.ok(WEAR.krone.price > OLD_PRICE.krone && s.wear.krone);
+  // Was schon gekauft war, bleibt, auch seit es Kleidung nur noch aus Box und Laden gibt.
+  assert.ok(s.wear.krone);
   // Ein zweites Laden ändert nichts mehr.
   assert.deepEqual(S.restore(JSON.parse(JSON.stringify(s)), raw.t + H), s);
 });
 
-test('Preisstufen: ein Set kostet so viel wie seine Stufe vorgibt', () => {
-  for (const [id, set] of Object.entries(SETS)) {
-    const sum = set.parts.reduce((a, p) => a + WEAR[p].price, 0), want = set.price ?? TIERS[set.tier].price;
-    assert.ok(Math.abs(sum - want) <= 5 * set.parts.length, `${id}: ${sum} statt ${want}`);
-    for (const p of set.parts) { assert.equal(setOf(p), id); assert.equal(WEAR[p].tier, set.tier); }
-  }
-  assert.ok(TIERS.normal.price <= 500 && TIERS.legendaer.price >= 20000);
-  for (const w of Object.values(WEAR)) assert.ok(w.price >= OLD_PRICE[w.id] * 2 || w.set, `${w.id} ist nicht teurer geworden`);
+// Seit Version 4 hat jedes Teil den Ladenpreis seiner Stufe (Richtwerte aus der Aufgabe: normal 100 bis 300, selten um 600, episch um 2000, legendär um 6000).
+test('Preisstufen: jedes Teil kostet im Laden so viel wie seine Stufe vorgibt', () => {
+  const range = { normal: [100, 300], selten: [400, 800], episch: [1400, 2600], legendaer: [4400, 7600] };
+  for (const [id, set] of Object.entries(SETS)) for (const p of set.parts) { assert.equal(setOf(p), id); assert.equal(WEAR[p].tier, set.tier); }
+  for (const w of Object.values(WEAR)) { const [lo, hi] = range[w.tier]; assert.ok(w.price >= lo && w.price <= hi, `${w.id}: ${w.price} passt nicht zu ${w.tier}`); }
 });
 
 test('ein komplettes Set wird erkannt und zählt einmal', () => {
   const s = start(), c = s.capys[0]; s.coins = 99999;
-  for (const p of SETS.winter.parts) { S.buy(s, 'wear', p); S.dress(s, c, p); }
+  for (const p of SETS.winter.parts) { s.wear[p] = true; S.dress(s, c, p); }
   assert.equal(fullSet(c.outfit).id, 'winter');
   assert.equal(S.checkSet(s, c).first, true); assert.equal(S.checkSet(s, c).first, false); assert.equal(s.stats.sets, 1);
   S.dress(s, c, 'muetze'); assert.equal(fullSet(c.outfit), null, 'ohne Mütze kein Set mehr');
 });
 
-test('gesperrte Sets lassen sich erst ab der nötigen Stufe kaufen', () => {
-  SETS.probe = { name: 'Probe', tier: 'episch', parts: ['krone'] }; WEAR.krone.set = 'probe';
-  try {
-    const s = start(); s.coins = 99999;
-    const lock = E.unlocked(s, 'probe'); assert.equal(lock.ok, false); assert.match(lock.why, /Stufe 15/); assert.match(lock.why, /Tagesaufgaben/);
-    assert.equal(S.buy(s, 'wear', 'krone').why, 'gesperrt');
-    s.level = 15; s.stats.quests = 15; assert.equal(E.unlocked(s, 'probe').ok, true); assert.equal(S.buy(s, 'wear', 'krone').ok, true);
-  } finally { delete SETS.probe; delete WEAR.krone.set; }
+test('keine Stufen- oder Aufgabensperren mehr, alles kommt aus Box oder Laden', () => {
+  for (const id of Object.keys(WEAR)) assert.equal(E.canBuy(id), true, id);
+  const s = start(); s.coins = 99999; assert.equal(S.buy(s, 'wear', 'krone').why, 'laden');
 });
 
 test('der Tagesladen ist für alle am selben Tag gleich und wechselt täglich', () => {
   const a = start(), b = start();
   assert.deepEqual(E.stall(a, T0), E.stall(b, T0 + 2 * H));
   assert.notDeepEqual(E.stall(a, T0).map(o => o.id), E.stall(a, T0 + DAY).map(o => o.id));
-  const [deal, ...rest] = E.stall(a, T0); assert.equal(deal.deal, true); assert.ok(deal.price < WEAR[deal.id].price);
+  const list = E.stall(a, T0), deal = list.find(o => o.deal), rest = list.filter(o => !o.deal);
+  assert.equal(list.filter(o => o.deal).length, 1); assert.ok(deal.price < WEAR[deal.id].price);
   for (const o of rest) assert.equal(o.price, WEAR[o.id].price);
   a.coins = 9999; const before = a.coins; assert.equal(S.buyDeal(a, deal.id, T0).ok, true); assert.equal(a.coins, before - deal.price);
   assert.equal(S.buyDeal(a, 'gibtsnicht', T0).ok, false);
@@ -99,7 +92,7 @@ test('Feste nach Datum, auch über den Jahreswechsel', () => {
 
 test('Geschenke: nichts Episches oder Legendäres, nichts doppelt', () => {
   const s = start(); s.wear.krone = true; WEAR.krone.tier = 'episch';
-  try { assert.equal(S.giftable('krone'), false); assert.equal(S.giveAway(s, 'wear', 'krone'), false); assert.equal(S.receive(s, 'wear', 'krone'), null); }
+  try { assert.equal(S.giftable('krone'), false); assert.equal(S.giveAway(s, 'wear', 'krone'), false); assert.equal(S.receive(s, 'wear', 'krone'), null); assert.ok(!S.giftShop(T0).some(o => o.id === 'krone')); }
   finally { WEAR.krone.tier = 'normal'; }
   s.wear.cap = true; const c0 = s.coins, r = S.receive(s, 'wear', 'cap');
   assert.ok(r.coins > 0 && r.coins <= WEAR.cap.price / 4 + 1, 'Doppeltes wird zu wenigen Münzen'); assert.equal(s.coins, c0 + r.coins);

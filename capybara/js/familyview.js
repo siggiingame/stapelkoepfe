@@ -1,5 +1,6 @@
 // Das Fenster „Familie“: große Weide, Mischen und Album.
 
+import { secret } from './boxart.js';
 import { VARIANTS, MUTATIONS, BASES, FEATURES, looksOf, mixName, describe } from './genes.js';
 import { TIERS } from './sets.js';
 import * as S from './state.js';
@@ -58,7 +59,7 @@ export function familySheet(app, tab = 'weide', back = null) {
     if (a && b) {
       const n = S.bond(s, a.id, b.id), ok = F.canMix(s, a, b), cost = F.mixCost(a, b), hours = F.mixHours(a, b);
       out.push(h('div', { class: 'bondbar' }, ico('heart'), h('span', { text: `Freundschaft ${Math.min(n, S.GOOD_FRIENDS)} von ${S.GOOD_FRIENDS} Tagen` }), h('span', { class: 'meter' }, h('i', { style: `width:${Math.min(100, n / S.GOOD_FRIENDS * 100)}%` }))));
-      out.push(h('h3', { text: 'So könnte das Baby aussehen' }), h('div', { class: 'examples' }, F.examples(a, b).map(g => h('div', { class: 'example' }, pic({ fur: 'eigen', genes: g }, 70), h('small', { text: mixName(g) })))));
+      out.push(h('h3', { text: 'So könnte das Baby aussehen' }), h('div', { class: 'examples' }, F.examples(a, b, 4, s).map(g => h('div', { class: 'example' }, pic({ fur: 'eigen', genes: g }, 70), h('small', { text: mixName(g) })))));
       out.push(h('p', { class: 'note', text: `Mit etwas Glück gibt es eine seltene Mutation, die man nirgends kaufen kann. Das Nest braucht ${hours} Stunden.` }));
       out.push(ok.ok ? h('button', { class: 'btn green wide', onclick: () => { const r = F.startMix(s, a.id, b.id, Date.now()); if (!r.ok) return toast(r.why, 'heart'); play('buy'); app.pay(); app.done(); app.news(); draw(); } }, ico('heart'), 'Ins Nest', money(cost))
         : h('p', { class: 'why' }, ico('lock'), ok.why));
@@ -90,10 +91,12 @@ function nestPic() {
 
 /* ---------- Album ---------- */
 function albumView(s) {
-  const ids = Object.keys(VARIANTS), got = ids.filter(id => s.album.v[id]).length, mixes = Object.entries(s.album.m), mut = MUTATIONS.filter(m => mixes.some(([k]) => k.split('.')[m.k === 'b' ? 0 : 3] === m.v));
+  const ids = Object.keys(VARIANTS), got = ids.filter(id => s.furs[id]).length, mixes = Object.entries(s.album.m), mut = MUTATIONS.filter(m => mixes.some(([k]) => k.split('.')[m.k === 'b' ? 0 : 3] === m.v));
   const cell = (look, name, known, tier) => h('div', { class: `acell${known ? '' : ' unknown'}` }, pic(look, 60), h('small', { text: known ? name : '???' }), tier && known ? tierTag(tier) : null);
-  return [h('div', { class: 'albumtop' }, h('span', {}, h('b', { text: `${got}/${ids.length}` }), ' Varianten'), h('span', {}, h('b', { text: String(mixes.length) }), ' Mischungen'), h('span', {}, h('b', { text: `${mut.length}/${MUTATIONS.length}` }), ' Mutationen')),
-    h('h3', { text: 'Varianten' }), h('div', { class: 'album' }, ids.map(id => cell({ fur: id }, VARIANTS[id].name, !!s.album.v[id], VARIANTS[id].tier))),
+  return [h('div', { class: 'albumtop' }, h('span', {}, h('b', { text: `${got}/${ids.length}` }), ' Felle'), h('span', {}, h('b', { text: String(mixes.length) }), ' Mischungen'), h('span', {}, h('b', { text: `${mut.length}/${MUTATIONS.length}` }), ' Mutationen')),
+    h('h3', { text: 'Felle' }), h('p', { class: 'note', text: 'Felle, die du noch nicht hast, bleiben geheim. Sie kommen aus der Fell-Box.' }),
+    h('div', { class: 'album' }, ids.map(id => s.furs[id] ? cell({ fur: id }, VARIANTS[id].name, true, VARIANTS[id].tier)
+      : h('div', { class: 'acell secret', role: 'img', 'aria-label': `Geheimes Fell, ${TIERS[VARIANTS[id].tier].name}` }, T.canvas(60, 60, g => { g.translate(30, 30); secret(g, VARIANTS[id].tier, 24); }), h('small', { text: '?' })))),
     h('h3', { text: 'Mutationen' }), h('div', { class: 'album' }, MUTATIONS.map(m => { const k = mixes.find(([key]) => key.split('.')[m.k === 'b' ? 0 : 3] === m.v); const g = k ? keyGenes(k[0]) : { b: m.k === 'b' ? m.v : 'klassisch', p: 'keins', e: 'rund', x: m.k === 'x' ? m.v : 'keins' };
       return cell({ fur: 'eigen', genes: g }, m.k === 'b' ? BASES[m.v].name : FEATURES[m.v], !!k, 'legendaer'); })),
     h('h3', { text: 'Deine Mischungen' }), mixes.length ? h('div', { class: 'album' }, mixes.sort((a, b) => b[1].t - a[1].t).map(([k, m]) => cell({ fur: 'eigen', genes: keyGenes(k) }, m.n, true, null)))

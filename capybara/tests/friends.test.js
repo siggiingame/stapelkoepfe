@@ -108,8 +108,9 @@ test('Geschenke: ankommen, einmal auspacken, höchstens fünf am Tag', async t =
   for (let i = 0; i < 4; i++) a.book.give(pk, 'food', 'gras'); assert.equal(a.book.left(pk), 0); assert.throws(() => a.book.give(pk, 'food', 'gras'), code('genug')); w.clock.t += DAY; assert.equal(a.book.left(pk), LIMIT.gifts); a.book.give(pk, 'wear', 'yuzu'); await until(() => b.book.gifts.length === 5);
 });
 
-test('Kleidung verschenken zieht sie aus, Doppeltes wird zu Münzen', () => {
-  const s = S.newGame(T0); S.adopt(s, { name: 'Mochi', fur: 'honig' }, T0); s.wear.krone = true; s.capys[0].outfit = { hat: 'krone' }; assert.equal(S.giveAway(s, 'wear', 'krone'), true); assert.deepEqual(s.capys[0].outfit, {}); assert.equal(s.wear.krone, undefined); assert.equal(S.giveAway(s, 'wear', 'krone'), false);
+// Seit Version 4 kommt Kleidung als Geschenk nur aus dem heutigen Laden, nicht mehr aus dem eigenen Schrank.
+test('Kleidung verschenken geht nur aus dem Laden, Doppeltes wird zu Münzen', () => {
+  const s = S.newGame(T0); S.adopt(s, { name: 'Mochi', fur: 'honig' }, T0); s.wear.krone = true; s.capys[0].outfit = { hat: 'krone' }; assert.equal(S.giveAway(s, 'wear', 'krone'), false); assert.deepEqual(s.capys[0].outfit, { hat: 'krone' }); delete s.wear.krone; s.capys[0].outfit = {}; assert.equal(S.giveAway(s, 'wear', 'krone'), false);
   const m = s.coins; assert.deepEqual(S.receive(s, 'wear', 'krone'), { coins: 0 }); assert.equal(s.wear.krone, true); const r = S.receive(s, 'wear', 'krone'); assert.ok(r.coins > 0); assert.equal(s.coins, m + r.coins);
   s.pantry.gras = 99; assert.ok(S.receive(s, 'food', 'gras').coins > 0); assert.equal(s.pantry.gras, 99); for (const bad of [['food', 'gibtsnicht'], ['food', 'constructor'], ['fell', 'panda'], ['wear', undefined]]) assert.equal(S.receive(s, ...bad), null); assert.equal(S.giveAway(s, 'food', 'constructor'), false);
 });

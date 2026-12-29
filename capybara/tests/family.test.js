@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 globalThis.Path2D ??= class { addPath() {} ellipse() {} moveTo() {} lineTo() {} arcTo() {} closePath() {} rect() {} };
+const BX = await import('../js/boxes.js');
 const S = await import('../js/state.js');
 const F = await import('../js/family.js');
 const G = await import('../js/genes.js');
@@ -16,7 +17,7 @@ function friends(s, days = S.GOOD_FRIENDS) { for (let d = 0; d < days; d++) { s.
 test('32 Varianten, alle mit eigenen Anlagen und gültig', () => {
   assert.equal(Object.keys(G.VARIANTS).length, 32); assert.equal(Object.keys(FUR).length, 32);
   const keys = new Set(Object.values(G.VARIANTS).map(v => G.geneKey(v.genes))); assert.equal(keys.size, 32, 'keine zwei Varianten sehen gleich aus');
-  for (const [id, v] of Object.entries(G.VARIANTS)) { assert.deepEqual(G.cleanGenes(v.genes), v.genes, id); assert.equal(G.variantOf(v.genes), id); assert.ok(S.FREE_FURS.includes(id) || S.FUR_PRICE[id] > 0); }
+  for (const [id, v] of Object.entries(G.VARIANTS)) { assert.deepEqual(G.cleanGenes(v.genes), v.genes, id); assert.equal(G.variantOf(v.genes), id); assert.ok(S.FREE_FURS.includes(id) || BX.pool('fur')[v.tier].includes(id), `${id} kommt aus der Fell-Box`); }
   const count = t => Object.values(G.VARIANTS).filter(v => v.tier === t).length;
   assert.equal(count('episch'), 5); assert.equal(count('legendaer'), 3);
 });
@@ -55,7 +56,7 @@ test('Babys kommen auf die Weide, wenn zu Hause alles voll ist, und niemand geht
 });
 
 test('Album: Varianten und Mischungen werden eingetragen und bleiben beim Laden', () => {
-  const s = start(); s.level = 30; S.buy(s, 'fur', 'tiger'); assert.ok(s.album.v.tiger);
+  const s = start(); BX.BOXES.fur.give(s, 'tiger'); assert.ok(s.album.v.tiger && s.furs.tiger);
   const c = s.capys[0]; c.fur = 'eigen'; c.genes = { b: 'minze', p: 'tiger', e: 'spitz', x: 'blatt' }; assert.equal(S.discover(s, c), true); assert.equal(S.discover(s, c), false);
   const back = S.restore(JSON.parse(JSON.stringify(s)), T0 + H); assert.ok(back.album.v.tiger); assert.equal(Object.keys(back.album.m).length, 1);
 });
