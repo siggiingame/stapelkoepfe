@@ -1,7 +1,7 @@
 // Das Capybara von vorne. Nullpunkt ist die Mitte auf dem Boden, nach oben sind es rund 325 Einheiten.
 
 import { INK, P, E, R, ink, line, flat, inside, at, cel, starPath, HEART, clamp } from './pen.js';
-import { WEAR, TOWEL } from './wear.js';
+import { WEAR, TOWEL, LOOK } from './wear.js';
 import { VARIANTS } from './genes.js';
 import { coatOf, drawPattern, drawEar, drawTop, drawFace, heartCheeks, drawHeartCheek, drawSparkle, drawHalo, irisOf, solidBelly } from './coat.js';
 
@@ -124,7 +124,7 @@ function mud(c, where, dirt) {
 
 /** Zeichnet ein Capybara. look: { fur, outfit }, pose: Teilmenge von REST. */
 export function drawCapy(c, look, pose) {
-  const p = { ...REST, ...pose }, f = coatOf(look);
+  const p = { ...REST, ...pose }, f = coatOf(look); LOOK.cur = look;
   const lx = p.lookX, ly = p.lookY, o = look.outfit || {};
   const hat = p.topper || (p.towel ? TOWEL : WEAR[o.hat]), face = WEAR[o.face], neck = WEAR[o.neck], body = WEAR[o.body], back = WEAR[o.back];
   c.save();

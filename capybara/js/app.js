@@ -20,6 +20,7 @@ import { market } from './market.js';
 import { familySheet } from './familyview.js';
 import { mixName } from './genes.js';
 import { nestLeft } from './family.js';
+import { HERO_OPTIONS, cleanHero, POWERS } from './costumes/herokit.js';
 
 const $ = id => document.getElementById(id);
 const pick = list => list[Math.floor(Math.random() * list.length)];
@@ -148,13 +149,16 @@ const app = {
       h('div', { class: 'chips', role: 'group', 'aria-label': 'Fächer' }, [...SLOTS, { id: 'sets', name: 'Sets' }, { id: 'fur', name: 'Fell' }].map(q => h('button', { class: 'chip', 'aria-pressed': q.id === this.slot ? 'true' : 'false', onclick: () => { play('tap'); this.slot = q.id; this.stopTry(); this.closet(); } }, q.name))),
       h('div', { class: 'grid' }, cells)].filter(Boolean));
     el.querySelector('.grid').scrollLeft = x;
+    const hero = SETS.held.parts.some(p => s.wear[p]) && (this.slot === 'sets' || Object.values(c.outfit).some(p => SETS.held.parts.includes(p)));
+    let hb = $('herobtn'); if (!hb) { hb = h('button', { class: 'round', id: 'herobtn', 'aria-label': 'Held bauen', icon: 'hero', onclick: () => this.heroSheet() }); $('side').prepend(hb); } hb.hidden = !hero;
   },
   /** Die Sets im Schrank: ein Bild mit allen Teilen, wie viele schon da sind, und was sie freischalten. */
   setCells(cell) {
     const s = this.s, c = S.active(s), worn = new Set(Object.values(c.outfit));
-    return Object.entries(SETS).map(([id, set]) => {
+    const order = Object.keys(TIERS);
+    return Object.entries(SETS).sort((a, b) => order.indexOf(a[1].tier) - order.indexOf(b[1].tier)).map(([id, set]) => {
       const have = set.parts.filter(p => s.wear[p]).length, all = have === set.parts.length, on = set.parts.every(p => worn.has(p)), outfit = Object.fromEntries(set.parts.map(p => [WEAR[p].slot, p]));
-      const b = cell('set', id, `${set.name}, ${TIERS[set.tier].name}, ${have} von ${set.parts.length}`, `${have}/${set.parts.length}`, all, on, T.portrait(document.createElement('canvas'), { fur: c.fur, genes: c.genes, outfit }, 52, { open: 0.3 }), set.tier, E.unlocked(s, id).why);
+      const b = cell('set', id, `${set.name}, ${TIERS[set.tier].name}, ${have} von ${set.parts.length}`, `${have}/${set.parts.length}`, all, on, T.portrait(document.createElement('canvas'), { fur: c.fur, genes: c.genes, hero: c.hero, outfit }, 52, { open: 0.3 }), set.tier, E.unlocked(s, id).why);
       const lock = !all && E.unlocked(s, id).why; b.querySelector('.price')?.remove(); b.classList.add('setcell');
       b.prepend(h('small', { class: 'setname', text: set.name })); b.append(h('span', { class: 'price' }, ico(lock ? 'lock' : 'set'), `${have}/${set.parts.length}`));
       b.setAttribute('aria-label', `Set ${set.name}, ${TIERS[set.tier].name}, ${have} von ${set.parts.length} Teilen${on ? ', angezogen' : ''}${lock ? `, gesperrt: ${lock}` : ''}`);
@@ -182,10 +186,29 @@ const app = {
     this.closet();
   },
   /** Prüft nach dem Anziehen, ob ein Set komplett ist, und feiert das. */
+  /** Heldenbaukasten: Maske, Umhang, Zeichen, Farben und Superkraft auswählen und gleich sehen. */
+  heroSheet() {
+    const c = S.active(this.s), art = h('canvas', { class: 'heroart', width: 300, height: 360 }), g = art.getContext('2d');
+    const paint = () => { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 300, 360); g.translate(150, 340); g.scale(0.62, 0.62); drawCapy(g, { fur: c.fur, genes: c.genes, hero: c.hero, outfit: Object.fromEntries(SETS.held.parts.map(p => [WEAR[p].slot, p])) }, { open: 0.3, t: 1 }); };
+    const rows = Object.entries(HERO_OPTIONS).map(([part, opt]) => h('div', { class: 'herorow' }, h('b', { text: opt.name }), h('div', { class: 'chips', role: 'group', 'aria-label': opt.name }, Object.entries(opt.list).map(([v, name]) => h('button', {
+      class: 'chip', 'aria-pressed': cleanHero(c.hero)[part] === v ? 'true' : 'false',
+      onclick: e => { play('tap'); S.setHero(c, part, v); for (const b of e.currentTarget.parentNode.children) b.setAttribute('aria-pressed', b === e.currentTarget ? 'true' : 'false'); paint(); this.save(); if (part === 'k' && S.checkSet(this.s, c)?.hero) { this.stage.me.do(POWERS[v].pose); this.stage.aura({ fx: POWERS[v].fx }, 26); } },
+    }, name)))));
+    paint(); sheet('Heldenbaukasten', h('div', { class: 'herokit' }, art, h('p', { class: 'muted', text: 'Stell deinen eigenen Helden zusammen. Die Superkraft bestimmt Effekt und Pose.' }), ...rows));
+  },
   dressedSet() {
-    const c = S.active(this.s), r = S.checkSet(this.s, c); this.stage.dressed(!r); if (!r) return;
+    const c = S.active(this.s); let r = S.checkSet(this.s, c); this.stage.dressed(!r); if (!r) return;
+    if (r.hero) r = { ...r, ...POWERS[cleanHero(c.hero).k] };
+    if (r.transform) return this.transform(r);
     this.stage.me.do(r.pose); this.stage.aura(r, 26); play('level');
     if (r.first) banner(`${r.name} komplett!`, 'Dein Capybara zeigt jetzt einen eigenen Effekt und eine eigene Pose.', 'set', () => this.party()); else toast(`${r.name} komplett!`, 'set', 1600);
+  },
+  /** Die große Verwandlung: ein heller Blitz, eine Drehung und ein Funkenregen. */
+  transform(r) {
+    const stage = document.getElementById('stage') || document.body, flash = h('div', { class: 'flash', 'aria-hidden': 'true' });
+    stage.append(flash); setTimeout(() => flash.remove(), 1200); play('level');
+    this.stage.me.do('twirl'); this.stage.aura(r, 60); setTimeout(() => this.stage.aura(r, 40), 500);
+    if (r.first) banner(`Verwandlung: ${r.name}!`, 'Dein Capybara verwandelt sich mit Funkeln und einer Drehung.', 'set', () => this.party()); else toast(`Verwandlung: ${r.name}!`, 'set', 1800);
   },
   buyTry(price) {
     const { kind, id } = this.trying, s = this.s, c = S.active(s);

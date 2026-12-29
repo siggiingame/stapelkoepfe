@@ -130,7 +130,7 @@ export class Actor {
     const p = this.pose(); c.save();
     if (shadow) { const k = 1 - Math.min(0.55, this.hop / 300); flat(c, E(0, 2, 138 * k, 17 * k), '#2b1a10', 0.2); }
     if (this.holding) p.holding = q => this.holding(q);
-    drawCapy(c, this.previewFur ? { fur: this.previewFur, outfit: this.outfit() } : { fur: this.capy.fur, genes: this.capy.genes, outfit: this.outfit() }, p);
+    drawCapy(c, this.previewFur ? { fur: this.previewFur, hero: this.capy.hero, outfit: this.outfit() } : { fur: this.capy.fur, genes: this.capy.genes, hero: this.capy.hero, outfit: this.outfit() }, p);
     c.translate(0, -this.hop);
     if (this.foam.length) {
       c.fillStyle = '#6fb9d6'; for (const b of this.foam) { c.beginPath(); c.arc(b.x, b.y, b.r + 2.6, 0, TAU); c.fill(); }

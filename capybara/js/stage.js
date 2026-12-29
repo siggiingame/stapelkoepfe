@@ -13,6 +13,7 @@ import { play, showerSound, musicMode } from './sound.js';
 import { pace } from './pace.js';
 import * as S from './state.js';
 import { fullSet } from './sets.js';
+import { POWERS, cleanHero } from './costumes/herokit.js';
 import { eventNow } from './econ.js';
 
 /** Je Raum: Größe des Capybaras, freier Platz darunter und wie viel Höhe es mindestens braucht. */
@@ -126,7 +127,7 @@ export class Stage {
       if (a.move) { const m = a.move; m.k = Math.min(1, m.k + dt / 0.55); const e = m.k < 0.5 ? 2 * m.k * m.k : 1 - Math.pow(-2 * m.k + 2, 2) / 2; a.x = lerp(m.x0, m.x, e); a.y = lerp(m.y0, m.y, e) - Math.sin(m.k * Math.PI) * 70; a.s = lerp(m.s0, m.s, e); if (m.k >= 1) { a.move = null; a.poke(5); } }
       a.update(dt);
       // Komplettes Set: eigener Effekt ab und zu, und die eigene Pose kommt öfter dran.
-      const key = JSON.stringify(a.outfit()); if (key !== a.setKey) { a.setKey = key; a.set = fullSet(a.outfit()); a.setPose = a.set?.pose || null; }
+      const key = JSON.stringify(a.outfit()) + JSON.stringify(c.hero || ''); if (key !== a.setKey) { a.setKey = key; const set = fullSet(a.outfit()); a.set = set?.hero ? { ...set, ...POWERS[cleanHero(c.hero).k] } : set; a.setPose = a.set?.pose || null; }
       if (a.set && !c.sleeping && Math.random() < dt * 2.2 * pace.quality) { const [x, y] = a.spot(0, 0); this.fx.aura(a.set.fx, x, y, 140 * a.size, 340 * a.size, 1); }
       if (c.sleeping) { a.z = (a.z || 0) - dt; if (a.z <= 0) { a.z = 1.5; this.fx.zzz(...a.spot(86, -330)); if (a === me && this.room === 'bett') { this.snooze = (this.snooze + 1) % 2; if (this.snooze) play('snore'); } } }
     }

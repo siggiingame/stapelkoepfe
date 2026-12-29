@@ -29,6 +29,7 @@ export class Effects {
       else if (kind === 'bubble') this.bubbles(o.x, o.y, 1);
       else if (kind === 'note') this.notes(o.x, o.y);
       else if (kind === 'confetti') this.add('confetti', o.x, y - h, { vx: rand(-40, 40), vy: rand(40, 120), g: 60, life: rand(1.4, 2.2), s: rand(6, 10), vr: rand(-6, 6), col: pick(['#ff6f91', '#ffd23f', '#6fe0d2', '#b67cff', '#7ccf5f']) });
+      else if (kind === 'bat') this.add('bat', o.x, o.y, { ...up, vx: rand(-60, 60), s: rand(0.7, 1.1) });
       else if (kind === 'pixel') this.add('pixel', o.x, o.y, { ...up, s: rand(6, 11), col: col || pick(['#4fb3ff', '#7ccf5f', '#ffd23f', '#ff6f91']) });
       else this.add(kind, o.x, o.y, up);
     }
@@ -64,6 +65,7 @@ export class Effects {
           break;
         case 'spark': { const k = p.s * (0.6 + 0.4 * Math.sin(p.t * 14)); c.scale(k, k); flat(c, starPath(9, 0.28), p.col || '#fff6b0'); flat(c, E(0, 0, 2.4), '#fff'); break; }
         case 'ember': { flat(c, E(0, 0, p.s * 1.8), '#ff7b2e', 0.35); flat(c, E(0, 0, p.s), p.col || '#ffd23f'); break; }
+        case 'bat': { c.scale(p.s, p.s * (0.7 + 0.3 * Math.abs(Math.sin(p.t * 16)))); flat(c, P('M0 4 C-6 -2 -12 -8 -22 -6 C-18 -2 -18 2 -20 6 C-14 4 -8 6 0 10 C8 6 14 4 20 6 C18 2 18 -2 22 -6 C12 -8 6 -2 0 4Z'), '#3b3346'); break; }
         case 'pixel': c.fillStyle = p.col || '#4fb3ff'; c.fillRect(-p.s / 2, -p.s / 2, p.s, p.s); c.strokeStyle = INK; c.lineWidth = 2; c.strokeRect(-p.s / 2, -p.s / 2, p.s, p.s); break;
         case 'coin': { c.scale(Math.cos(p.t * 9) * p.s, p.s); ink(c, E(0, 0, 12), '#ffd23f', 3.4); flat(c, E(0, 0, 6), '#ffb52e'); break; }
       }

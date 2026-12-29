@@ -6,6 +6,7 @@
 // So geht nichts verloren, auch wenn einer lange offline ist, und es sammelt sich nichts an.
 
 import { OLD_FURS, looksOf, nearestOld, cleanGenes } from '../genes.js';
+import { cleanHero } from '../costumes/herokit.js';
 import { restore, hearts, today, cleanName, HEARTS, MAX_CAPYS } from '../state.js';
 
 /** Eigene Zettelart im Nostr-Netz. Je Absender und Adresse bleibt nur der neueste liegen. */
@@ -38,7 +39,7 @@ const whole = v => Number.isSafeInteger(v) && v > 0 ? v : 0;
 export const cleanText = text => [...String(text ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069]+/g, ' ').replace(/\s+/g, ' ').trim()].slice(0, LIMIT.text).join('').trim();
 
 /** So sehen andere meine Bande: Namen, Fell, Kleidung und Herzen, sonst nichts. */
-export const profileOf = (s, name) => ({ v: 1, n: name, l: s.level, p: s.place, a: Math.max(0, s.capys.findIndex(c => c.id === s.active)), c: s.capys.map(c => ({ i: c.id, n: c.name, ...furFor(c), o: { ...c.outfit }, h: hearts(c), b: c.born })) });
+export const profileOf = (s, name) => ({ v: 1, n: name, l: s.level, p: s.place, a: Math.max(0, s.capys.findIndex(c => c.id === s.active)), c: s.capys.map(c => ({ i: c.id, n: c.name, ...furFor(c), o: { ...c.outfit }, ...(c.hero ? { k: { ...c.hero } } : {}), h: hearts(c), b: c.born })) });
 /** Alte Versionen kennen nur die ersten zwölf Felle: Sie bekommen das ähnlichste davon, neue Versionen zusätzlich die Erbanlagen. */
 function furFor(c) { if (OLD_FURS.includes(c.fur)) return { f: c.fur }; const g = looksOf(c); return { f: nearestOld(g), g: { ...g } }; }
 
@@ -47,7 +48,7 @@ export function guestState(p, now) {
   if (!p || typeof p !== 'object' || !Array.isArray(p.c)) return null; const wear = {};
   const capys = p.c.slice(0, MAX_CAPYS).filter(c => c && typeof c === 'object').map(c => {
     const o = c.o && typeof c.o === 'object' ? c.o : {}; for (const id of Object.values(o)) if (typeof id === 'string') wear[id] = true;
-    const g = cleanGenes(c.g); return { id: typeof c.i === 'string' ? c.i.slice(0, 24) : '', name: c.n, fur: g ? 'eigen' : c.f, ...(g ? { genes: g } : {}), outfit: o, born: c.b, love: HEARTS[Math.min(HEARTS.length, whole(c.h) || 1) - 1], food: 90, fun: 90, clean: 100, energy: 100 };
+    const g = cleanGenes(c.g); return { id: typeof c.i === 'string' ? c.i.slice(0, 24) : '', name: c.n, fur: g ? 'eigen' : c.f, ...(g ? { genes: g } : {}), ...(c.k ? { hero: cleanHero(c.k) } : {}), outfit: o, born: c.b, love: HEARTS[Math.min(HEARTS.length, whole(c.h) || 1) - 1], food: 90, fun: 90, clean: 100, energy: 100 };
   });
   const s = restore({ capys, wear, places: { [p.p]: true }, place: p.p, level: p.l, t: now }, now); if (!s) return null;
   s.gift = today(now); s.active = (s.capys[p.a] || s.capys[0]).id; return s;

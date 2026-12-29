@@ -6,6 +6,7 @@ import { FUR } from './capy.js';
 import { PLACES } from './rooms.js';
 import { TIERS, SETS, fullSet } from './sets.js';
 import { blankStats, STAT_KEYS, QUESTS, track, gameCoins, canBuy, furUnlocked, eventNow, questsFor, stall, dayKey } from './econ.js';
+import { cleanHero } from './costumes/herokit.js';
 import { VARIANTS, cleanGenes, looksOf, variantOf, geneKey, mixName } from './genes.js';
 export { track };
 
@@ -239,6 +240,9 @@ export function dress(s, c, id) {
 }
 
 /** Trägt das Capybara gerade ein komplettes Set? Beim ersten Mal zählt es für die Meilensteine. */
+/** Stellt den Heldenbaukasten eines Capybaras um. Nur bekannte Teile werden übernommen. */
+export function setHero(c, part, value) { c.hero = cleanHero({ ...c.hero, [part]: value }); return c.hero; }
+
 export function checkSet(s, c) {
   const set = fullSet(c.outfit); if (!set) return null;
   const first = !s.sets[set.id]; if (first) { s.sets[set.id] = true; track(s, 'sets', 1, s.t); }
@@ -365,6 +369,7 @@ export function restore(raw, now) {
     n.love = num(c.love, 0, 0, 9999); n.cuddle = num(c.cuddle, CUDDLES, 0, CUDDLES); n.sleeping = c.sleeping === true; n.rested = c.rested === true;
     if (known(FOOD, c.fav)) n.fav = c.fav; n.favKnown = c.favKnown === true;
     for (const [slot, id] of Object.entries(c.outfit || {})) if (known(WEAR, id) && WEAR[id].slot === slot && s.wear[id]) n.outfit[slot] = id;
+    if (c.hero) n.hero = cleanHero(c.hero);
     return n;
   });
   // Niemand geht verloren: Wer zu Hause keinen Platz hat, grast auf der Weide.
