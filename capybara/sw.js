@@ -2,7 +2,7 @@
 // Nach jeder Änderung an der App einmal `npm run stamp` ausführen, sonst bekommt niemand die neue Version.
 
 /* stamp */
-const VERSION = '1EtCX4hOgq';
+const VERSION = 'F7fIdeYkOj';
 const FILES = {
   './': 'sha256-38vOdKgoUDY1VuL5gQga495eEATkLfjH/awFwyUopPA=',
   'manifest.webmanifest': 'sha256-tMZnUUFcDOXHd61X631XnNqm7HFJXKP5A6/hJ9ZzhsI=',
@@ -49,7 +49,7 @@ const FILES = {
   'js/games/memo.js': 'sha256-Rsy1eFJ2V0uIb5RBDDfdaYMtpMye6bzSym6f2BIfJNw=',
   'js/games/modenschau.js': 'sha256-FGNXC66/xgDEuE8MgrYoO6iEDEILQJr/CYLW0aGWWco=',
   'js/games/paare.js': 'sha256-QawwvdtqLtaVLnGaqtmztP3sR/BKflCFOjbd9/CgaYw=',
-  'js/games/perlen.js': 'sha256-Vei4fAN04h9YrSxLnDF/TAPKkOMyY97RMY+SzjJmCk8=',
+  'js/games/perlen.js': 'sha256-kBUScBbO2GY3ODIk/v3fizzqxUW5xqZ26QekZN6P92w=',
   'js/games/pfeile.js': 'sha256-02OWbVtMU0GdxgWtq1WJnrkskMsQyh74rD2vyM6iRh4=',
   'js/games/plumps.js': 'sha256-Jcpi0Gn/dZ/T1IfiAHpmcabmc2+E9T6BNBwU9Zbt4Jg=',
   'js/games/regen.js': 'sha256-jX9BzPztZfCG6ySQQ/OMUCDFeYEtfdsAH30wjWtTrZ4=',

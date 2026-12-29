@@ -33,7 +33,7 @@ class Play {
   move() {}
   down(x, y) {
     if (this.done) return;
-    if (hit(this.undoBtn, x, y)) { const m = this.moves.pop(); if (!m) return play('no'); this.tubes = m; this.pick = -1; this.hint = null; this.stuck = null; return play('tap'); }
+    if (hit(this.undoBtn, x, y)) { const m = this.moves.pop(); if (!m) return play('no'); this.tubes = m; this.pick = -1; this.hint = null; play('tap'); return this.judge(); }
     if (hit(this.resetBtn, x, y)) { this.tubes = this.start.map(t => [...t]); this.moves = []; this.pick = -1; this.hint = null; this.stuck = null; return play('whoosh'); }
     if (hit(this.tipBtn, x, y)) return this.tip();
     const z = this.z, i = this.spots.findIndex(s => Math.abs(x - s.x) < 32 * z && y < s.y + 16 * z && y > s.y - (TUBE * (BALL + GAP) + 60) * z); if (i < 0) { this.pick = -1; return; }
@@ -49,7 +49,7 @@ class Play {
   /** Nach jedem Zug: Lässt sich die Stufe von hier aus überhaupt noch schaffen? Wenn nicht, ist sie verloren. */
   judge() {
     const path = solvePerlen(this.tubes, 200000); if (path || solvePerlen.ranOut) { this.stuck = null; return; }
-    this.stuck = this.options() ? 'sackgasse' : 'leer'; this.hint = null; play('over'); buzz('over');
+    const was = this.stuck; this.stuck = this.options() ? 'sackgasse' : 'leer'; this.hint = null; if (was) return; play('over'); buzz('over');
     this.run.shake(5);
   }
   /** Gibt es noch einen sinnvollen Zug? Eine einfarbige Flasche in eine leere zu kippen zählt nicht. */
