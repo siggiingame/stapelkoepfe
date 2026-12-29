@@ -52,7 +52,8 @@ function home() {
 function settings() {
   const s = store.d.set, flip = (key, text) => h('div', { class: 'opt' }, h('span', { text }), seg([[true, 'An'], [false, 'Aus']], s[key], v => { s[key] = v; setSound(s); store.save(); }));
   sheet('Einstellungen', close => [
-    h('div', { class: 'opt' }, h('span', { text: 'Punkte ansagen' }), seg([['all', 'Jeden Pfeil'], ['sum', 'Nur die Summe'], [false, 'Aus']], s.voice, v => { s.voice = v; setSound(s); store.save(); say(v === 'all' ? 'Triple 20' : '60'); })), flip('sound', 'Töne'),
+    h('div', { class: 'opt' }, h('span', { text: 'Punkte ansagen' }), seg([['all', 'Jeden Pfeil'], ['sum', 'Nur die Summe'], [false, 'Aus']], s.voice, v => { s.voice = v; setSound(s); store.save(); sample(); })), store.d.tv ? h('div', { class: 'opt' }, h('span', { text: 'Ansage kommt aus' }), seg([['phone', 'iPhone'], ['tv', 'Fernseher']], s.speaker ?? 'phone', v => { s.speaker = v; store.save(); sample(); })) : '',
+    h('button', { class: 'btn quiet', onclick: sample }, 'Ansage testen'), flip('sound', 'Töne'),
     h('div', { class: 'opt' }, h('span', { text: 'Beim Selbst-Eintippen' }), seg([['one', 'Jeden Pfeil'], ['sum', 'Summe je Runde']], s.entry, v => { s.entry = v; store.save(); })),
     h('button', { class: 'btn quiet', onclick: () => { close(); camera(true); } }, ico('cam'), 'Kamera einrichten'),
     h('div', { class: 'row' }, h('button', { class: 'btn quiet', text: 'Daten sichern', onclick: backup }), h('button', { class: 'btn quiet', text: 'Sicherung laden', onclick: () => { const f = h('input', { type: 'file', accept: '.json,application/json' }); f.onchange = async () => { const ok = f.files[0] && store.restore(await f.files[0].text()); toast(ok ? 'Sicherung geladen' : 'Das ist keine Sicherung von Dartblick'); if (ok) { close(); home(); } }; f.click(); } })),
@@ -95,7 +96,7 @@ function begin(cfg, ids, throws = []) {
   store.d.chosen = [...ids]; const names = ids.map(id => store.player(id)?.name ?? '?');
   M = { cfg, ids, names, throws, wait: false, saved: null, base: ids.map(id => { const t = store.stats(id); return [t.s, t.d]; }) }; M.S = play(cfg, names, throws); keep(); stayAwake(true); startTv();
   if (store.d.set.input === 'cam') { cam.empty(); cam.hold(false); cam.start(); if (!store.d.calib) { camera(); return; } }
-  match(); if (!throws.length) say(`${names[0]} beginnt`);
+  match(); if (!throws.length) announce(['beginnt']);
 }
 function resume() { const L = store.d.live; if (!L?.ids?.every(id => store.player(id))) { store.d.live = null; store.save(); return home(); } begin(L.cfg, L.ids, unpack(L.throws)); }
 function keep() { store.d.live = M && M.S.winner === null ? { cfg: M.cfg, ids: M.ids, throws: pack(M.throws) } : null; store.save(); }
@@ -107,7 +108,7 @@ function model() {
   const c = M.cfg, sub = c.rule === 'x01' && (c.legs > 1 || c.sets > 1) ? `Leg ${S.leg}` : c.rule === 'rounds' ? `Runde ${Math.min(S.p[S.turn].visits + 1, c.list.length)} von ${c.list.length}` : '';
   return { name: c.name, sub, players, fields: c.rule === 'cricket' ? c.fields : null, wait: M.wait, canBust: c.rule !== 'collect', note: S.note || (showLast ? L.note : ''), hint: M.wait ? '' : hint(S),
     visit: { darts: darts.map((d, i) => ({ n: d.n, m: d.m, v: d.v, ask: !!M.throws[from + i]?.ask, x: M.throws[from + i]?.x, y: M.throws[from + i]?.y })), points: darts.reduce((s, d) => s + (c.average || c.rule === 'cricket' ? d.points : d.v ?? d.n * d.m), 0), bust: !!showLast && L.bust, leg: !!showLast && L.leg, set: !!showLast && L.set, from },
-    lastSum: L && L.darts[0]?.v !== undefined ? L.from : null, last: L && !L.bust ? `${S.p[L.player].name}: ${L.darts.map(label).join(' ')}` : L ? `${S.p[L.player].name}: überworfen` : '', win: S.winner === null ? null : S.winner === 'draw' ? 'Unentschieden' : S.p.length > 1 ? `${S.p[S.winner].name} gewinnt` : 'Geschafft' };
+    said, lastSum: L && L.darts[0]?.v !== undefined ? L.from : null, last: L && !L.bust ? `${S.p[L.player].name}: ${L.darts.map(label).join(' ')}` : L ? `${S.p[L.player].name}: überworfen` : '', win: S.winner === null ? null : S.winner === 'draw' ? 'Unentschieden' : S.p.length > 1 ? `${S.p[S.winner].name} gewinnt` : 'Geschafft' };
 }
 const acts = {
   fix(i, d) { if (!M || !M.throws[i]) return; M.throws[i] = d; again(); },
@@ -134,19 +135,20 @@ function again() {
 function throwDart(d) {
   M.throws.push(d); const S = M.S = play(M.cfg, M.names, M.throws); keep();
   if (S.winner !== null) return finish();
-  const each = store.d.set.voice === 'all' && d.v === undefined ? spoken(d) : '';
-  if (S.darts.length) { tone(S.darts.at(-1).hit ? 'good' : 'hit'); say([each, S.note].filter(Boolean).join(', ')); return match(); }
+  const each = store.d.set.voice === 'all' && d.v === undefined ? spoken(d) : [];
+  if (S.darts.length) { tone(S.darts.at(-1).hit ? 'good' : 'hit'); announce([...each, '|', ...noteWords(S.note)]); return match(); }
   const L = S.last; tone(L.bust ? 'bust' : 'hit'); M.wait = cam.running && cam.mode === 'watch' && d.x !== undefined; cam.hold(M.wait);
-  const end = L.bust ? 'Überworfen' : L.set ? `Satz für ${S.p[L.player].name}` : L.leg ? `Leg für ${S.p[L.player].name}` : L.note || (M.cfg.average ? (L.points ? `${L.points}` : 'Null') : ''); say(each && end ? `${each}, ${/^\d+$|^Null$/.test(end) ? 'zusammen ' : ''}${end}` : each || end); if (!M.wait) setTimeout(need, 1300); match();
+  const end = L.bust ? ['ueberworfen'] : L.set ? ['satz'] : L.leg ? ['leg'] : L.note ? noteWords(L.note) : M.cfg.average ? [...(each.length ? ['zusammen'] : []), L.points] : [];
+  announce([...each, '|', ...end]); if (!M.wait) setTimeout(need, 1300); match();
 }
 /** Sagt an, was der nächste Spieler noch braucht. */
-function need() { const S = M?.S; if (!S || S.winner !== null || S.darts.length || M.cfg.rule !== 'x01') return; const p = S.p[S.turn]; if (p.open && checkout(p.rest, 3, M.cfg.out)) say(`${p.name}, du brauchst ${p.rest}`, true); }
+function need() { const S = M?.S; if (!S || S.winner !== null || S.darts.length || M.cfg.rule !== 'x01') return; const p = S.p[S.turn]; if (p.open && checkout(p.rest, 3, M.cfg.out)) announce(['brauchst', p.rest], true); }
 /** Die Pfeile sind gezogen. Fehlen welche, gingen sie daneben. */
 function pulled(byHand = false) {
   const S = M.S; cam.hold(false); if (M.wait) { M.wait = false; match(); need(); return; }
   if (!S.darts.length || byHand) return match();
   const missing = 3 - S.darts.length; for (let i = 0; i < missing; i++) M.throws.push({ n: 0, m: 0 }); M.S = play(M.cfg, M.names, M.throws); keep(); if (M.S.winner !== null) return finish();
-  toast(missing === 1 ? 'Ein Pfeil war nicht auf der Scheibe und zählt 0' : `${missing} Pfeile waren nicht auf der Scheibe und zählen 0`); say(M.cfg.average ? String(M.S.last.points) : ''); setTimeout(need, 1300); match();
+  toast(missing === 1 ? 'Ein Pfeil war nicht auf der Scheibe und zählt 0' : `${missing} Pfeile waren nicht auf der Scheibe und zählen 0`); announce(M.cfg.average ? [M.S.last.points] : []); setTimeout(need, 1300); match();
 }
 
 function match() {
@@ -167,7 +169,7 @@ function leave(pause = false) { if (!pause) store.d.live = null; store.save(); M
 
 function finish() {
   const S = M.S; M.wait = false; cam.hold(false); if (!M.saved) M.saved = store.addMatch(S, M.ids, M.throws).id; keep(); tone('win');
-  const X = model(), L = S.last, lastDart = M.throws.at(-1), each = store.d.set.voice === 'all' && lastDart.v === undefined ? `${spoken(lastDart)}, ` : ''; say(each + (S.winner === 'draw' ? 'Unentschieden' : S.p.length > 1 ? `Spiel für ${S.p[S.winner].name}` : `Geschafft${L.points && M.cfg.average ? `, ${L.points}` : ''}`));
+  const L = S.last, lastDart = M.throws.at(-1), each = store.d.set.voice === 'all' && lastDart.v === undefined ? [...spoken(lastDart), '|'] : []; announce([...each, S.winner === 'draw' ? 'remis' : S.p.length > 1 ? 'sieg' : 'geschafft']); const X = model();
   const order = ranking(S), P = order.map(p => ({ p, t: store.stats(M.ids[p.i]) })), row = (name, f) => h('tr', {}, h('th', { text: name }), P.map(x => h('td', { text: f(x) }))), pct = (a, b) => b ? `${Math.round(a / b * 100)} %` : '–', x01 = M.cfg.rule === 'x01';
   show('end', h('div', { class: 'screen' }, h('div', { class: 'wrap' }, h('div', { class: 'winner' }, h('p', { text: M.cfg.name }), h('h1', { text: X.win })),
     h('div', { class: 'scroll' }, h('table', { class: 'end' }, h('thead', {}, h('tr', {}, h('th'), P.map(x => h('th', { text: x.p.name })))), h('tbody', {}, row('Stand', x => X.players[x.p.i].main), row('Ø Match', x => de(X.players[x.p.i].avg)), row('Ø Overall', x => x.t.d ? de(x.t.avg) : '–'), x01 && row('Ø erste 9 Pfeile', x => de(avg(...x.p.first))), M.cfg.average && row('Beste Aufnahme', x => x.p.best), M.cfg.average && row('100+ / 140+ / 180', x => `${x.p.n100} / ${x.p.n140} / ${x.p.n180}`), x01 && row('Checkout-Quote', x => pct(x.p.outs, x.p.tries)), x01 && row('Höchstes Finish', x => x.p.high || '–'), row('Pfeile', x => x.p.thrown)))),
@@ -192,7 +194,7 @@ function camera(fresh = false) {
       trouble: () => [h('p', { class: 'big', text: camTrouble }), h('button', { class: 'btn', text: 'Noch einmal versuchen', onclick: () => { camTrouble = ''; cam.start(); draw(); } }), M && h('button', { class: 'btn quiet', text: 'Selbst eintippen', onclick: () => { store.d.set.input = 'keys'; store.save(); match(); } })],
       seek: () => [h('p', { class: 'big', text: 'Ich suche die Scheibe' }), h('p', { class: 'note', text: 'Stell das iPhone auf ein Stativ, schräg von der Seite, ein bis anderthalb Meter entfernt. Die ganze Scheibe muss im Bild sein, ohne Pfeile.' }), h('button', { class: 'btn quiet', text: 'Von Hand einstellen', onclick: byHand })],
       hand: () => [h('p', { class: 'big', text: 'Zieh die vier Kreise auf die Drahtecken' }), h('p', { class: 'note', text: 'Außen am Doppelring, zwischen 5 und 20, 13 und 6, 17 und 3, 8 und 11.' }), h('button', { class: 'btn green', text: 'Passt', onclick: () => { const H = cam.H; leaveHand(); cam.blocked = false; cam.accept(H); draw(); } }), h('button', { class: 'btn quiet', text: 'Automatisch suchen', onclick: () => { leaveHand(); cam.seek(); draw(); } })],
-      watch: () => [h('p', { class: 'big', text: tip }), h('p', { class: 'note', text: 'Das Netz muss genau auf den Drähten liegen und die 20 oben stehen.' }), h('button', { class: 'btn green', text: M ? 'Spielen' : 'Fertig', onclick: () => { cam.empty(); back(); if (M && !M.throws.length) say(`${M.names[0]} beginnt`); } }), h('div', { class: 'row' }, h('button', { class: 'btn quiet', text: 'Neu suchen', onclick: () => { cam.blocked = false; cam.seek(); draw(); } }), h('button', { class: 'btn quiet', text: '20 drehen', onclick: () => cam.turn(2) }), h('button', { class: 'btn quiet', text: 'Von Hand', onclick: byHand }))],
+      watch: () => [h('p', { class: 'big', text: tip }), h('p', { class: 'note', text: 'Das Netz muss genau auf den Drähten liegen und die 20 oben stehen.' }), h('button', { class: 'btn green', text: M ? 'Spielen' : 'Fertig', onclick: () => { cam.empty(); back(); if (M && !M.throws.length) announce(['beginnt']); } }), h('div', { class: 'row' }, h('button', { class: 'btn quiet', text: 'Neu suchen', onclick: () => { cam.blocked = false; cam.seek(); draw(); } }), h('button', { class: 'btn quiet', text: '20 drehen', onclick: () => cam.turn(2) }), h('button', { class: 'btn quiet', text: 'Von Hand', onclick: byHand }))],
       off: () => [h('p', { class: 'big', text: 'Kamera startet' }), h('p', { class: 'note', text: 'Bitte den Zugriff auf die Kamera erlauben.' })],
     }[mode]().filter(Boolean));
   };
@@ -201,6 +203,22 @@ function camera(fresh = false) {
 }
 
 /* ---------- Zweites Gerät ---------- */
+
+/* ---------- Ansage ---------- */
+
+let said = [], saidId = Date.now();
+/** Spricht hier oder auf dem Fernseher. Der Fernseher bekommt die letzten Ansagen mit dem Spielstand und erkennt neue an der Nummer. */
+function announce(words, after = false) {
+  if (!store.d.set.voice || !words.some(w => w !== '|')) return;
+  if (store.d.set.speaker !== 'tv' || !tv?.together) return say(words, after);
+  said = [...said, { i: ++saidId, w: words, a: after }].slice(-3); cast(M ? { play: model() } : { idle: 1, said }); return Promise.resolve('tv');
+}
+const noteWords = t => !t ? [] : /^Shanghai/.test(t) ? ['shanghai'] : /ist Killer$/.test(t) ? ['killer'] : /ein Leben$/.test(t) ? ['leben'] : /ist raus$/.test(t) ? ['raus'] : /auf 0$/.test(t) ? ['null'] : [];
+async function sample() {
+  if (!store.d.set.voice) return toast('Die Ansage ist aus'); unlock();
+  const r = await announce(store.d.set.voice === 'all' ? ['triple', 20, '|', 'zusammen', 100] : [100]);
+  toast(r === 'tv' ? 'Der Fernseher spricht jetzt' : r ? 'Die Ansage läuft. Hörst du nichts, dreh das iPhone lauter.' : 'Der Ton startet nicht. Schließ die App ganz und öffne sie neu.');
+}
 
 const linked = () => !!(link?.together || tv?.together), cast = data => { link?.show(data); tv?.show(data); };
 /** Befehle von iPad oder Fernseher. */

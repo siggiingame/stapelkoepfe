@@ -6,6 +6,7 @@ import { label } from './games.js';
 import { spot } from './vision/board.js';
 import { dartboard } from './dartboard.js';
 import { Link, cleanCode, newCode } from './link.js';
+import { say, unlock } from './voice.js';
 
 const KEY = 'dartblick.tv', root = document.getElementById('tv'), full = document.getElementById('voll'), film = document.getElementById('wach');
 // Der Code bleibt gleich, damit iPhone und Fernseher nur einmal gekoppelt werden müssen.
@@ -39,9 +40,15 @@ function pair() {
 }
 function draw() {
   // Nur neu zeichnen, wenn sich etwas geändert hat. Das iPhone meldet sich alle paar Sekunden mit demselben Stand.
-  const now = JSON.stringify([data, link.online, link.together]); if (now === drawn) return; drawn = now; root.replaceChildren(data && data.play ? game(data.play) : pair());
+  const now = JSON.stringify([data && data.play ? Object.assign({}, data.play, { said: 0 }) : data, link.online, link.together]); if (now === drawn) return; drawn = now; root.replaceChildren(data && data.play ? game(data.play) : pair());
 }
-const link = new Link(code, 'view', { got(d) { if (JSON.stringify(d) !== JSON.stringify(data)) { fresh = Date.now(); root.classList.remove('ruht'); } data = d; draw(); }, change() { draw(); } });
+// Ansagen: nur neue und nur, was nach dem Öffnen kam.
+let heard = null;
+function speak(d) {
+  const list = (d.play ? d.play.said : d.said) || []; if (heard === null) { heard = list.length ? list[list.length - 1].i : 0; return; }
+  for (const s of list) if (s.i > heard) { heard = s.i; say(s.w, s.a); }
+}
+const link = new Link(code, 'view', { got(d) { speak(d); if (JSON.stringify(d) !== JSON.stringify(data)) { fresh = Date.now(); root.classList.remove('ruht'); } data = d; draw(); }, change() { draw(); } });
 draw();
 
 /* ---------- Schonung und Dauerbetrieb ---------- */
@@ -57,4 +64,5 @@ const whole = () => { const e = document.documentElement, f = e.requestFullscree
 const isWhole = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
 full.onclick = whole; const shown = () => { full.hidden = isWhole(); }; document.addEventListener('fullscreenchange', shown); document.addEventListener('webkitfullscreenchange', shown); full.focus();
 // OK auf der Fernbedienung: weiter zum nächsten Spieler.
+for (const type of ['click', 'keydown']) document.addEventListener(type, unlock, { capture: true });
 document.addEventListener('keydown', e => { root.classList.remove('ruht'); if (e.key === 'Enter' && e.target !== full && data && data.play && data.play.wait) link.send({ cmd: 'next' }); });

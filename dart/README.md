@@ -18,7 +18,7 @@ Die Seite `tv/` zeigt den Spielstand auf dem Fernseher, gebaut für den Browser 
 
 Ohne Kamera lassen sich entweder die einzelnen Pfeile oder nur die Summe der Runde eintippen. Umschalten geht vor dem Match, in den Einstellungen und auf der Tastatur im Spiel. Die Summe gibt es bei 501, Highscore, Rauswurf und passenden eigenen Spielen. So eingegebene Runden fehlen in der Checkout-Quote, weil unbekannt ist, wie oft auf Doppel gezielt wurde.
 
-Die Ansage nennt jeden Pfeil und die Summe, nur die Summe oder nichts.
+Die Ansage nennt jeden Pfeil und die Summe, nur die Summe oder nichts. Sie kommt aus dem iPhone oder dem Fernseher. Die Aufnahmen wurden mit ElevenLabs (elevenlabs.io, kostenloser Plan, nur nicht kommerziell nutzbar) erzeugt, liegen in `tools/stimme/` und werden dort mit `bauen.py` geschnitten.
 
 ## Spiele
 

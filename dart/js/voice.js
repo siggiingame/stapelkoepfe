@@ -1,20 +1,44 @@
-// Ansagen und Töne.
-let ctx = null; const on = { voice: true, sound: true };
+// Ansagen und Töne. Beides läuft über denselben Weg (Web Audio) mit fertigen Aufnahmen: Die eingebaute
+// Vorlesestimme bleibt in Apps auf dem Home-Bildschirm oft stumm.
+
+import { CLIPS } from './clips.js';
+
+let ctx = null, voice = null, loading = null, playing = [], free = 0; const on = { voice: 'all', sound: true };
 export const setSound = s => { on.voice = s.voice; on.sound = s.sound; };
-/** iPhone und iPad erlauben Ton erst nach einem vollständigen Fingertipp. */
+
+/** iPhone, iPad und Fernseher erlauben Ton erst nach einem vollständigen Tippen. */
 export function unlock() {
-  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; ctx ??= new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state !== 'running') ctx.resume(); } catch { /* ohne Ton */ }
-  if (!unlock.done && window.speechSynthesis) { unlock.done = true; const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); speechSynthesis.getVoices(); }
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = 'playback'; // auch bei Stummschaltung hörbar
+    ctx ??= new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state !== 'running') ctx.resume();
+    load();
+  } catch { /* ohne Ton */ }
 }
-let current = null; // festhalten, sonst verstummt Safari mitten im Satz
-/** Sagt etwas an. after: erst ausreden lassen, statt die laufende Ansage abzubrechen. */
-export function say(text, after = false) {
-  const s = window.speechSynthesis; if (!on.voice || !text || !s) return;
-  const u = new SpeechSynthesisUtterance(text); u.lang = 'de-DE'; u.rate = 1.05; const v = s.getVoices().find(x => x.lang.startsWith('de')); if (v) u.voice = v; current = u;
-  if (s.paused) s.resume(); if (!after && (s.speaking || s.pending)) { s.cancel(); setTimeout(() => { if (current === u) s.speak(u); }, 70); } else s.speak(u); // Safari verschluckt Sätze direkt nach dem Abbrechen
+/** Die alte Rückruf-Form von decodeAudioData versteht jedes Gerät. */
+function load() {
+  return loading ??= fetch(new URL('../audio/ansage.mp3', import.meta.url)).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => { ctx.decodeAudioData(b, ok, no); })).then(b => { voice = b; return b; }).catch(() => { loading = null; return null; });
 }
+
+/** Zahl in vorhandene Aufnahmen zerlegen. */
+export const number = n => CLIPS[n] ? [n] : n > 100 && n < 200 ? [100, ...number(n - 100)] : [...String(n)].map(Number);
 /** Ein Pfeil in Worten. */
-export const spoken = d => !d.n ? 'Daneben' : d.n === 25 ? (d.m === 2 ? 'Bull' : '25') : `${['', '', 'Doppel ', 'Triple '][d.m]}${d.n}`;
+export const spoken = d => !d.n ? ['daneben'] : d.n === 25 ? (d.m === 2 ? ['bull'] : [25]) : [...[[], [], ['doppel'], ['triple']][d.m], d.n];
+
+/** Spielt Wörter und Zahlen nacheinander. '|' ist eine Pause. after: erst ausreden lassen, statt abzubrechen. */
+export async function say(words, after = false) {
+  if (!words.length || !ctx) return false; const asked = performance.now();
+  if (ctx.state !== 'running') await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 400))]).catch(() => {});
+  if (!voice) await load(); if (!voice || ctx.state !== 'running' || performance.now() - asked > 4000) return false;
+  const now = ctx.currentTime; if (!after) { for (const [s, g] of playing) { g.gain.setTargetAtTime(0, now, 0.01); s.stop(now + 0.06); } playing = []; free = 0; }
+  let t = Math.max(now + 0.05, free);
+  for (const w of words.flatMap(w => typeof w === 'number' ? number(w) : [w])) {
+    if (w === '|') { t += 0.16; continue; } const c = CLIPS[w]; if (!c) continue;
+    // Ringsum etwas Luft: Jedes Gerät entpackt MP3 um ein paar Millisekunden versetzt.
+    const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = voice; g.gain.value = 1.5; s.connect(g).connect(ctx.destination); s.start(t, c[0] - 0.05, c[1] + 0.1); t += c[1] + 0.05;
+    const entry = [s, g]; playing.push(entry); s.onended = () => { playing = playing.filter(p => p !== entry); };
+  }
+  free = t + 0.12; return true;
+}
 export function tone(kind) {
   if (!on.sound || !ctx) return;
   const notes = { hit: [[660, 0, 0.09]], good: [[660, 0, 0.1], [990, 0.09, 0.16]], bust: [[220, 0, 0.18], [160, 0.16, 0.28]], win: [[523, 0, 0.16], [659, 0.14, 0.16], [784, 0.28, 0.16], [1047, 0.42, 0.4]] }[kind];

@@ -2,10 +2,11 @@
 // Nach jeder Änderung an der App einmal `npm run stamp` ausführen, sonst bekommt niemand die neue Version.
 
 /* stamp */
-const VERSION = 'MssDJGqsxh';
+const VERSION = 'Vg7Z9hSiYB';
 const FILES = {
   './': 'sha256-zKS+cgVUPlo5ym9izWf3MAStZpiC5mCevZQ916ZKwoM=',
   'manifest.webmanifest': 'sha256-8lq2Q8jo4d7toa7lVNYLaedU3A+pXu7rNN9Nyc5s960=',
+  'audio/ansage.mp3': 'sha256-UiTmR1CNJxn1MBSnhlls2/FD0KHhB3PY/0gRGgRnwnQ=',
   'css/app.css': 'sha256-0HMHVzXuD/IcMdn5ps7GsDaKfpwCLRLkVuR0efIuFUg=',
   'css/tv.css': 'sha256-a7on1C+AgbVWlnKpEk055palvySYFSnCHidaODVTEw4=',
   'fonts/barlow-latin-500.woff2': 'sha256-K7UvtPwG9yu0IH0O85YVMK4n+5zdvaVYHXCxS6ROPU4=',
@@ -15,8 +16,9 @@ const FILES = {
   'icons/icon-192.png': 'sha256-+4uqfXksbT/1NLIdB6hwK0HztCPWiMig1a6eLG6hzzk=',
   'icons/icon-512.png': 'sha256-uVa+kh9sTx12W/uBJwM1B2cbbBEjnRvtqDdPJJUao5M=',
   'icons/icon-maskable.png': 'sha256-x3BqlhFtuZ6r5QSm77QfK/sxnVzqU+nGhguwg/rjcbM=',
-  'js/app.js': 'sha256-uZPFu7W7zPcdqCAE9DYvTXiN9ntZpDOW22cgXxEe/kE=',
+  'js/app.js': 'sha256-nxtceW66iJ3TTrvgIpFnVxALZXXnmc5zmj55K5xLdFc=',
   'js/camera.js': 'sha256-CyWu1gogENxjRBURHX2WYlctF8rWr3LiZxvmWq95UM4=',
+  'js/clips.js': 'sha256-wjRK9918hIHWMbmc3wUDr4prQOe5KtXndPFAeBFLYzo=',
   'js/dartboard.js': 'sha256-Whg8P0CbRp0mttmHMG4gCR9k45fAVDfIZJ3MB7XJJII=',
   'js/dom.js': 'sha256-TBXDrP0OUQ/oOxz5TSNASQKMqVVYaYhv0i1f+ILa7Bs=',
   'js/games.js': 'sha256-K9epRtpJmHlwIo8IHYh1UiSxiAnror3AnCY/zy37vG4=',
@@ -26,12 +28,12 @@ const FILES = {
   'js/link.js': 'sha256-V04mYhQpTt8u9I98yjJ6DGW3wPnhf7EVnL16IpGOeto=',
   'js/playview.js': 'sha256-1AQdSs5KjU/hfoXcKuhQqUZhT19a5oecOfHOjhNn6ro=',
   'js/store.js': 'sha256-Jk0CBiYJWnvSFuf9Uru+NtH9awvzS3sGNft7lIJ0/ik=',
-  'js/tv.js': 'sha256-rTKbKjmz0ilhmaAvvZKg3mSp3Gg8MxwEV6wRP/h35XY=',
+  'js/tv.js': 'sha256-J9l6R4ygRu/gs7gfK44Wyrf3rHsiy5+VnPTRaYbEN4g=',
   'js/vision/board.js': 'sha256-n1ugy0rc3edBMFKxG51SagETajNGsxkabjcJX/wsoqQ=',
   'js/vision/calibrate.js': 'sha256-tFA12EYZveF9DGHW28tXF8d8HJQtUazIgLtVp/FgN4o=',
   'js/vision/detect.js': 'sha256-SEDAJrFi/LK38lSxuUUZNM9xHuIUzE3miPTpB3h+LE8=',
   'js/vision/worker.js': 'sha256-diV7Ew4bDsavrOMVKkNJuviqiJFu0eplANFYQZcsZy0=',
-  'js/voice.js': 'sha256-RQzJjZgWDc1Noe+jBW3SbzaewlpcSEtt0aEs9Ecy3v8=',
+  'js/voice.js': 'sha256-FVChUwgE8FWbdiNtlZtT+WVRyIz6ZqDSgi64/MjP9Nc=',
 };
 
 const PREFIX = 'dartblick-', CACHE = PREFIX + VERSION;
