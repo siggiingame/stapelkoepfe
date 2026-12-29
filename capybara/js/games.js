@@ -4,7 +4,7 @@ import { h, ico, pop, close, bump } from './ui.js';
 import { Effects } from './fx.js';
 import { play } from './sound.js';
 import { pace } from './pace.js';
-import { isIOS, tapPad } from './haptic.js';
+import { isIOS, tapPad, buzzOn } from './haptic.js';
 import { regen } from './games/regen.js';
 import { huepfer } from './games/huepfer.js';
 import { turm } from './games/turm.js';
@@ -46,7 +46,7 @@ class Run {
     // Auf dem iPhone fängt ein unsichtbarer Schalter die Finger, damit jedes Tippen vibriert.
     this.pad = isIOS ? tapPad('tickpad') : null; const touch = this.pad || this.k;
     root.replaceChildren(this.back, this.k, ...(this.pad ? [this.pad] : []), this.hud); root.hidden = false; this.c = this.k.getContext('2d'); this.fx = new Effects();
-    touch.addEventListener('pointerdown', e => { if (this.pid !== undefined) return; this.pid = e.pointerId; try { touch.setPointerCapture(e.pointerId); } catch { /* egal */ } if (this.playing) this.g.down(...this.point(e)); });
+    touch.addEventListener('pointerdown', e => { if (this.pad) this.pad.firstChild.disabled = !buzzOn() || !this.playing || !!this.g?.over || !!this.g?.done; if (this.pid !== undefined) return; this.pid = e.pointerId; try { touch.setPointerCapture(e.pointerId); } catch { /* egal */ } if (this.playing) this.g.down(...this.point(e)); });
     touch.addEventListener('pointermove', e => { if (e.pointerId === this.pid || e.pointerType === 'mouse') { if (this.playing) this.g.move(...this.point(e)); } });
     for (const n of ['pointerup', 'pointercancel']) touch.addEventListener(n, e => { if (e.pointerId === this.pid) { this.pid = undefined; if (this.playing && n === 'pointerup') this.g.up?.(...this.point(e)); } });
     this.keys = e => { const on = e.type === 'keydown', d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) this.steer = on ? d : this.steer === d ? 0 : this.steer; else if (on && (e.key === ' ' || e.key === 'ArrowDown') && this.playing && !e.repeat && this.spec === turm) { e.preventDefault(); this.g.down(0, 0); } }; addEventListener('keydown', this.keys); addEventListener('keyup', this.keys);
@@ -121,7 +121,7 @@ class Run {
   puzzleResult() {
     const r = this.ctx.finish(this.score, this.bonus, { daily: this.daily && this.solved }); this.results.push(r); if (r.record) this.best = this.score; play(this.solved ? 'level' : 'no');
     const title = this.solved ? (this.daily ? 'Tagesrätsel gelöst!' : `Stufe ${this.level} geschafft!`) : 'Fast geschafft!';
-    pop('Ergebnis', [h('h2', { text: title }), this.solved ? h('div', { class: 'reward' }, ico('coin'), `+${r.coins}`) : h('p', { text: 'Versuch es gleich nochmal. Die Stufe bleibt gleich.' }), r.less ? h('p', { class: 'note', text: 'Heute gab es schon viele Münzen aus Spielen. Morgen gibt es wieder mehr.' }) : null,
+    pop('Ergebnis', [h('h2', { text: title }), r.tip ? h('p', { class: 'note', text: `Neuer Tipp! Du hast jetzt ${this.ctx.tips?.().n} Tipps.` }) : null, this.solved ? h('div', { class: 'reward' }, ico('coin'), `+${r.coins}`) : h('p', { text: 'Versuch es gleich nochmal. Die Stufe bleibt gleich.' }), r.less ? h('p', { class: 'note', text: 'Heute gab es schon viele Münzen aus Spielen. Morgen gibt es wieder mehr.' }) : null,
       this.board(), h('div', { class: 'row' }, h('button', { class: 'btn pale', onclick: () => { close(); this.quit(); } }, 'Fertig'), this.ctx.again() ? h('button', { class: 'btn green', onclick: () => { close(); this.daily = false; this.reset(); this.go(); play('tap'); } }, this.solved ? `Stufe ${(this.best || 0) + 1}` : 'Nochmal') : null)], { locked: true });
   }
   quit() { this.live = false; this.playing = false; this.ro.disconnect(); removeEventListener('keydown', this.keys); removeEventListener('keyup', this.keys); this.root.hidden = true; this.root.replaceChildren(); run = null; this.ctx.quit(this.results); }

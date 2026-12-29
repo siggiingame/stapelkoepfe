@@ -135,3 +135,13 @@ test('Perlenbad: erkennt Stellungen, in denen es noch Züge gibt, die Stufe aber
   }
   assert.ok(found, 'solche Sackgassen kommen beim Spielen vor und werden erkannt');
 });
+
+test('Perlenbad-Tipps: einer zum Start, einer alle vier geschafften Stufen, ansparbar', () => {
+  const s = S.newGame(T0); S.adopt(s, { name: 'Pip', fur: 'klassisch' }, T0); const c = S.active(s); s.t = T0;
+  assert.equal(s.tips, 1); assert.ok(S.useTip(s)); assert.equal(S.useTip(s), false, 'leer ist leer');
+  let got = 0; for (let lv = 1; lv <= 12; lv++) { c.energy = 100; if (S.finishGame(s, c, 'perlen', lv).tip) got++; }
+  assert.equal(got, 3); assert.equal(s.tips, 3, 'angespart');
+  S.finishGame(s, c, 'perlen', 0); assert.equal(s.tipStep, 0, 'nicht geschafft zählt nicht');
+  const back = S.restore(JSON.parse(JSON.stringify(s)), T0); assert.equal(back.tips, 3);
+  const plain = JSON.parse(JSON.stringify(s)); delete plain.tips; delete plain.tipStep; assert.equal(S.restore(plain, T0).tips, 1, 'alte Stände bekommen einen Tipp');
+});

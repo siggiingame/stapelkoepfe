@@ -7,8 +7,9 @@
 // des Fingers zählt Safari noch nicht) oder aus der Spielschleife, wartet er kurz auf das
 // nächste Loslassen des Fingers.
 
-let on = true, waiting = null; const pads = new Set();
-export function setBuzz(v) { on = v !== false; for (const b of pads) if (!b.isConnected) pads.delete(b); else if (!b.dataset.free) b.disabled = !on; }
+let on = true, waiting = null, padAt = -1e9; const pads = new Set();
+export const buzzOn = () => on;
+export function setBuzz(v) { on = v !== false; for (const b of pads) if (!b.isConnected) pads.delete(b); else b.disabled = !on; }
 
 const ua = typeof navigator === 'undefined' ? '' : navigator.userAgent;
 const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && typeof document !== 'undefined' && 'ontouchend' in document);
@@ -19,7 +20,9 @@ export const isIOS = ios;
 export function tapPad(cls, ...kids) {
   const box = document.createElement('input'), label = document.createElement('label');
   box.type = 'checkbox'; box.setAttribute('switch', ''); box.tabIndex = -1; box.disabled = !on; box.setAttribute('aria-hidden', 'true');
-  label.className = cls; label.append(box, ...kids); pads.add(box); return label;
+  label.className = cls; label.append(box, ...kids); pads.add(box);
+  label.addEventListener('pointerdown', () => { padAt = performance.now(); }, { capture: true });
+  return label;
 }
 export const canBuzz = () => typeof navigator !== 'undefined' && (!!navigator.vibrate || (ios && iosVersion() >= 18));
 
@@ -42,6 +45,8 @@ export function buzz(kind = 'tap') {
   try {
     if (navigator.vibrate) { navigator.vibrate(pat); return; }
     if (!ios) return; const n = Math.ceil(pat.length / 2);
+    // Ein kurzes Tippen hat der echte Schalter unter dem Finger schon geklickt
+    if ((kind === 'tap' || kind === 'place') && performance.now() - padAt < 600) return;
     if (navigator.userActivation && !navigator.userActivation.isActive) { if (!waiting || n > waiting.n) waiting = { n, at: performance.now() }; return; }
     ticks(n);
   } catch { /* ohne Vibration weiter */ }

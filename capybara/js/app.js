@@ -279,6 +279,7 @@ const app = {
     startGame(id, $('game'), { capy: c, band: this.s.capys, place: this.s.place, best: this.s.best[id] || 0,
       finish: (score, bonus, extra) => { const r = S.finishGame(this.s, c, id, score, bonus, extra); this.save(); return r; },
       top: () => friends?.book?.top(id, this.s.best[id] || 0) || [],
+      tips: () => ({ n: this.s.tips, next: S.TIP_EVERY - this.s.tipStep }), useTip: () => { const ok = S.useTip(this.s); if (ok) this.save(); return ok; },
       dailyOpen: () => S.dailyOpen(this.s, id, Date.now()), boss: () => ({ ...S.bossOf(this.s, Date.now()) }),
       again: () => S.canPlay(c),
       quit: r => { $('ui').hidden = false; musicMode('home'); this.enter('spiele'); this.stage.resize(); this.stage.start(); for (const x of r) this.done(x); this.refresh(); if (r.length) this.pay(); if (!S.canPlay(c)) tooTired(c); } });
@@ -389,8 +390,10 @@ function adoptBox(first) {
 /** Knopf "Vibration testen". Auf dem iPhone tippt der Finger dabei selbst einen echten Schalter an. */
 function testBuzz(run) {
   const el = isIOS ? tapPad('opt tick', ico('hand'), h('span', { text: 'Vibration testen' })) : h('button', { class: 'opt' }, ico('hand'), h('span', { text: 'Vibration testen' }));
-  if (isIOS) { const box = el.querySelector('input'); box.disabled = false; box.dataset.free = '1'; }
-  el.addEventListener('click', e => { if (e.target.tagName === 'LABEL') return; run(); }); return el;
+  if (!isIOS) { el.addEventListener('click', run); return el; }
+  // Nur der Klick auf den Schalter selbst zählt. Ist die Vibration aus, ist der Schalter gesperrt und es kommt nur der Hinweis.
+  const box = el.querySelector('input'); el.addEventListener('click', e => { if (e.target === box) run(); });
+  el.addEventListener('pointerup', () => { if (box.disabled) run(); }); return el;
 }
 
 function settings() {

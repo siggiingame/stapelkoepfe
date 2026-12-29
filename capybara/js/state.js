@@ -81,7 +81,7 @@ export function newGame(now) {
     places: { wiese: true }, place: 'wiese',
     best: { regen: 0, huepfer: 0, turm: 0, memo: 0 }, plays: 0,
     gift: '', streak: 0,
-    sound: true, music: true, voice: true, buzz: true, seen: {},
+    sound: true, music: true, voice: true, buzz: true, tips: TIP_START, tipStep: 0, seen: {},
     stats: blankStats(), sets: {}, q: null, w: null, earn: null, deals: {}, daily: null, boss: null, trips: [], finds: {}, cards: {},
     herd: [], bonds: {}, fed: null, nest: null, album: { v: Object.fromEntries(FREE_FURS.map(f => [f, true])), m: {} },
   };
@@ -333,9 +333,15 @@ function bossHit(s, dmg, now) { const b = bossOf(s, now), before = b.hp; b.hp = 
 
 export const canPlay = c => c.energy >= 6;
 
+/** Perlenbad: ein Tipp zum Start, dann einer alle vier geschafften Stufen. Tipps lassen sich ansparen. */
+export const TIP_START = 1, TIP_EVERY = 4, TIP_MAX = 99;
+/** Einen Tipp verbrauchen. Gibt false zurück, wenn keiner da ist. */
+export function useTip(s) { if (!(s.tips > 0)) return false; s.tips--; return true; }
+
 export function finishGame(s, c, game, score, bonus = 0, extra = {}) {
   score = Math.max(0, Math.floor(score) || 0); bonus = Math.max(0, Math.min(40, Math.floor(bonus) || 0));
   if (PUZZLES.includes(game)) { bonus = 0; if (extra.daily) { bonus = claimDaily(s, game, s.t); score = 0; } }
+  if (game === 'perlen' && (score > 0 || extra.daily) && ++s.tipStep >= TIP_EVERY) { s.tipStep = 0; s.tips = Math.min(TIP_MAX, s.tips + 1); extra.tip = true; }
   if (game === 'socke') bonus += bossHit(s, score, s.t);
   const raw = Math.min(200, Math.max(score > 0 ? 3 : 0, PAY[game](score))) + bonus, coins = gameCoins(s, raw, s.t), less = coins < raw;
   const record = score > (s.best[game] || 0) && score > 0; if (record) s.best[game] = score;
@@ -343,7 +349,7 @@ export function finishGame(s, c, game, score, bonus = 0, extra = {}) {
   c.fun = clamp(c.fun + 18); c.energy = clamp(c.energy - 6); c.food = clamp(c.food - 3); c.clean = clamp(c.clean - 4);
   care(s, c, careOfGame(game));
   const quests = [...track(s, 'play', 1, s.t), ...track(s, 'gamecoins', coins, s.t), ...(record ? track(s, 'records', 1, s.t) : [])];
-  return { coins, less, record, grew: love(c, 4), ups: addXp(s, 6 + Math.min(14, Math.floor(coins / 4))), quests };
+  return { coins, less, record, grew: love(c, 4), ups: addXp(s, 6 + Math.min(14, Math.floor(coins / 4))), quests, tip: !!extra.tip };
 }
 
 export const giftReady = (s, now) => s.gift !== today(now);
@@ -396,6 +402,8 @@ export function restore(raw, now) {
   for (const k of new Set([...Object.keys(s.best), ...Object.keys(PAY)])) { const v = Math.floor(num(raw.best?.[k], 0)); if (v > 0 || k in s.best) s.best[k] = v; }
   s.plays = num(raw.plays, 0); s.gift = typeof raw.gift === 'string' ? raw.gift : ''; s.streak = Math.floor(num(raw.streak, 0));
   s.sound = raw.sound !== false; s.music = raw.music !== false; s.voice = raw.voice !== false; s.buzz = raw.buzz !== false;
+  // Perlenbad-Tipps: angespart, alle TIP_EVERY geschafften Stufen kommt einer dazu
+  s.tips = 'tips' in raw ? Math.max(0, Math.min(TIP_MAX, Math.floor(num(raw.tips, 0)))) : TIP_START; s.tipStep = Math.max(0, Math.min(TIP_EVERY - 1, Math.floor(num(raw.tipStep, 0))));
   s.seen = Object.fromEntries(Object.entries(raw.seen && typeof raw.seen === 'object' ? raw.seen : {}).filter(([, v]) => v === true));
   // Ab Version 2: Zähler, fertige Sets, Aufgaben, Münzen aus Spielen. Alte Stände haben davon nichts und fangen bei null an.
   s.stats = blankStats(); for (const k of STAT_KEYS) s.stats[k] = Math.floor(num(raw.stats?.[k], 0));
