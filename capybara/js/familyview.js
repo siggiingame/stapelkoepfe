@@ -9,6 +9,9 @@ import { h, ico, money, sheet, pop, close, toast, banner } from './ui.js';
 import * as T from './thumbs.js';
 import { play } from './sound.js';
 import { tripView, cardsView } from './tripview.js';
+import { QUATSCH, drawVisitor } from './quatsch.js';
+import { EGGS, EGG_IDS, drawEgg } from './eggs.js';
+import { TRENDS } from './trends.js';
 
 const pic = (look, w, pose = { open: 0.3 }) => T.portrait(document.createElement('canvas'), look, w, pose);
 const hoursText = ms => { const m = Math.ceil(ms / 6e4), hh = Math.floor(m / 60), mm = m % 60, H = n => `${n} ${n === 1 ? 'Stunde' : 'Stunden'}`, M = n => `${n} ${n === 1 ? 'Minute' : 'Minuten'}`; return hh ? (mm ? `${H(hh)} und ${M(mm)}` : H(hh)) : M(m); };
@@ -99,7 +102,27 @@ function albumView(s) {
       : h('div', { class: 'acell secret', role: 'img', 'aria-label': `Geheimes Fell, ${TIERS[VARIANTS[id].tier].name}` }, T.canvas(60, 60, g => { g.translate(30, 30); secret(g, VARIANTS[id].tier, 24); }), h('small', { text: '?' })))),
     h('h3', { text: 'Mutationen' }), h('div', { class: 'album' }, MUTATIONS.map(m => { const k = mixes.find(([key]) => key.split('.')[m.k === 'b' ? 0 : 3] === m.v); const g = k ? keyGenes(k[0]) : { b: m.k === 'b' ? m.v : 'klassisch', p: 'keins', e: 'rund', x: m.k === 'x' ? m.v : 'keins' };
       return cell({ fur: 'eigen', genes: g }, m.k === 'b' ? BASES[m.v].name : FEATURES[m.v], !!k, 'legendaer'); })),
+    h('h3', { text: `Quatsch-Besuch ${Object.keys(s.quatsch.got).length}/${Object.keys(QUATSCH).length}` }), h('p', { class: 'note', text: 'Ab und zu schaut jemand Schräges auf der Wiese vorbei. Tipp ihn an, dann kommt er hierher.' }),
+    h('div', { class: 'album' }, Object.entries(QUATSCH).map(([id, q]) => s.quatsch.got[id] ? h('div', { class: 'acell' }, T.canvas(60, 60, (g, w, hh) => { g.translate(w / 2, hh - 4); g.scale(0.11, 0.11); drawVisitor(g, id, 1, false); }), h('small', { text: q.name }), s.quatsch.got[id] > 1 ? h('i', { class: 'count', text: `${s.quatsch.got[id]}x` }) : null)
+      : h('div', { class: 'acell unknown', role: 'img', 'aria-label': 'Noch nicht getroffen' }, T.canvas(60, 60, (g, w, hh) => { g.translate(w / 2, hh / 2); g.font = '400 34px "Lilita One", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(60,40,30,.35)'; g.fillText('?', 0, 2); }), h('small', { text: '???' })))),
+    ...eggsView(s),
+    ...stickerView(s),
     h('h3', { text: 'Deine Mischungen' }), mixes.length ? h('div', { class: 'album' }, mixes.sort((a, b) => b[1].t - a[1].t).map(([k, m]) => cell({ fur: 'eigen', genes: keyGenes(k) }, m.n, true, null)))
       : h('p', { class: 'note', text: 'Noch keine. Jedes Baby mit neuem Aussehen kommt hierher.' })];
 }
 const keyGenes = k => { const [b, p, e, x] = k.split('.'); return { b, p, e, x }; };
+
+/** Album: die gesammelten bemalten Eier. */
+function eggsView(s) {
+  const got = s.eggs || {};
+  return [h('h3', { text: `Bemalte Eier ${Object.keys(got).length}/${EGG_IDS.length}` }), h('p', { class: 'note', text: 'Aus dem Spiel Eierklau. Bemalte Eier kommen ins Album.' }),
+    h('div', { class: 'album' }, EGG_IDS.map(id => got[id] ? h('div', { class: 'acell' }, T.canvas(60, 60, (g, w, hh) => { g.translate(w / 2, hh / 2); g.scale(0.45, 0.45); drawEgg(g, id); }), h('small', { text: EGGS[id].name }), got[id] > 1 ? h('i', { class: 'count', text: `${got[id]}x` }) : null)
+      : h('div', { class: 'acell unknown', role: 'img', 'aria-label': 'Noch nicht gefunden' }, T.canvas(60, 60, (g, w, hh) => { g.translate(w / 2, hh / 2); g.scale(0.45, 0.45); g.globalAlpha = 0.3; drawEgg(g); }), h('small', { text: '???' }))))];
+}
+
+/** Album: gekaufte Sticker aus dem Trend-Regal. */
+function stickerView(s) {
+  const got = Object.keys(s.trends || {}).map(id => TRENDS[id]).filter(t => t?.kind === 'sticker');
+  return [h('h3', { text: `Trend-Sticker ${got.length}` }), got.length ? h('div', { class: 'album' }, got.map(t => h('div', { class: 'acell' }, T.canvas(60, 60, (g, w, hh) => { g.translate(w / 2, hh / 2); g.scale(0.5, 0.5); t.draw(g); }), h('small', { text: t.name }))))
+    : h('p', { class: 'note', text: 'Sticker gibt es jeden Monat neu im Trend-Regal unter Aufgaben.' })];
+}

@@ -14,6 +14,8 @@ import { load, write, soon, wipe, alsoSave } from './save.js';
 import { setBuzz, buzz, canBuzz, iosVersion, isIOS, tapPad } from './haptic.js';
 import { GAMES, GAME_LEVEL, GROUPS, startGame, gameOpen, pauseGame } from './games.js';
 import { cloud, handover } from './cloud.js';
+import { traitData } from './personality.js';
+import { QUATSCH } from './quatsch.js';
 import { installHint, installSteps, registerWorker, standalone, whenOffline } from './install.js';
 import { SETS, TIERS } from './sets.js';
 import * as E from './econ.js';
@@ -95,7 +97,7 @@ const app = {
   enter(room) {
     for (const id of Object.keys(ROOMS)) { const t = $(`t-${id}`); if (id === room) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); }
     const tools = $('tools'), side = $('side'); tools.replaceChildren(); side.replaceChildren(); this.shelfKey = ''; this.bedKey = '';
-    if (room === 'wiese') side.append(h('button', { class: 'round', 'aria-label': 'Landschaft wechseln', icon: 'hill', onclick: () => { play('tap'); placeSheet(); } }), h('button', { class: 'round', id: 'nestbtn', hidden: !this.s.nest, 'aria-label': 'Nest', onclick: () => { play('tap'); familySheet(this, 'mischen'); } }, ico('nest'), h('span', { class: 'badge new', hidden: true, text: '!' })), h('button', { class: 'round', 'aria-label': 'Fotomodus', icon: 'camera', onclick: () => { play('tap'); photoSheet(this); } }), h('button', { class: 'round', id: 'tripbtn', hidden: !this.s.trips?.length, 'aria-label': 'Reisen', onclick: () => { play('tap'); familySheet(this, 'reisen'); } }, ico('trip'), h('span', { class: 'badge new', hidden: true, text: '!' })), h('button', { class: 'round', 'aria-label': 'Boxen', icon: 'box', onclick: () => { play('tap'); boxSheet(this); } }), h('button', { class: 'round', id: 'questbtn', 'aria-label': 'Aufgaben und Laden', onclick: () => { play('tap'); market(this); } }, ico('quest'), h('span', { class: 'badge new', hidden: true })), h('button', { class: 'round', id: 'friendsbtn', 'aria-label': 'Freunde', onclick: () => openFriends() }, ico('friends'), h('span', { class: 'badge new', hidden: true })));
+    if (room === 'wiese') side.append(h('button', { class: 'round', 'aria-label': 'Landschaft wechseln', icon: 'hill', onclick: () => { play('tap'); placeSheet(); } }), h('button', { class: 'round', id: 'nestbtn', hidden: !this.s.nest, 'aria-label': 'Nest', onclick: () => { play('tap'); familySheet(this, 'mischen'); } }, ico('nest'), h('span', { class: 'badge new', hidden: true, text: '!' })), h('button', { class: 'round', 'aria-label': 'Fotomodus', icon: 'camera', onclick: () => { play('tap'); photoSheet(this); } }), h('button', { class: 'round', id: 'dancebtn', 'aria-label': 'Tanzparty', icon: 'note', onclick: () => { if (this.stage.party()) { play('yay'); buzz('combo'); } } }), h('button', { class: 'round', id: 'tripbtn', hidden: !this.s.trips?.length, 'aria-label': 'Reisen', onclick: () => { play('tap'); familySheet(this, 'reisen'); } }, ico('trip'), h('span', { class: 'badge new', hidden: true, text: '!' })), h('button', { class: 'round', 'aria-label': 'Boxen', icon: 'box', onclick: () => { play('tap'); boxSheet(this); } }), h('button', { class: 'round', id: 'questbtn', 'aria-label': 'Aufgaben und Laden', onclick: () => { play('tap'); market(this); } }, ico('quest'), h('span', { class: 'badge new', hidden: true })), h('button', { class: 'round', id: 'friendsbtn', 'aria-label': 'Freunde', onclick: () => openFriends() }, ico('friends'), h('span', { class: 'badge new', hidden: true })));
     if (room === 'kueche') { tools.append(h('div', { class: 'shelf', id: 'shelf' })); this.shelf(); dragFood($('shelf')); }
     if (room === 'bett') { tools.append(h('div', { class: 'bedbar', id: 'bedbar' })); this.bedbar(room); }
     if (room === 'schrank') { tools.append(h('div', { class: 'closet', id: 'closet' })); this.closet(); side.append(h('button', { class: 'round', 'aria-label': 'Boxen', icon: 'box', onclick: () => { play('tap'); boxSheet(this, this.slot === 'fur' ? 'fur' : 'wear'); } }), h('button', { class: 'round', 'aria-label': 'Zufälliges Outfit', icon: 'dice', onclick: () => this.surprise() }), h('button', { class: 'round', 'aria-label': 'Alles ausziehen', icon: 'naked', onclick: () => this.undress() })); }
@@ -283,6 +285,12 @@ const app = {
       h('div', { class: 'games' }, group.games.map(card)));
     el.querySelector('.games').scrollLeft = x;
   },
+  /** Quatsch-Besuch angetippt: er kommt ins Album. */
+  meetQuatsch() {
+    const r = S.catchQuatsch(this.s, Date.now()); if (!r) return; const q = QUATSCH[r.id], [x, y] = this.stage.visitorAt();
+    play('star'); buzz('combo'); this.stage.fx.stars(x, y - 60, 16, 200); this.stage.fx.word(q.text, Math.max(-110, Math.min(110, x - 60)), y - 170, { size: 26, col: '#fff', life: 2.6, rot: 0 });
+    toast(`${q.name}${r.first ? ' ist neu im Album' : ' war wieder da'}. +${r.coins} Münzen`, 'star'); this.save(); this.refresh();
+  },
   playGame(id) {
     const c = S.active(this.s); play('tap'); if (c.sleeping) S.sleep(this.s, c, false);
     if (!S.canPlay(c)) return tooTired(c);
@@ -364,6 +372,7 @@ function bandSheet() {
     return h('div', { class: `petrow${c.id === s.active ? ' on' : ''}` }, f, h('button', { class: 'pick', 'aria-label': `${c.name} auswählen`, onclick: () => { close(); app.choose(c.id); } }),
       h('div', {}, h('h3', { text: c.name }), h('div', { class: 'hearts', 'aria-label': `Freundschaft ${n} von 5` }, [1, 2, 3, 4, 5].map(i => ico(i <= n ? 'heart' : 'heart0')), h('span', { text: c.sleeping ? 'schläft' : FORMS[c.form]?.name || S.growth(c).name })),
         h('div', { class: 'minis' }, S.STATS.map(k => { const i = h('i', { class: c[k] < 25 ? 'low' : null }); i.style.width = `${Math.max(6, c[k])}%`; return h('span', { 'aria-label': `${GAUGE[k][1]} ${Math.round(c[k])}` }, ico(GAUGE[k][0]), h('em', {}, i)); })),
+        h('div', { class: 'trait', title: traitData(c).text }, ico('star'), `${traitData(c).name}: ${traitData(c).text}`),
         c.favKnown && h('div', { class: 'fav' }, T.foodThumb(c.fav, 20), `Liebt ${FOOD[c.fav].name}`)),
       h('button', { class: 'round', 'aria-label': `${c.name} umbenennen`, icon: 'pencil', onclick: () => rename(c) })); };
   const fam = tab => () => { play('tap'); familySheet(app, tab, () => bandSheet()); };

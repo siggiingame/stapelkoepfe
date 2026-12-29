@@ -130,5 +130,7 @@ export function photoSheet(app) {
     h('h3', { text: 'Rahmen' }), chips(FRAMES, 'frame'),
     places.length > 1 && h('h3', { text: 'Ort' }), places.length > 1 && chips(Object.fromEntries(places.map(id => [id, { name: PLACES[id]?.name || id }])), 'place'),
     h('div', { class: 'row' }, shot, clip),
+    h('h3', { text: 'Teilen' }), h('div', { class: 'row' }, h('button', { class: 'btn pale', onclick: async e => { const b = e.currentTarget; busy(b, true); play('whoosh'); const { shareGrow } = await import('./share.js'); const r = await shareGrow(s, c).catch(() => null); busy(b, false); if (r?.r === 'geladen') toast(r.video ? 'Der Clip ist gespeichert.' : 'Dein Gerät kann keine Videos aufnehmen. Du bekommst ein Bild.', 'star', 3200); } }, 'Zusammen groß geworden'),
+      h('button', { class: 'btn pale', onclick: async e => { const b = e.currentTarget; busy(b, true); play('click'); const { shareYear } = await import('./share.js'); const r = await shareYear(s).catch(() => null); busy(b, false); if (r === 'geladen') toast('Dein Jahresrückblick ist gespeichert.', 'star'); } }, 'Jahresrückblick')),
     h('p', { class: 'note', text: 'Über das Teilen-Menü kannst du Bild oder Clip in deinen Fotos sichern oder an Freunde schicken.' }))));
 }

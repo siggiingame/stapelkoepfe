@@ -8,6 +8,7 @@ import { h, ico, money, sheet, toast } from './ui.js';
 import * as T from './thumbs.js';
 import { play } from './sound.js';
 import { boxSheet } from './boxview.js';
+import * as TR from './trends.js';
 
 /** Kleines Schild mit der Preisstufe. */
 export const tierTag = id => { const t = TIERS[WEAR[id]?.tier || 'normal']; return h('span', { class: `tier ${WEAR[id]?.tier || 'normal'}`, text: t.name }); };
@@ -22,9 +23,9 @@ export function market(app, tab = 'aufgaben') {
   const chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Bereich' });
   const draw = () => {
     const now = Date.now(); E.questsFor(s, now);
-    chips.replaceChildren(...[['aufgaben', 'Aufgaben'], ['laden', 'Tagesladen'], ['boxen', 'Boxen']].map(([id, name]) => h('button', { class: 'chip', 'aria-pressed': id === tab ? 'true' : 'false', onclick: () => { play('tap'); if (id === 'boxen') return boxSheet(app); tab = id; draw(); } }, name)));
+    chips.replaceChildren(...[['aufgaben', 'Aufgaben'], ['laden', 'Tagesladen'], ['trends', 'Trend-Regal'], ['boxen', 'Boxen']].map(([id, name]) => h('button', { class: 'chip', 'aria-pressed': id === tab ? 'true' : 'false', onclick: () => { play('tap'); if (id === 'boxen') return boxSheet(app); tab = id; draw(); } }, name)));
     cash.replaceChildren(money(s.coins));
-    body.replaceChildren(chips, ...(tab === 'laden' ? stallView(app, now, draw) : questView(app, now, draw)));
+    body.replaceChildren(chips, ...(tab === 'laden' ? stallView(app, now, draw) : tab === 'trends' ? trendView(app, now, draw) : questView(app, now, draw)));
   };
   draw(); sheet('Aufgaben', body, { extra: cash });
 }
@@ -65,4 +66,18 @@ function stallView(app, now, draw) {
     h('h3', { text: 'Besonders' }), h('div', { class: 'goods hi' }, top.map(o => card(o, true))),
     h('h3', { text: 'Heute außerdem' }), h('div', { class: 'goods' }, rest.map(o => card(o, false))),
     h('button', { class: 'btn wide', onclick: () => { play('tap'); boxSheet(app, 'wear'); } }, ico('box'), 'Zur Kostüm-Box')];
+}
+
+/* ---------- Trend-Regal ---------- */
+
+const KIND = { tanz: 'Tanz für die Tanzparty', spruch: 'Sprüche für deine Capys', sticker: 'Sticker fürs Album' };
+function trendView(app, now, draw) {
+  const s = app.s, shelf = TR.shelfOf(now), left = Math.max(1, Math.ceil((TR.nextShelf(now) - now) / 864e5));
+  return [h('p', { class: 'note', text: `Jeden Monat steht etwas Neues im Regal. Neues Regal in ${left} ${left === 1 ? 'Tag' : 'Tagen'}. Gekauftes bleibt für immer.` }),
+    h('div', { class: 'trends' }, shelf.map(t => {
+      const pic = T.canvas(74, 74, (c, w, hh) => { c.translate(w / 2, hh / 2); if (t.kind === 'sticker') { c.scale(0.6, 0.6); t.draw(c); } else { c.font = '400 34px "Lilita One", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#3b2317'; c.fillText(t.kind === 'tanz' ? '\u266A' : '\u201E\u201C', 0, 2); } });
+      const have = !!s.trends[t.id];
+      return h('div', { class: `trend${have ? ' got' : ''}` }, pic, h('div', {}, h('b', { text: t.name }), h('small', { text: t.kind === 'spruch' ? `${KIND.spruch}: „${t.lines[0]}“` : KIND[t.kind] })),
+        have ? h('span', { class: 'have', text: 'Hast du' }) : h('button', { class: 'btn small green', 'aria-label': `${t.name} kaufen, ${t.price} Münzen`, onclick: () => { const r = TR.buyTrend(s, t.id, Date.now()); if (!r.ok) { play('no'); if (r.why === 'geld') toast(`Dir fehlen ${r.missing} Münzen.`, 'coin'); return; } play('buy'); app.save(); app.refresh(); toast(t.kind === 'tanz' ? `${t.name} ist jetzt bei der Tanzparty dabei.` : t.kind === 'spruch' ? 'Deine Capys sagen jetzt neue Sachen.' : 'Der Sticker klebt jetzt im Album.', 'star'); draw(); } }, money(t.price)));
+    }))];
 }
