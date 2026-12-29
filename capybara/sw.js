@@ -2,7 +2,7 @@
 // Nach jeder Änderung an der App einmal `npm run stamp` ausführen, sonst bekommt niemand die neue Version.
 
 /* stamp */
-const VERSION = 'HmyxOYXf2o';
+const VERSION = 'T8lwyzG9N4';
 const FILES = {
   './': 'sha256-38vOdKgoUDY1VuL5gQga495eEATkLfjH/awFwyUopPA=',
   'manifest.webmanifest': 'sha256-tMZnUUFcDOXHd61X631XnNqm7HFJXKP5A6/hJ9ZzhsI=',
@@ -42,7 +42,7 @@ const FILES = {
   'js/games.js': 'sha256-n8bPOlBifHZ4mI29yj3OQQDX+qPmMm34ZZk27wRF9Cg=',
   'js/games/aufraeumen.js': 'sha256-jlOHwHiO0Q2ZzlTZ6kFAKCFiaCuS55nKXWgoWfrcQeU=',
   'js/games/huepfer.js': 'sha256-2S5lj1OPiwn7MikevDKAijl0nh5r8Q8a4aCngKutiKs=',
-  'js/games/kiste.js': 'sha256-BWq3ENuqniE/qGto33tB/3e0fFA7uiJb69O3TRBg2RE=',
+  'js/games/kiste.js': 'sha256-0Bh3Ikro266w8tMyoklHrOUthdhJynyPxy4PnbtnYJY=',
   'js/games/kit.js': 'sha256-ZlJ0R79/0HrL4ay4LDy79xfDoLFLrfua8dw64VuSgJE=',
   'js/games/kroko.js': 'sha256-uMJC7v6eiXwSYPvDcxOcF2HI3fjIFo/Cz3SZXaymT3I=',
   'js/games/levels.js': 'sha256-ciTqv9Bnx+cIQjNtvUqDbbkz8JUi3UykPg35aVsIedE=',

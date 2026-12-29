@@ -30,7 +30,8 @@ class Play {
   slotX(i) { return (i - 1) * this.run.fw / 3.1; }
   check() {
     if (this.tray.some(p => p && this.canPlace(SHAPES[p.s]))) return;
-    this.over = true; this.dead = 0; play('over'); this.run.fx.word('Kein Platz mehr!', 0, -this.run.h / 2, { size: 40, life: 1.4 }); this.run.end();
+    // Das Spiel endet erst, wenn das Lager grau geworden ist, sonst bliebe das Bild mitten in der Animation stehen.
+    this.over = true; this.dead = 0; play('over'); this.run.fx.word('Kein Platz mehr!', 0, -this.run.h / 2, { size: 40, life: 1.4 });
   }
   canPlace(shape) { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (fits(this.grid, shape, x, y)) return true; return false; }
   paint(c) { backdrop(c, this.run, '#ffe6c2', '#f5d0a8', 'rgba(255,255,255,.3)'); const { z, x0, y0 } = this; cel(c, R(x0 - 10, y0 - 10, N * z + 20, N * z + 20, 18), '#a86a32', '#8a5226', 0, 0, 5); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) flat(c, R(x0 + i * z + 2, y0 + j * z + 2, z - 4, z - 4, z * 0.16), (i + j) % 2 ? '#c98a4a' : '#bf8142'); }
@@ -85,7 +86,7 @@ class Play {
     this.bursts = this.bursts.filter(b => b.t < 0.9); this.sweeps = this.sweeps.filter(w => (w.t += dt) < 0.45);
     for (const [cell, t0] of this.pops) if (this.t - t0 > 0.4) this.pops.delete(cell);
     if (this.back && (this.back.t += dt) > 0.22) this.back = null;
-    if (this.dead >= 0) this.dead += dt;
+    if (this.dead >= 0 && (this.dead += dt) > 1.1 && !this.run.over) this.run.end();
   }
   draw(c) {
     const { z, x0, y0 } = this, d = this.drag, spot = d && this.target(d), soon = d ? this.ahead(d, spot).cells : null;
