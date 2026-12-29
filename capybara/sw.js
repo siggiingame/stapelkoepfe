@@ -2,7 +2,7 @@
 // Nach jeder Änderung an der App einmal `npm run stamp` ausführen, sonst bekommt niemand die neue Version.
 
 /* stamp */
-const VERSION = 'F7fIdeYkOj';
+const VERSION = 'xCKKAO2frg';
 const FILES = {
   './': 'sha256-38vOdKgoUDY1VuL5gQga495eEATkLfjH/awFwyUopPA=',
   'manifest.webmanifest': 'sha256-tMZnUUFcDOXHd61X631XnNqm7HFJXKP5A6/hJ9ZzhsI=',
@@ -18,7 +18,7 @@ const FILES = {
   'icons/icon-512.png': 'sha256-jZ5F8GW4VM2+hmA60EhYp49jXOZpBSKZ2OiGz6PtnyQ=',
   'icons/icon-maskable.png': 'sha256-Z7fPvt+RQlsQmwOueSKU/lNmlCLw7iUGGUMQCrerna4=',
   'js/actor.js': 'sha256-H83Dy7NoF8ITRsbr2NgCJ2qeBweIUUXI1Fftg4/YTnM=',
-  'js/app.js': 'sha256-/2t5Lbqmrt5j6JrF9QfiPbOMXsGS+ZCxiop3l3WPupw=',
+  'js/app.js': 'sha256-Wp5/8qiQko4sBxIakaZF+cY4g68mwt015ZcqeHz3q4M=',
   'js/capy.js': 'sha256-ctco6wQuu2RNduW2uT550lFC/BFMHLIiUHXTS9u4Rv4=',
   'js/cloud.js': 'sha256-jmdfmMaYC84iazvA61ptF0e+cbrfC0X0lJx3Yfa7+L8=',
   'js/coat.js': 'sha256-uy5mMBk0e8CDM/aNZLdpudwp7Xd11cHTeh2in0e8e4Q=',
@@ -58,7 +58,7 @@ const FILES = {
   'js/games/turm.js': 'sha256-xW5p2OvHxcLF61ESpTS+RrGSZlxt0Qm9+7N8Noe2PmY=',
   'js/games/werkstatt.js': 'sha256-siS8BfJkRo+jNmnnKtVogMHqcw1wKWqaJyzie66sDUU=',
   'js/genes.js': 'sha256-D/fkR4Js82jYDYhdzT+2G8jKG+0E53qM7lT6GJPB/wI=',
-  'js/haptic.js': 'sha256-+6a7Az+dsh397/37GdQ3PmrhGo0AtG4QnNBau6CGFbc=',
+  'js/haptic.js': 'sha256-6Glvm0I3R5W9QxsTLLY+A0SXWg5/T1hdbYlBsGBaPBo=',
   'js/icons.js': 'sha256-k5zIK5Arnoeqfh6rRPjShL0OEkTU033gXUwbdbw5kf8=',
   'js/install.js': 'sha256-xGjg061kKkSUEDJ18hItgJIhkTFyzi7d/29Xmtq3wbI=',
   'js/lib/secp256k1.js': 'sha256-PGNPEqzxCMaxG5UBCDu529Dur92YVcmhEG1I4366M3I=',

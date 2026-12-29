@@ -1,28 +1,38 @@
 // Vibration. Android kann navigator.vibrate. Safari auf dem iPhone kann das nicht,
-// gibt aber ab iOS 18 ein kurzes Klicken, wenn ein Schalter (input switch) umgelegt wird.
-// Mehrere Klicks hintereinander ergeben ein stärkeres Rütteln.
+// klickt aber ab iOS 18 spürbar, wenn ein Schalter (input switch) umgelegt wird.
+// Das klappt nur während eines echten Tippens. Kommt der Wunsch zu früh (beim Aufsetzen
+// des Fingers zählt Safari noch nicht) oder aus der Spielschleife, wartet er kurz auf das
+// nächste Loslassen des Fingers.
 
-let on = true, sw = null;
+let on = true, waiting = null;
 export function setBuzz(v) { on = v !== false; }
 
+const ua = typeof navigator === 'undefined' ? '' : navigator.userAgent;
+const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && typeof document !== 'undefined' && 'ontouchend' in document);
+/** iOS-Version aus der Browserkennung, 0 wenn unbekannt */
+export const iosVersion = () => { const m = ua.match(/OS (\d+)[._]\d/); return ios && m ? +m[1] : 0; };
+export const canBuzz = () => typeof navigator !== 'undefined' && (!!navigator.vibrate || (ios && iosVersion() >= 18));
+
 function tick() {
-  if (!sw) {
-    const label = document.createElement('label'), box = document.createElement('input');
-    box.type = 'checkbox'; box.setAttribute('switch', ''); box.tabIndex = -1; label.setAttribute('aria-hidden', 'true');
-    label.style.cssText = 'position:fixed;left:-99px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden';
-    label.append(box); document.body.append(label); sw = label;
-  }
-  sw.click();
+  const label = document.createElement('label'), box = document.createElement('input');
+  box.type = 'checkbox'; box.setAttribute('switch', ''); label.setAttribute('aria-hidden', 'true'); label.style.display = 'none';
+  label.append(box); document.head.append(label); label.click(); label.remove();
 }
+/** Klicks fürs iPhone: einer sofort, die übrigen kurz danach */
+function ticks(n) { tick(); for (let i = 1; i < n; i++) setTimeout(tick, i * 70); }
 
 /** Muster in Millisekunden: Vibrieren, Pause, Vibrieren ... */
 const KINDS = { tap: [8], place: [14], clear: [22, 40, 22], big: [30, 40, 30, 40, 45], combo: [18, 30, 18, 30, 18, 30, 40], over: [90, 60, 140] };
+
+function flush() { if (waiting && performance.now() - waiting.at < 600) ticks(waiting.n); waiting = null; }
+if (ios && typeof window !== 'undefined') for (const ev of ['touchend', 'click']) window.addEventListener(ev, flush, { capture: true, passive: true });
 
 export function buzz(kind = 'tap') {
   if (!on || typeof document === 'undefined') return; const pat = KINDS[kind] || KINDS.tap;
   try {
     if (navigator.vibrate) { navigator.vibrate(pat); return; }
-    // iPhone: ein Klick pro Vibrieren im Muster
-    let t = 0; pat.forEach((ms, i) => { if (i % 2 === 0) { if (t === 0) tick(); else setTimeout(tick, t); } t += ms; });
+    if (!ios) return; const n = Math.ceil(pat.length / 2);
+    if (navigator.userActivation && !navigator.userActivation.isActive) { if (!waiting || n > waiting.n) waiting = { n, at: performance.now() }; return; }
+    ticks(n);
   } catch { /* ohne Vibration weiter */ }
 }
