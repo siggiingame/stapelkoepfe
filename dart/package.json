@@ -1,0 +1,9 @@
+{
+  "name": "dartblick",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "stamp": "node tools/stamp.js",
+    "test": "node --test"
+  }
+}

@@ -4,6 +4,8 @@ Ein Spiel mit fallenden Blöcken, die Gesichter haben. Es läuft im Browser und 
 
 **Spielen:** https://siggiingame.github.io/stapelkoepfe/
 
+Im selben Repository liegen zwei weitere Apps: [Capybande](capybara/README.md) und der Dart-Zähler [Dartblick](dart/README.md).
+
 ## Auf das iPhone holen
 
 1. Die Adresse oben in Safari öffnen.

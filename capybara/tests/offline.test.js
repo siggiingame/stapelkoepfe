@@ -36,5 +36,5 @@ test('Stapelköpfe und Capybande kommen sich offline nicht in die Quere', async 
   assert.equal(answers(own, `${home}capybara/`, home), false);
   if (!other) return t.skip('Stapelköpfe liegt nicht daneben');
   assert.equal(answers(other, home, home), true);
-  for (const path of ['capybara', 'capybara/', 'capybara/js/app.js']) assert.equal(answers(other, home, home + path), false, `${path} gehört Capybande, siehe NEIGHBOUR in ../sw.js`);
+  for (const path of ['capybara', 'capybara/', 'capybara/js/app.js']) assert.equal(answers(other, home, home + path), false, `${path} gehört Capybande, siehe NEIGHBOURS in ../sw.js`);
 });
