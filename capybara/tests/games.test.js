@@ -93,3 +93,26 @@ test('alte Spielstände bekommen leere Tagesrätsel und keine Socke', async () =
   const old = JSON.parse((await import('node:fs')).readFileSync(new URL('./fixtures/spielstand-v1.json', import.meta.url), 'utf8')), s = S.restore(old, T0);
   assert.equal(s.daily, null); assert.equal(s.boss, null); assert.ok(S.dailyOpen(s, 'paare', T0));
 });
+
+test('Kistenpacker: alle Block-Formen mit Drehungen, Farbthemen, Vibration bleibt gespeichert', async () => {
+  const L = await import('../js/games/levels.js'), K = await import('../js/games/kiste.js');
+  assert.equal(L.SHAPES.length, 37, 'Formen samt Drehungen');
+  const keys = L.SHAPES.map(s => JSON.stringify(s)); assert.equal(new Set(keys).size, keys.length, 'keine doppelte Form');
+  assert.ok(L.SHAPES.every(s => s.every(([x, y]) => x >= 0 && y >= 0 && x < 5 && y < 5)));
+  const rnd = (() => { let a = 7; return () => (a = (a * 16807) % 2147483647) / 2147483647; })();
+  const early = Array.from({ length: 200 }, () => L.kisteTray(new Array(64).fill(0), rnd, 0)).flat();
+  assert.ok(!early.some(i => L.SHAPES[i].length === 9), 'der 3x3-Block kommt am Anfang nicht');
+  assert.equal(K.THEMES.length, 10); assert.equal(new Set(K.THEMES.map(t => t.id)).size, 10);
+  assert.ok(K.THEMES.every(t => t.blocks.length >= 6 && t.bg.length === 2 && t.cell.length === 2));
+  assert.equal(K.themeOf('gibtsnicht').id, 'holz');
+  const s = S.newGame(T0); S.adopt(s, { name: 'Pip', fur: 'klassisch' }, T0); s.buzz = false;
+  const back = S.restore(JSON.parse(JSON.stringify(s)), T0); assert.equal(back.buzz, false);
+  const plain = JSON.parse(JSON.stringify(s)); delete plain.buzz; const old = S.restore(plain, T0); assert.equal(old.buzz, true, 'alte Stände: Vibration an');
+});
+
+test('Perlenbad: Tipp zeigt einen Zug, der zur Lösung führt; ohne Züge ist die Runde verloren', async () => {
+  const L = await import('../js/games/levels.js');
+  const { tubes } = L.perlenLevel(4242, 6), path = L.solvePerlen(tubes, 40000); assert.ok(path?.length);
+  const t = tubes.map(x => [...x]); L.pour(t, ...path[0]); assert.ok(L.solvePerlen(t, 40000), 'nach dem Tipp bleibt es lösbar');
+  const dead = [[0, 1, 0, 1], [1, 0, 1, 0]]; assert.equal(L.solvePerlen(dead), null, 'volle Flaschen, nichts geht');
+});
