@@ -7,7 +7,7 @@ import { drawWear } from '../capy.js';
 import { WEAR } from '../wear.js';
 
 const TOYS = ['muetze', 'krone', 'frosch', 'party', 'pilz', 'cowboy', 'koch', 'pirat', 'zauber', 'stroh', 'ente', 'fliege', 'sonne', 'herz', 'schal', 'glocke'];
-const BOX = 7;
+const BOX = 6;
 
 class Play extends Stack {
   constructor(run) { super(run, 3, TOYS.filter(id => WEAR[id]).map(id => wearThumb(id, 96)), ['#ffe2b8', '#ffd0dc']); this.box = []; }
@@ -38,7 +38,7 @@ class Play extends Stack {
 
 export const aufraeumen = {
   name: 'Aufräumen', unit: 'Stufen', short: 'Räum das Spielzimmer auf!', lives: 0, timed: false, puzzle: true, Play,
-  how: 'Tipp Sachen an, auf denen nichts mehr liegt. Sie kommen in die Spielkiste. Drei gleiche räumen sich weg. Ist die Kiste mit sieben Sachen voll, ist die Runde vorbei.',
+  how: 'Tipp Sachen an, auf denen nichts mehr liegt. Sie kommen in die Spielkiste. Drei gleiche räumen sich weg. Ist die Kiste mit sechs Sachen voll, ist die Runde vorbei.',
   thumb(c, w, h) {
     c.fillStyle = '#ffe2b8'; c.fillRect(0, 0, w, h);
     const tile = (x, y, id) => at(c, x, y, () => { cel(c, R(-24, -24, 48, 48, 10), '#fffaf0', '#e9d8b8', -2, -3, 3.5); c.scale(0.2, 0.2); c.translate(0, 60); drawWear(c, WEAR[id]); });

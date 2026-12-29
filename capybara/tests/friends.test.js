@@ -192,3 +192,20 @@ test('Neues Aussehen kommt bei Freunden an, Kleinkram löst nichts aus', async t
 });
 
 test('Es sind genug unabhängige Server eingetragen', () => { assert.ok(SERVERS.length >= 5); assert.equal(new Set(SERVERS).size, SERVERS.length); for (const h of SERVERS) assert.match(h, /^[a-z0-9.-]+$/); });
+
+test('Rangliste: Rekorde gehen mit ins Profil, alte Versionen fehlen einfach', async () => {
+  const S = await import('../js/state.js'), B = await import('../js/friends/book.js');
+  const T = Date.UTC(2027, 4, 3, 9), s = S.newGame(T); S.adopt(s, { name: 'Keks', fur: 'klassisch' }, T);
+  s.best.regen = 120; s.best.perlen = 7; s.best.quatsch = 5;
+  const p = JSON.parse(JSON.stringify(B.profileOf(s, 'keks')));
+  assert.deepEqual(p.r, { regen: 120, perlen: 7 });
+  const g = B.guestState(p, T); assert.equal(g.best.regen, 120); assert.equal(g.best.perlen, 7);
+  assert.deepEqual(B.profileOf(g, 'keks').r, { regen: 120, perlen: 7 }, 'überlebt die Prüfung beim Empfang');
+  delete p.r; assert.equal(B.profileOf(B.guestState(p, T), 'keks').r, undefined, 'alte Version: keine Rekorde, kein Fehler');
+  const book = Object.create(B.Book.prototype); book.b = { name: 'ich', mates: [
+    { name: 'Anna', st: 'ok', prof: { r: { regen: 300 } } }, { name: 'Ben', st: 'ok', prof: { r: { regen: 50 } } },
+    { name: 'Cleo', st: 'ask', prof: { r: { regen: 999 } } }, { name: 'Dan', st: 'ok', prof: {} }] };
+  Object.defineProperty(book, 'name', { value: 'ich' });
+  assert.deepEqual(book.top('regen', 120).map(x => x.name), ['Anna', 'ich', 'Ben'], 'nur Freunde, die Besten zuerst');
+  assert.deepEqual(book.top('turm', 0), [], 'ohne Rekorde keine Liste');
+});

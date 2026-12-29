@@ -47,7 +47,7 @@ class Play {
 }
 
 export const pfeile = {
-  name: 'Entenflucht', unit: 'Stufen', short: 'Lass die Enten raus!', lives: 3, timed: false, puzzle: true, Play,
+  name: 'Entenflucht', unit: 'Stufen', short: 'Lass die Enten raus!', lives: 2, timed: false, puzzle: true, Play,
   how: 'Jede Ente schwimmt in die Richtung, in die sie schaut. Tipp sie nur an, wenn ihr Weg bis zum Rand frei ist. Stößt eine an, kostet das ein Herz.',
   thumb(c, w, h) {
     const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#a8e4f0'); g.addColorStop(1, '#e6f7ff'); c.fillStyle = g; c.fillRect(0, 0, w, h);
