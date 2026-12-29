@@ -6,7 +6,7 @@ import { FOOD } from '../food.js';
 import { play } from '../sound.js';
 
 export const CHAIN = ['gras', 'karotte', 'apfel', 'banane', 'melone', 'ananas', 'torte'];
-const COLS = 5, ROWS = 5, START = 26, VALUE = [2, 5, 12, 28, 60, 130, 280];
+const COLS = 5, ROWS = 5, START = 18, VALUE = [2, 5, 12, 28, 60, 130, 280];
 
 class Play {
   constructor(run) {
@@ -37,7 +37,7 @@ class Play {
   move(x, y) { if (this.drag) Object.assign(this.drag, { x, y }); }
   up(x, y) {
     const d = this.drag; this.drag = null; if (!d) return; const o = this.orderAt(x, y);
-    if (o >= 0) { if (this.orders[o].lv !== d.lv) return play('no'); this.cells[d.i] = -1; this.run.add(VALUE[d.lv] * 2); this.boxes += 2 + d.lv; play('coin'); this.run.fx.stars(this.ox(o), this.oy, 8, 110); this.run.fx.word(`+${VALUE[d.lv] * 2}`, this.ox(o), this.oy - 40, { size: 30 }); this.orders[o] = this.order(); return this.end(); }
+    if (o >= 0) { if (this.orders[o].lv !== d.lv) return play('no'); this.cells[d.i] = -1; this.run.add(VALUE[d.lv] * 2); this.boxes += 1 + d.lv; play('coin'); this.run.fx.stars(this.ox(o), this.oy, 8, 110); this.run.fx.word(`+${VALUE[d.lv] * 2}`, this.ox(o), this.oy - 40, { size: 30 }); this.orders[o] = this.order(); return this.end(); }
     const j = this.cellAt(x, y); if (j < 0 || j === d.i) return;
     if (this.cells[j] === d.lv && d.lv < CHAIN.length - 1) { this.cells[j] = d.lv + 1; this.cells[d.i] = -1; this.pop.set(j, 1); this.run.add(VALUE[d.lv]); play('star'); this.run.fx.stars(this.x0 + (j % COLS + 0.5) * this.z, this.y0 + (Math.floor(j / COLS) + 0.5) * this.z, 5, 80); }
     else if (this.cells[j] < 0) { this.cells[j] = d.lv; this.cells[d.i] = -1; play('tap'); } else { [this.cells[j], this.cells[d.i]] = [this.cells[d.i], this.cells[j]]; play('tap'); }

@@ -35,10 +35,10 @@ class Play {
     const k = clamp(this.dist / 4000), x = this.run.w / 2 + 80, r = Math.random();
     if (r < 0.55) this.things.push({ kind: 'log', x, y: 0, w: 70 }); else if (r < 0.8) this.things.push({ kind: 'rock', x, y: 0, w: 56 }); else { this.things.push({ kind: 'log', x, y: 0, w: 70 }); this.things.push({ kind: 'log', x: x + 90, y: 0, w: 70 }); }
     if (Math.random() < 0.45) this.things.push({ kind: 'yuzu', x: x + rand(-60, 60), y: rand(150, 280) });
-    this.gap = rand(lerp(520, 330, k), lerp(820, 520, k));
+    this.gap = rand(lerp(470, 300, k), lerp(720, 460, k));
   }
   update(dt) {
-    const { run } = this; this.t += dt; this.speed = Math.min(720, 300 + this.dist * 0.06); const dx = this.speed * dt; this.dist += dx; this.gap -= dx; if (this.gap <= 0) this.spawn();
+    const { run } = this; this.t += dt; this.speed = Math.min(820, 360 + this.dist * 0.085); const dx = this.speed * dt; this.dist += dx; this.gap -= dx; if (this.gap <= 0) this.spawn();
     this.v -= G * dt; this.y = Math.max(0, this.y + this.v * dt); if (this.y === 0) { this.v = 0; this.jumps = 0; } this.safe = Math.max(0, this.safe - dt);
     for (const q of this.things) {
       q.x -= dx; if (q.gone) continue; const d = Math.abs(q.x - (this.cx + 14));
@@ -60,7 +60,7 @@ class Play {
 }
 
 export const kroko = {
-  name: 'Kroko-Ritt', unit: 'Meter', short: 'Reite den Fluss hinab!', lives: 3, timed: false, Play,
+  name: 'Kroko-Ritt', unit: 'Meter', short: 'Reite den Fluss hinab!', lives: 2, timed: false, Play,
   how: 'Tipp, um über Baumstämme und Steine zu springen. Zweimal tippen springt doppelt hoch. Yuzus bringen Münzen. Jeder Zusammenstoß kostet ein Herz.',
   thumb(c, w, h) {
     c.fillStyle = '#9fdcf5'; c.fillRect(0, 0, w, h); c.fillStyle = '#4fb3d8'; c.fillRect(0, 74, w, 30); c.fillStyle = '#6fd0ea'; c.fillRect(0, 70, w, 10);

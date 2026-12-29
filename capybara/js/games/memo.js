@@ -9,7 +9,7 @@ import { ROOMS } from '../rooms.js';
 import { play } from '../sound.js';
 
 /** Spalten und Zeilen je Runde, einmal für hohe und einmal für breite Bildschirme. */
-const FULL = 45, TALL = [[3, 2], [4, 3], [4, 4], [4, 5]], WIDE = [[3, 2], [6, 2], [8, 2], [10, 2]];
+const FULL = 34, TALL = [[3, 2], [4, 3], [4, 4], [4, 5]], WIDE = [[3, 2], [6, 2], [8, 2], [10, 2]];
 const HATS = ['yuzu', 'krone', 'frosch', 'party', 'pilz', 'cowboy', 'koch', 'pirat', 'zauber', 'stroh', 'ente', 'santa'];
 /** Motive: Essen, Capybaras mit Fellfarben, Capybaras mit Hüten. */
 const THEMES = [
@@ -48,13 +48,13 @@ class Play {
     if (this.peek > 0) { this.peek -= dt; if (this.peek <= 0) { for (const k of this.cards) k.want = 0; play('flip'); } return; }
     if (this.wait > 0) { this.wait -= dt; if (this.wait <= 0) this.settle(); }
     if (this.clear) { this.clear -= dt; if (this.clear <= 0) { this.clear = 0; this.level++; this.setup(); } return; }
-    this.left -= dt * (1 + this.level * 0.12); run.time(this.left / FULL); if (this.left <= 0) { play('over'); this.actor.do('hungry'); for (const k of this.cards) k.want = 1; run.end(); }
+    this.left -= dt * (1 + this.level * 0.2); run.time(this.left / FULL); if (this.left <= 0) { play('over'); this.actor.do('hungry'); for (const k of this.cards) k.want = 1; run.end(); }
   }
   settle() {
     const { run } = this, [a, b] = this.open; this.open = [];
     if (!this.hit) { a.want = b.want = 0; a.shake = b.shake = 1; play('no'); this.actor.do('no'); return; }
-    a.done = b.done = true; a.pop = b.pop = 1; this.found++; this.left = Math.min(FULL, this.left + 4.5); run.add(1); play('star'); this.actor.do(pick(['yay', 'giggle', 'love'])); for (const k of [a, b]) run.fx.stars(k.x, k.y, 6, 110);
-    if (this.found === this.cards.length / 2) { this.clear = 1.1; this.left = Math.min(FULL, this.left + 8); play('yay'); run.fx.confetti(-run.w / 2, run.w / 2, -run.h + 80, 50); run.fx.word('Alle gefunden!', 0, -run.h / 2, { size: 46, life: 1.1 }); }
+    a.done = b.done = true; a.pop = b.pop = 1; this.found++; this.left = Math.min(FULL, this.left + 3); run.add(1); play('star'); this.actor.do(pick(['yay', 'giggle', 'love'])); for (const k of [a, b]) run.fx.stars(k.x, k.y, 6, 110);
+    if (this.found === this.cards.length / 2) { this.clear = 1.1; this.left = Math.min(FULL, this.left + 5); play('yay'); run.fx.confetti(-run.w / 2, run.w / 2, -run.h + 80, 50); run.fx.word('Alle gefunden!', 0, -run.h / 2, { size: 46, life: 1.1 }); }
   }
   draw(c) {
     this.actor.draw(c, { shadow: false });
