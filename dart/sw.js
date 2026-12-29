@@ -2,11 +2,11 @@
 // Nach jeder Änderung an der App einmal `npm run stamp` ausführen, sonst bekommt niemand die neue Version.
 
 /* stamp */
-const VERSION = 'Vg7Z9hSiYB';
+const VERSION = '4p6MGnarA6';
 const FILES = {
   './': 'sha256-zKS+cgVUPlo5ym9izWf3MAStZpiC5mCevZQ916ZKwoM=',
   'manifest.webmanifest': 'sha256-8lq2Q8jo4d7toa7lVNYLaedU3A+pXu7rNN9Nyc5s960=',
-  'audio/ansage.mp3': 'sha256-UiTmR1CNJxn1MBSnhlls2/FD0KHhB3PY/0gRGgRnwnQ=',
+  'audio/ansage.mp3': 'sha256-zsPH7jxkILHodIe7smco6z+u78ohYMFdkvRZvyXDvqw=',
   'css/app.css': 'sha256-0HMHVzXuD/IcMdn5ps7GsDaKfpwCLRLkVuR0efIuFUg=',
   'css/tv.css': 'sha256-a7on1C+AgbVWlnKpEk055palvySYFSnCHidaODVTEw4=',
   'fonts/barlow-latin-500.woff2': 'sha256-K7UvtPwG9yu0IH0O85YVMK4n+5zdvaVYHXCxS6ROPU4=',
@@ -18,7 +18,7 @@ const FILES = {
   'icons/icon-maskable.png': 'sha256-x3BqlhFtuZ6r5QSm77QfK/sxnVzqU+nGhguwg/rjcbM=',
   'js/app.js': 'sha256-nxtceW66iJ3TTrvgIpFnVxALZXXnmc5zmj55K5xLdFc=',
   'js/camera.js': 'sha256-CyWu1gogENxjRBURHX2WYlctF8rWr3LiZxvmWq95UM4=',
-  'js/clips.js': 'sha256-wjRK9918hIHWMbmc3wUDr4prQOe5KtXndPFAeBFLYzo=',
+  'js/clips.js': 'sha256-IXo3RfAaNosGiQs7DcgyhVhauVQtH9f5+MMPY6KLMPU=',
   'js/dartboard.js': 'sha256-Whg8P0CbRp0mttmHMG4gCR9k45fAVDfIZJ3MB7XJJII=',
   'js/dom.js': 'sha256-TBXDrP0OUQ/oOxz5TSNASQKMqVVYaYhv0i1f+ILa7Bs=',
   'js/games.js': 'sha256-K9epRtpJmHlwIo8IHYh1UiSxiAnror3AnCY/zy37vG4=',
