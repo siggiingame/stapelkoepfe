@@ -1,18 +1,18 @@
 // Verbindet alles: Bildschirme, Match, Kamera, zweites Gerät.
 
 import { h, ico, de, sheet, toast } from './dom.js';
-import { GAMES, KINDS, avg, board, checkout, configure, customGame, hint, label, play, ranking, targetName } from './games.js';
-import { Store, unpack } from './store.js';
+import { GAMES, KINDS, avg, board, checkout, configure, customGame, hint, label, play, possible, ranking, sumWorks, targetName } from './games.js';
+import { Store, pack, unpack } from './store.js';
 import { Camera } from './camera.js';
 import { Link, cleanCode, newCode } from './link.js';
-import { pad, playview } from './playview.js';
+import { pad, playview, sumpad } from './playview.js';
 import { dartboard } from './dartboard.js';
-import { say, setSound, tone, unlock } from './voice.js';
+import { say, setSound, spoken, tone, unlock } from './voice.js';
 import { installHint, installSteps, registerWorker, standalone } from './install.js';
 import { qrcode } from './lib/qrcode.js';
 
 const app = document.getElementById('app'), store = new Store(); let screen = 'home', M = null, link = null, tv = null, camState = 'off', camTrouble = '', paintNow = null, awake = null;
-setSound(store.d.set); document.addEventListener('pointerdown', unlock, { capture: true });
+setSound(store.d.set); for (const type of ['touchend', 'click']) document.addEventListener(type, unlock, { capture: true });
 const show = (name, node) => { screen = name; paintNow = null; app.replaceChildren(node); node.scrollTop = 0; };
 const bar = (title, back, ...more) => h('header', { class: 'bar' }, h('button', { class: 'round', 'aria-label': 'Zurück', onclick: back }, ico('back')), h('h1', { text: title }), more);
 const games = () => [...GAMES, ...store.d.custom.map(customGame)];
@@ -50,8 +50,10 @@ function home() {
 }
 
 function settings() {
-  const s = store.d.set, flip = (key, text) => h('div', { class: 'opt' }, h('span', { text }), seg([[true, 'An'], [false, 'Aus']], s[key], v => { s[key] = v; setSound(s); store.save(); if (v && key === 'voice') say('Hundertachtzig!'); }));
-  sheet('Einstellungen', close => [flip('voice', 'Punkte ansagen'), flip('sound', 'Töne'),
+  const s = store.d.set, flip = (key, text) => h('div', { class: 'opt' }, h('span', { text }), seg([[true, 'An'], [false, 'Aus']], s[key], v => { s[key] = v; setSound(s); store.save(); }));
+  sheet('Einstellungen', close => [
+    h('div', { class: 'opt' }, h('span', { text: 'Punkte ansagen' }), seg([['all', 'Jeden Pfeil'], ['sum', 'Nur die Summe'], [false, 'Aus']], s.voice, v => { s.voice = v; setSound(s); store.save(); say(v === 'all' ? 'Triple 20' : '60'); })), flip('sound', 'Töne'),
+    h('div', { class: 'opt' }, h('span', { text: 'Beim Selbst-Eintippen' }), seg([['one', 'Jeden Pfeil'], ['sum', 'Summe je Runde']], s.entry, v => { s.entry = v; store.save(); })),
     h('button', { class: 'btn quiet', onclick: () => { close(); camera(true); } }, ico('cam'), 'Kamera einrichten'),
     h('div', { class: 'row' }, h('button', { class: 'btn quiet', text: 'Daten sichern', onclick: backup }), h('button', { class: 'btn quiet', text: 'Sicherung laden', onclick: () => { const f = h('input', { type: 'file', accept: '.json,application/json' }); f.onchange = async () => { const ok = f.files[0] && store.restore(await f.files[0].text()); toast(ok ? 'Sicherung geladen' : 'Das ist keine Sicherung von Dartblick'); if (ok) { close(); home(); } }; f.click(); } })),
     h('p', { class: 'note', text: 'Bilder der Kamera verlassen das Gerät nie. Spieler und Ergebnisse liegen nur hier.' })]);
@@ -64,6 +66,12 @@ async function backup() {
 function seg(choices, value, pick) { const b = choices.map(([v, t]) => h('button', { text: t, 'aria-pressed': String(v === value), onclick: () => { b.forEach((x, i) => x.setAttribute('aria-pressed', String(choices[i][0] === v))); pick(v); } })); return h('div', { class: 'seg' }, b); }
 
 /* ---------- Match vorbereiten ---------- */
+
+/** Kamera, einzelne Pfeile oder Summe. Die Summe gibt es nur, wo sie genügt. */
+function counter(g) {
+  const s = store.d.set, able = sumWorks(configure(g, store.d.picks[g.id])); const list = [['cam', 'Kamera'], ['one', 'Ich tippe jeden Pfeil'], able && ['sum', 'Ich tippe die Summe']].filter(Boolean);
+  return [seg(list, s.input === 'cam' ? 'cam' : able ? s.entry : 'one', v => { s.input = v === 'cam' ? 'cam' : 'keys'; if (v !== 'cam') s.entry = v; store.save(); }), !able && h('p', { class: 'note', text: 'Bei diesem Spiel kommt es auf jeden Pfeil an, darum gibt es hier keine Eingabe als Summe.' })];
+}
 
 function setup(g) {
   const picks = { ...store.d.picks[g.id] }, chosen = store.d.chosen.filter(id => store.player(id) && !store.player(id).gone), least = g.least ?? 1;
@@ -78,7 +86,7 @@ function setup(g) {
   show('setup', h('div', { class: 'screen' }, h('div', { class: 'wrap' }, bar(g.name, home, g.own && h('button', { class: 'round', 'aria-label': 'Spiel ändern', onclick: () => builder(store.d.custom.find(c => c.id === g.id)) }, ico('edit'))), h('p', { class: 'note', text: g.text }),
     g.options.length > 0 && h('div', { class: 'opts' }, g.options.map(o => h('div', { class: 'opt' }, h('span', { text: o.name }), seg(o.choices, o.choices.some(([v]) => v === picks[o.key]) ? picks[o.key] : o.value, v => { picks[o.key] = v; })))),
     h('div', { class: 'opt' }, h('span', { text: 'Wer spielt? Die Reihenfolge ist, wie du tippst.' }), list), h('form', { class: 'add', onsubmit: add }, field, h('button', { class: 'btn quiet', type: 'submit' }, ico('plus'), 'Neu')),
-    h('div', { class: 'opt' }, h('span', { text: 'Wer zählt?' }), seg([['cam', 'Kamera'], ['keys', 'Ich tippe']], store.d.set.input, v => { store.d.set.input = v; })), go)));
+    h('div', { class: 'opt' }, h('span', { text: 'Wer zählt?' }), counter(g)), go)));
 }
 
 /* ---------- Match ---------- */
@@ -90,21 +98,31 @@ function begin(cfg, ids, throws = []) {
   match(); if (!throws.length) say(`${names[0]} beginnt`);
 }
 function resume() { const L = store.d.live; if (!L?.ids?.every(id => store.player(id))) { store.d.live = null; store.save(); return home(); } begin(L.cfg, L.ids, unpack(L.throws)); }
-function keep() { store.d.live = M && M.S.winner === null ? { cfg: M.cfg, ids: M.ids, throws: M.throws.map(d => `${'xsdt'[d.m]}${d.n}${d.x === undefined ? '' : `@${d.x},${d.y}`}`).join(' ') } : null; store.save(); }
+function keep() { store.d.live = M && M.S.winner === null ? { cfg: M.cfg, ids: M.ids, throws: pack(M.throws) } : null; store.save(); }
 
 /** Alles, was auf dem Bildschirm steht, auch für das zweite Gerät. */
 function model() {
   const S = M.S, L = S.last, showLast = (M.wait || S.winner !== null) && L, darts = showLast ? L.darts : S.darts, from = showLast ? L.from : M.throws.length - S.darts.length, who = showLast ? L.player : S.turn;
   const players = board(S).map((p, i) => { const q = S.p[i], live = M.cfg.average ? q.scored + (i === S.turn && S.winner === null ? S.darts.reduce((s, d) => s + d.points, 0) : 0) : 0, [s, d] = M.base[i], n = d + (M.cfg.average ? q.thrown : 0); return { ...p, on: i === who, over: n ? avg(s + live, n) : null }; });
   const c = M.cfg, sub = c.rule === 'x01' && (c.legs > 1 || c.sets > 1) ? `Leg ${S.leg}` : c.rule === 'rounds' ? `Runde ${Math.min(S.p[S.turn].visits + 1, c.list.length)} von ${c.list.length}` : '';
-  return { name: c.name, sub, players, fields: c.rule === 'cricket' ? c.fields : null, wait: M.wait, note: S.note || (showLast ? L.note : ''), hint: M.wait ? '' : hint(S),
-    visit: { darts: darts.map((d, i) => ({ n: d.n, m: d.m, ask: !!M.throws[from + i]?.ask, x: M.throws[from + i]?.x, y: M.throws[from + i]?.y })), points: darts.reduce((s, d) => s + (c.average || c.rule === 'cricket' ? d.points : d.n * d.m), 0), bust: !!showLast && L.bust, leg: !!showLast && L.leg, set: !!showLast && L.set, from },
-    last: L && !L.bust ? `${S.p[L.player].name}: ${L.darts.map(label).join(' ')}` : L ? `${S.p[L.player].name}: überworfen` : '', win: S.winner === null ? null : S.winner === 'draw' ? 'Unentschieden' : S.p.length > 1 ? `${S.p[S.winner].name} gewinnt` : 'Geschafft' };
+  return { name: c.name, sub, players, fields: c.rule === 'cricket' ? c.fields : null, wait: M.wait, canBust: c.rule !== 'collect', note: S.note || (showLast ? L.note : ''), hint: M.wait ? '' : hint(S),
+    visit: { darts: darts.map((d, i) => ({ n: d.n, m: d.m, v: d.v, ask: !!M.throws[from + i]?.ask, x: M.throws[from + i]?.x, y: M.throws[from + i]?.y })), points: darts.reduce((s, d) => s + (c.average || c.rule === 'cricket' ? d.points : d.v ?? d.n * d.m), 0), bust: !!showLast && L.bust, leg: !!showLast && L.leg, set: !!showLast && L.set, from },
+    lastSum: L && L.darts[0]?.v !== undefined ? L.from : null, last: L && !L.bust ? `${S.p[L.player].name}: ${L.darts.map(label).join(' ')}` : L ? `${S.p[L.player].name}: überworfen` : '', win: S.winner === null ? null : S.winner === 'draw' ? 'Unentschieden' : S.p.length > 1 ? `${S.p[S.winner].name} gewinnt` : 'Geschafft' };
 }
 const acts = {
   fix(i, d) { if (!M || !M.throws[i]) return; M.throws[i] = d; again(); },
   undo() { if (!M?.throws.length) return; M.throws.pop(); M.wait = false; cam.hold(false); again(); },
   next() { if (M) pulled(true); },
+  /** Summe einer Runde. i: Stelle einer früheren Eingabe, die ersetzt wird. */
+  total(v, bust = false, i = null) {
+    if (!M || (i === null && (M.S.winner !== null || M.S.darts.length))) return false; if (!possible(v)) { toast(`${v} geht mit drei Pfeilen nicht`); return false; }
+    const put = k => { const d = { n: 0, m: 0, v, k, ...(bust && { b: true }) }; if (i === null) throwDart(d); else acts.fix(i, d); };
+    const S = i === null ? M.S : play(M.cfg, M.names, M.throws.slice(0, i)), rest = S.p[S.turn].rest;
+    if (M.cfg.rule !== 'x01' || bust || v !== rest) { put(3); return true; }
+    const ks = [1, 2, 3].filter(k => checkout(rest, k, M.cfg.out)); if (!ks.length) { toast(`${rest} lässt sich mit drei Pfeilen nicht ausmachen`); return false; }
+    if (ks.length === 1) put(3); else sheet('Mit welchem Pfeil war es aus?', close => h('div', { class: 'row' }, ks.map(k => h('button', { class: 'btn', text: `Mit dem ${k}.`, onclick: () => { close(); put(k); } }))));
+    return true;
+  },
   throw(d) { if (M && M.S.winner === null) { M.wait = false; cam.hold(false); throwDart(d); } },
 };
 /** Nach einer Änderung neu rechnen. Ein schon gewertetes Ende wird zurückgenommen, wenn es nicht mehr stimmt. */
@@ -116,12 +134,13 @@ function again() {
 function throwDart(d) {
   M.throws.push(d); const S = M.S = play(M.cfg, M.names, M.throws); keep();
   if (S.winner !== null) return finish();
-  if (S.darts.length) { tone(S.darts.at(-1).hit ? 'good' : 'hit'); if (S.note) say(S.note); return match(); }
+  const each = store.d.set.voice === 'all' && d.v === undefined ? spoken(d) : '';
+  if (S.darts.length) { tone(S.darts.at(-1).hit ? 'good' : 'hit'); say([each, S.note].filter(Boolean).join(', ')); return match(); }
   const L = S.last; tone(L.bust ? 'bust' : 'hit'); M.wait = cam.running && cam.mode === 'watch' && d.x !== undefined; cam.hold(M.wait);
-  say(L.bust ? 'Überworfen' : L.set ? `Satz für ${S.p[L.player].name}` : L.leg ? `Leg für ${S.p[L.player].name}` : L.note || (M.cfg.average ? (L.points ? `${L.points}` : 'Null') : '')); if (!M.wait) setTimeout(need, 1300); match();
+  const end = L.bust ? 'Überworfen' : L.set ? `Satz für ${S.p[L.player].name}` : L.leg ? `Leg für ${S.p[L.player].name}` : L.note || (M.cfg.average ? (L.points ? `${L.points}` : 'Null') : ''); say(each && end ? `${each}, ${/^\d+$|^Null$/.test(end) ? 'zusammen ' : ''}${end}` : each || end); if (!M.wait) setTimeout(need, 1300); match();
 }
 /** Sagt an, was der nächste Spieler noch braucht. */
-function need() { const S = M?.S; if (!S || S.winner !== null || S.darts.length || M.cfg.rule !== 'x01') return; const p = S.p[S.turn]; if (p.open && checkout(p.rest, 3, M.cfg.out)) say(`${p.name}, du brauchst ${p.rest}`); }
+function need() { const S = M?.S; if (!S || S.winner !== null || S.darts.length || M.cfg.rule !== 'x01') return; const p = S.p[S.turn]; if (p.open && checkout(p.rest, 3, M.cfg.out)) say(`${p.name}, du brauchst ${p.rest}`, true); }
 /** Die Pfeile sind gezogen. Fehlen welche, gingen sie daneben. */
 function pulled(byHand = false) {
   const S = M.S; cam.hold(false); if (M.wait) { M.wait = false; match(); need(); return; }
@@ -133,7 +152,9 @@ function pulled(byHand = false) {
 function match() {
   const X = model(), keys = store.d.set.input === 'keys', canvas = h('canvas', { 'aria-hidden': 'true' }); statusBox = h('p', { role: 'status' });
   const swap = () => { store.d.set.input = keys ? 'cam' : 'keys'; store.save(); if (keys) { if (store.d.calib) { cam.start(); match(); } else camera(true); } else { cam.stop(); M.wait = false; match(); } };
-  const foot = keys ? h('div', { class: 'foot' }, pad(acts.throw, { undo: acts.undo })) : h('div', { class: 'foot' }, h('div', { class: 'live' }, canvas, statusBox, h('div', { class: 'row' }, h('button', { class: 'round', 'aria-label': 'Letzten Pfeil zurücknehmen', onclick: acts.undo, disabled: !M.throws.length }, ico('undo')))),
+  const able = sumWorks(M.cfg), entry = v => () => { store.d.set.entry = v; store.save(); match(); };
+  const typing = () => able && store.d.set.entry === 'sum' && !M.S.darts.length ? sumpad((v, b) => acts.total(v, b), { undo: acts.undo, single: entry('one'), bust: M.cfg.rule !== 'collect' }) : pad(acts.throw, { undo: acts.undo, sum: able && !M.S.darts.length ? entry('sum') : null });
+  const foot = keys ? h('div', { class: 'foot' }, typing()) : h('div', { class: 'foot' }, h('div', { class: 'live' }, canvas, statusBox, h('div', { class: 'row' }, h('button', { class: 'round', 'aria-label': 'Letzten Pfeil zurücknehmen', onclick: acts.undo, disabled: !M.throws.length }, ico('undo')))),
     h('div', { class: 'row' }, h('button', { class: 'btn quiet', onclick: () => sheet('Pfeil eintragen', close => pad(d => { close(); acts.throw(d); })) }, ico('plus'), 'Pfeil'), camState === 'off' ? h('button', { class: 'btn quiet', onclick: () => cam.start() }, ico('cam'), 'Einschalten') : h('button', { class: 'btn quiet', onclick: () => camera() }, ico('cam'), 'Kamera')));
   show('play', h('div', { class: 'match' }, h('header', { class: 'bar' }, h('button', { class: 'round', 'aria-label': 'Match beenden', onclick: quit }, ico('close')), h('div', {}, h('b', { text: X.name }), X.sub && h('span', { text: X.sub })), h('button', { class: 'round', 'aria-label': keys ? 'Kamera zählen lassen' : 'Selbst eintippen', onclick: swap }, ico(keys ? 'cam' : 'keys')), h('button', { class: `round${linked() ? ' linked' : ''}`, id: 'linkbtn', 'aria-label': 'iPad oder Fernseher als Anzeige verbinden', onclick: linkSheet }, ico('link'))), playview(X, acts), foot));
   if (!keys) { status(); paintNow = () => cam.running && cam.paint(canvas, { zoom: true }); } cast({ play: X });
@@ -146,7 +167,7 @@ function leave(pause = false) { if (!pause) store.d.live = null; store.save(); M
 
 function finish() {
   const S = M.S; M.wait = false; cam.hold(false); if (!M.saved) M.saved = store.addMatch(S, M.ids, M.throws).id; keep(); tone('win');
-  const X = model(), L = S.last; say(S.winner === 'draw' ? 'Unentschieden' : S.p.length > 1 ? `Spiel für ${S.p[S.winner].name}` : `Geschafft${L.points && M.cfg.average ? `, ${L.points}` : ''}`);
+  const X = model(), L = S.last, lastDart = M.throws.at(-1), each = store.d.set.voice === 'all' && lastDart.v === undefined ? `${spoken(lastDart)}, ` : ''; say(each + (S.winner === 'draw' ? 'Unentschieden' : S.p.length > 1 ? `Spiel für ${S.p[S.winner].name}` : `Geschafft${L.points && M.cfg.average ? `, ${L.points}` : ''}`));
   const order = ranking(S), P = order.map(p => ({ p, t: store.stats(M.ids[p.i]) })), row = (name, f) => h('tr', {}, h('th', { text: name }), P.map(x => h('td', { text: f(x) }))), pct = (a, b) => b ? `${Math.round(a / b * 100)} %` : '–', x01 = M.cfg.rule === 'x01';
   show('end', h('div', { class: 'screen' }, h('div', { class: 'wrap' }, h('div', { class: 'winner' }, h('p', { text: M.cfg.name }), h('h1', { text: X.win })),
     h('div', { class: 'scroll' }, h('table', { class: 'end' }, h('thead', {}, h('tr', {}, h('th'), P.map(x => h('th', { text: x.p.name })))), h('tbody', {}, row('Stand', x => X.players[x.p.i].main), row('Ø Match', x => de(X.players[x.p.i].avg)), row('Ø Overall', x => x.t.d ? de(x.t.avg) : '–'), x01 && row('Ø erste 9 Pfeile', x => de(avg(...x.p.first))), M.cfg.average && row('Beste Aufnahme', x => x.p.best), M.cfg.average && row('100+ / 140+ / 180', x => `${x.p.n100} / ${x.p.n140} / ${x.p.n180}`), x01 && row('Checkout-Quote', x => pct(x.p.outs, x.p.tries)), x01 && row('Höchstes Finish', x => x.p.high || '–'), row('Pfeile', x => x.p.thrown)))),
@@ -183,7 +204,7 @@ function camera(fresh = false) {
 
 const linked = () => !!(link?.together || tv?.together), cast = data => { link?.show(data); tv?.show(data); };
 /** Befehle von iPad oder Fernseher. */
-function obey(d) { if (!M) return; if (d.cmd === 'fix' && validDart(d.d)) acts.fix(+d.i, { n: d.d.n, m: d.d.m }); else if (d.cmd === 'next') { if (M.wait) acts.next(); } else if (d.cmd === 'undo') acts.undo(); }
+function obey(d) { if (!M) return; if (d.cmd === 'fix' && validDart(d.d)) acts.fix(+d.i, { n: d.d.n, m: d.d.m }); else if (d.cmd === 'total' && M.throws[d.i]?.v !== undefined && possible(d.v)) acts.fix(+d.i, { n: 0, m: 0, v: d.v, k: 3, ...(d.b === true && { b: true }) }); else if (d.cmd === 'next') { if (M.wait) acts.next(); } else if (d.cmd === 'undo') acts.undo(); }
 
 /** Verbindet den Fernseher, dessen Code einmal eingegeben wurde. */
 function startTv() {
@@ -216,7 +237,7 @@ function joinSheet() {
 function viewer(code) {
   link?.close(); let data = null; stayAwake(true); history.replaceState(null, '', `#zeige=${code}`);
   const away = () => { link.close(); link = null; stayAwake(false); history.replaceState(null, '', location.pathname); home(); };
-  const send = { fix: (i, d) => link.send({ cmd: 'fix', i, d }), next: () => link.send({ cmd: 'next' }), undo: () => link.send({ cmd: 'undo' }) };
+  const send = { fix: (i, d) => link.send({ cmd: 'fix', i, d }), total: (v, b, i) => { if (!possible(v)) { toast(`${v} geht mit drei Pfeilen nicht`); return false; } link.send({ cmd: 'total', i, v, b: !!b }); }, next: () => link.send({ cmd: 'next' }), undo: () => link.send({ cmd: 'undo' }) };
   const draw = () => {
     const X = data?.play, state = !link.online ? 'Kein Internet, ich versuche es weiter' : link.together ? 'Verbunden' : 'Das iPhone meldet sich nicht';
     if (document.querySelector('dialog')) { draw.late = true; return; }

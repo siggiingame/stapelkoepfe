@@ -22,5 +22,5 @@ test('Trefferbild gehört zum richtigen Spieler', () => {
 test('speichern, laden, sichern', () => {
   const d = disk(), s = new Store(d); s.addPlayer(' Siggi '); assert.equal(s.addPlayer('siggi').id, s.d.players[0].id); assert.equal(new Store(d).d.players[0].name, 'Siggi');
   const t = new Store(disk()); assert.equal(t.restore('{"x":1}'), false); assert.equal(t.restore('kaputt'), false); assert.equal(t.restore(s.backup()), true); assert.equal(t.d.players.length, 1);
-  const w = [{ n: 20, m: 3, x: -4, y: -103 }, { n: 0, m: 0 }, { n: 25, m: 2 }]; assert.deepEqual(unpack(pack(w)), w);
+  const w = [{ n: 20, m: 3, x: -4, y: -103 }, { n: 0, m: 0 }, { n: 25, m: 2 }, { n: 0, m: 0, v: 60, k: 3 }, { n: 0, m: 0, v: 0, k: 3, b: true }]; assert.deepEqual(unpack(pack(w)), w);
 });

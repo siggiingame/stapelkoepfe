@@ -2,11 +2,18 @@
 //
 // Ein Match ist nur eine Liste von Würfen. Der Spielstand wird daraus jedes Mal neu berechnet.
 // Darum lässt sich jeder Wurf nachträglich ändern oder zurücknehmen.
+//
+// Ein Wurf ist ein Pfeil {n, m} oder die Summe einer ganzen Aufnahme {n: 0, m: 0, v: Punkte, k: Pfeile, b: überworfen}.
 
 import { ORDER } from './vision/board.js';
 
-export const val = d => d.n * d.m;
-export const label = d => !d.n ? '0' : d.n === 25 ? (d.m === 2 ? 'Bull' : '25') : `${['', '', 'D', 'T'][d.m]}${d.n}`;
+export const val = d => d.v ?? d.n * d.m;
+const shots = d => d.k ?? 1;
+/** Summen, die mit drei Pfeilen möglich sind. */
+export const possible = v => Number.isInteger(v) && v >= 0 && v <= 180 && ![163, 166, 169, 172, 173, 175, 176, 178, 179].includes(v);
+/** Reicht bei diesem Spiel die Summe, oder kommt es auf jeden Pfeil an? */
+export const sumWorks = c => c.rule === 'x01' || c.rule === 'knockout' || (c.rule === 'collect' && !c.only?.length);
+export const label = d => d.v !== undefined ? String(d.v) : !d.n ? '0' : d.n === 25 ? (d.m === 2 ? 'Bull' : '25') : `${['', '', 'D', 'T'][d.m]}${d.n}`;
 /** Ziele als Text: „20“ = jede 20, „D16“ = Doppel 16, „T“ = irgendein Triple, „Bull“ = 25 oder 50. */
 export function parseTarget(t) {
   const m = /^([DT]?)(\d*)$/.exec(t); if (t === 'Bull') return { n: 25, m: 0 }; if (t === 'DBull') return { n: 25, m: 2 };
@@ -54,6 +61,12 @@ const x01 = {
     if (r === 0 && (!need || d.m === 2 || (c.out === 'master' && d.m === 3))) { p.rest = 0; return { points: val(d), leg: true }; }
     if (r < 0 || r === 0 || (need && r === 1)) return { bust: true };
     p.rest = r; return { points: val(d) };
+  },
+  total(S, p, d, c) {
+    if (d.b) return { bust: true }; if (!d.v) return { points: 0 }; const r = p.rest - d.v;
+    if (r === 0 && checkout(p.rest, d.k, c.out)) { p.open = true; p.rest = 0; return { points: d.v, leg: true }; }
+    if (r <= 0 || (c.out !== 'single' && r === 1)) return { bust: true };
+    p.open = true; p.rest = r; return { points: d.v };
   },
   save: p => ({ rest: p.rest, open: p.open }),
   main: p => p.rest, sub: (p, c) => c.legs > 1 || c.sets > 1 ? (c.sets > 1 ? `Sätze ${p.sets} · Legs ${p.legs}` : `Legs ${p.legs}`) : '',
@@ -112,6 +125,7 @@ const rounds = {
 const collect = {
   start: p => { p.score = 0; },
   dart(S, p, d, c) { const ok = !c.only?.length || c.only.some(t => matches(t, d)), v = ok ? val(d) : 0; p.score += v; return { points: v, win: !!c.goal && p.score >= c.goal }; },
+  total: (S, p, d, c) => collect.dart(S, p, d, c),
   over: (S, c) => c.rounds && roundsOver(S, c.rounds) ? top(S, p => p.score) : null,
   main: p => p.score, sub: (p, c) => c.rounds ? `Runde ${Math.min(p.visits + 1, c.rounds)} von ${c.rounds}` : c.goal ? `Ziel ${c.goal}` : '',
   hint: (S, p, c) => c.goal ? `Noch ${Math.max(0, c.goal - p.score)}` : c.only?.length ? `Es zählen: ${c.only.map(targetName).join(', ')}` : '',
@@ -124,6 +138,7 @@ const knockout = {
     p.score = next; const hit = S.p.find(o => o !== p && o.score === next && next > 0); if (hit) hit.score = 0;
     return { points: val(d), win: next === c.start, note: hit ? `${hit.name} fliegt auf 0` : '' };
   },
+  total: (S, p, d, c) => d.b ? { bust: true } : knockout.dart(S, p, d, c),
   save: p => ({ score: p.score }), main: p => p.score, sub: (p, c) => `Noch ${c.start - p.score}`, hint: () => 'Triff die Punktzahl eines anderen und schick ihn auf 0',
 };
 
@@ -194,24 +209,27 @@ function endVisit(S, bust) {
   const target = S.cfg.list?.[p.visits]; p.visits++; p.scored += points; if (points > p.best) p.best = points;
   if (points === 180) p.n180++; else if (points >= 140) p.n140++; else if (points >= 100) p.n100++;
   S.last = { player: S.turn, darts: S.darts, points, bust, note: S.note, from: S.count - S.darts.length };
-  if (p.legVisits++ < 3) { p.first[0] += points; p.first[1] += S.darts.length; }
+  if (p.legVisits++ < 3) { p.first[0] += points; p.first[1] += S.darts.reduce((s, d) => s + shots(d), 0); }
   R.finish?.(S, p, S.cfg, target);
 }
 
 function apply(S, d) {
-  if (S.winner !== null) return;
+  if (S.winner !== null) return; const sum = d.v !== undefined;
+  // Eine Summe gilt immer für eine ganze Aufnahme. Eine angefangene wird vorher abgeschlossen.
+  if (sum && S.darts.length) { endVisit(S, false); if (over(S)) return; next(S); }
   const cfg = S.cfg, R = RULES[cfg.rule], p = S.p[S.turn]; S.note = '';
-  if (cfg.rule === 'x01' && p.open && (cfg.out === 'single' ? p.rest <= 60 : cfg.out === 'double' ? p.rest === 50 || (p.rest <= 40 && p.rest % 2 === 0) : checkout(p.rest, 1, cfg.out))) p.tries++;
-  const r = R.dart(S, p, d, cfg), hit = { ...d, points: r.points ?? 0, hit: r.hit };
-  S.darts.push(hit); S.count++; S.who.push(S.turn); p.thrown++; p.raw += val(d); S.note = r.note || '';
+  if (!sum && cfg.rule === 'x01' && p.open && (cfg.out === 'single' ? p.rest <= 60 : cfg.out === 'double' ? p.rest === 50 || (p.rest <= 40 && p.rest % 2 === 0) : checkout(p.rest, 1, cfg.out))) p.tries++;
+  const r = sum ? R.total?.(S, p, d, cfg) ?? { points: 0 } : R.dart(S, p, d, cfg), hit = { ...d, points: r.points ?? 0, hit: r.hit };
+  S.darts.push(hit); S.count++; S.who.push(S.turn); p.thrown += shots(d); p.raw += val(d); S.note = r.note || '';
   if (r.bust) { endVisit(S, true); if (!over(S)) next(S); return; }
   if (r.leg) {
-    const visit = S.darts.reduce((s, x) => s + x.points, 0); endVisit(S, false); p.outs++; p.high = Math.max(p.high, visit); p.legs++; p.legsWon++; S.last.leg = true;
+    const visit = S.darts.reduce((s, x) => s + x.points, 0); endVisit(S, false); if (!sum) p.outs++; // bei Summen ist unbekannt, wie oft auf Doppel gezielt wurde
+    p.high = Math.max(p.high, visit); p.legs++; p.legsWon++; S.last.leg = true;
     if (p.legs >= cfg.legs) { p.sets++; S.last.set = cfg.sets > 1; if (p.sets >= cfg.sets) { S.winner = p.i; S.last.win = true; return; } for (const o of S.p) o.legs = 0; }
     for (const o of S.p) { R.start(o, cfg, S); o.legVisits = 0; } S.leg++; S.starter = (S.starter + 1) % S.p.length; S.turn = S.starter; begin(S); return;
   }
   if (r.win) { endVisit(S, false); S.winner = p.i; S.last.win = true; return; }
-  if (S.darts.length === 3) { endVisit(S, false); if (!over(S)) next(S); }
+  if (sum || S.darts.length === 3) { endVisit(S, false); if (!over(S)) next(S); }
 }
 function over(S) { const w = RULES[S.cfg.rule].over?.(S, S.cfg) ?? null; if (w !== null) { S.winner = w; S.last.win = true; } return w !== null; }
 

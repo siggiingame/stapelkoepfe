@@ -3,15 +3,15 @@
 import { avg } from './games.js';
 
 const KEY = 'dartblick.v1', KEEP = 400;
-const EMPTY = () => ({ v: 1, players: [], matches: [], custom: [], set: { voice: true, sound: true, input: 'cam' }, picks: {}, chosen: [], calib: null, live: null });
+const EMPTY = () => ({ v: 1, players: [], matches: [], custom: [], set: { voice: 'all', sound: true, input: 'cam', entry: 'one' }, picks: {}, chosen: [], calib: null, live: null });
 
 /** Würfe kurz als Text: Zahl, Faktor und, wenn die Kamera sie sah, die Stelle in mm. */
-export const pack = throws => throws.map(d => `${'xsdt'[d.m]}${d.n}${d.x === undefined ? '' : `@${Math.round(d.x)},${Math.round(d.y)}`}`).join(' ');
-export const unpack = text => text ? text.split(' ').map(t => { const [f, at] = t.split('@'), d = { n: +f.slice(1), m: 'xsdt'.indexOf(f[0]) }; if (at) [d.x, d.y] = at.split(',').map(Number); return d; }) : [];
+export const pack = throws => throws.map(d => d.v !== undefined ? `v${d.v}/${d.k}${d.b ? 'b' : ''}` : `${'xsdt'[d.m]}${d.n}${d.x === undefined ? '' : `@${Math.round(d.x)},${Math.round(d.y)}`}`).join(' ');
+export const unpack = text => text ? text.split(' ').map(t => { const sum = /^v(\d+)\/(\d)(b?)$/.exec(t); if (sum) return { n: 0, m: 0, v: +sum[1], k: +sum[2], ...(sum[3] && { b: true }) }; const [f, at] = t.split('@'), d = { n: +f.slice(1), m: 'xsdt'.indexOf(f[0]) }; if (at) [d.x, d.y] = at.split(',').map(Number); return d; }) : [];
 
 export class Store {
   constructor(disk = globalThis.localStorage) { this.disk = disk; this.full = false; let d; try { d = JSON.parse(disk.getItem(KEY)); } catch { /* unlesbar */ } this.d = this.check(d) ?? EMPTY(); }
-  check(d) { if (!d || typeof d !== 'object' || d.v !== 1 || !Array.isArray(d.players) || !Array.isArray(d.matches)) return null; const e = EMPTY(); return { ...e, ...d, set: { ...e.set, ...d.set } }; }
+  check(d) { if (!d || typeof d !== 'object' || d.v !== 1 || !Array.isArray(d.players) || !Array.isArray(d.matches)) return null; const e = EMPTY(); const set = { ...e.set, ...d.set }; if (set.voice === true) set.voice = 'all'; return { ...e, ...d, set }; }
   save() {
     try { this.disk.setItem(KEY, JSON.stringify(this.d)); this.full = false; }
     catch { // Speicher voll: Die ältesten Trefferbilder gehen zuerst, die Zahlen bleiben.

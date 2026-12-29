@@ -14,6 +14,12 @@ Nach drei Pfeilen wartet die App, bis sie gezogen sind. Dann ist der Nächste dr
 
 Die Seite `tv/` zeigt den Spielstand auf dem Fernseher, gebaut für den Browser von LG-Geräten ab webOS 22 (Chromium 87). Der Fernseher zeigt beim ersten Mal einen Code, den man in Dartblick unter „Fernseher verbinden“ eingibt. Danach finden sich beide von selbst. Zum Schutz des OLED-Bildschirms wandert das Bild jede Minute ein wenig und wird nach zehn Minuten Ruhe dunkler.
 
+## Eintippen und Ansagen
+
+Ohne Kamera lassen sich entweder die einzelnen Pfeile oder nur die Summe der Runde eintippen. Umschalten geht vor dem Match, in den Einstellungen und auf der Tastatur im Spiel. Die Summe gibt es bei 501, Highscore, Rauswurf und passenden eigenen Spielen. So eingegebene Runden fehlen in der Checkout-Quote, weil unbekannt ist, wie oft auf Doppel gezielt wurde.
+
+Die Ansage nennt jeden Pfeil und die Summe, nur die Summe oder nichts.
+
 ## Spiele
 
 501 (101 bis 1001, Legs, Sätze, Doppel oder beliebig), Cricket, Rund um die Uhr, Highscore, Shanghai, Halbieren, Bob's 27, Killer und Rauswurf. Unter „Eigenes Spiel“ kommen beliebig viele selbst gebaute dazu.

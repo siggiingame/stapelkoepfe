@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GAMES, avg, board, checkout, configure, customGame, hint, label, matches, play, ranking, val } from '../js/games.js';
+import { GAMES, avg, board, checkout, configure, customGame, hint, label, matches, play, possible, ranking, sumWorks, val } from '../js/games.js';
 
 const D = text => text.split(/\s+/).filter(Boolean).map(t => t === 'Bull' ? { n: 25, m: 2 } : t === '0' ? { n: 0, m: 0 } : /^[DT]/.test(t) ? { n: +t.slice(1), m: t[0] === 'D' ? 2 : 3 } : { n: +t, m: 1 });
 const cfg = (id, chosen) => configure(GAMES.find(g => g.id === id), chosen, () => 0.5);
@@ -55,6 +55,19 @@ test('Killer und Rauswurf', () => {
   S = play(c, ['A', 'B', 'C'], D('D20 D1 D1 0 0 0 D18 D18')); assert.equal(S.winner, 0);
   S = play(cfg('knock', { start: 101 }), ['A', 'B'], D('20 0 0 20')); assert.equal(S.p[0].score, 0);
   S = play(cfg('knock', { start: 101 }), ['A', 'B'], D('T20 T20')); assert.equal(S.last.bust, true); assert.equal(S.p[0].score, 0);
+});
+const T = (v, k = 3, b) => ({ n: 0, m: 0, v, k, ...(b && { b }) });
+test('Summe der ganzen Runde statt einzelner Pfeile', () => {
+  const c = cfg('x01');
+  let S = play(c, ['A', 'B'], [T(180), T(60), T(100)]); assert.equal(S.p[0].rest, 221); assert.equal(S.p[1].rest, 441); assert.equal(S.p[0].thrown, 6); assert.equal(S.p[0].n180, 1); assert.equal(board(S)[0].avg, 140); assert.deepEqual(S.p[0].first, [280, 6]);
+  S = play(c, ['A'], [T(180), T(180), T(141)]); assert.equal(S.winner, 0); assert.equal(S.p[0].high, 141); assert.equal(S.p[0].thrown, 9); assert.equal(S.p[0].outs, 0);
+  S = play(cfg('x01', { start: 101 }), ['A', 'B'], [T(61), T(0), T(40, 1)]); assert.equal(S.winner, 0); assert.equal(S.p[0].thrown, 4);
+  for (const t of [T(100), T(140), T(0, 3, true)]) { S = play(cfg('x01', { start: 101 }), ['A', 'B'], [t]); assert.equal(S.last.bust, true); assert.equal(S.p[0].rest, 101); assert.equal(S.turn, 1); }
+  S = play(cfg('x01', { start: 170 }), ['A'], [...D('1 0 0'), T(169)]); assert.equal(S.last.bust, true, '169 ist kein Finish');
+  S = play(c, ['A', 'B'], [...D('20 20'), T(60)]); assert.equal(S.p[0].rest, 461); assert.equal(S.p[1].rest, 441, 'angefangene Aufnahme wird abgeschlossen');
+  S = play(cfg('high', { rounds: 3 }), ['A'], [T(60), T(60), T(60)]); assert.equal(S.winner, 0); assert.equal(S.p[0].score, 180);
+  S = play(cfg('knock', { start: 101 }), ['A', 'B'], [T(60), T(60)]); assert.equal(S.p[0].score, 0);
+  assert.ok(possible(180) && possible(177) && possible(0)); assert.ok(![181, 179, 169, -1, 1.5].some(possible)); assert.ok(sumWorks(c) && !sumWorks(cfg('cricket')));
 });
 test('Eigene Spiele', () => {
   const race = customGame({ id: 'e1', name: 'Mein Spiel', kind: 'race', cfg: { list: ['T20', 'D16', 'Bull'], need: 2 } });

@@ -28,7 +28,7 @@ function game(X) {
     h('div', { class: 'players' }, X.players.map(p => h('section', { class: `player${p.on ? ' on' : ''}${p.out ? ' out' : ''}${p.on && V.bust ? ' bust' : ''}` },
       h('div', { class: 'who' }, h('b', { text: p.name }), p.sub && h('span', { text: p.sub }), h('dl', { class: 'avgs' }, h('div', {}, h('dt', { text: 'Ø Match' }), h('dd', { text: de(p.avg) })), h('div', {}, h('dt', { text: 'Ø Overall' }), h('dd', { text: p.over === null ? '–' : de(p.over) })))),
       h('div', { class: `main${p.main.length > 4 ? ' long' : ''}`, text: p.main })))),
-    h('div', { class: 'visit' }, h('div', { class: 'darts' }, [0, 1, 2].map(i => { const d = V.darts[i]; return h('div', { class: d ? `dart m${d.m}${d.n ? '' : ' miss'}${d.ask ? ' ask' : ''}` : 'dart free', text: d ? label(d) : '' }); }), h('div', { class: `sum${V.bust ? ' bust' : ''}`, text: V.darts.length ? V.points : '' })),
+    h('div', { class: 'visit' }, h('div', { class: 'darts' }, V.darts[0] && V.darts[0].v !== undefined ? h('div', { class: 'dart whole', text: 'Summe' }) : [0, 1, 2].map(i => { const d = V.darts[i]; return h('div', { class: d ? `dart m${d.m}${d.n ? '' : ' miss'}${d.ask ? ' ask' : ''}` : 'dart free', text: d ? label(d) : '' }); }), h('div', { class: `sum${V.bust ? ' bust' : ''}`, text: V.darts.length ? V.points : '' })),
       h('p', { class: `hint${X.win || V.bust || V.leg || V.set ? ' loud' : ''}`, text: line || '\u00a0' })));
 }
 function pair() {
