@@ -8,6 +8,7 @@
 //   back  Körper: hinter der Figur, straps() kommt davor
 
 import { INK, TAU, P, E, R, ink, line, flat, inside, at, cel, starPath, HEART } from './pen.js';
+import { SETS, partPrices, indexSets } from './sets.js';
 
 const flower = (c, x, y, r, col, mid = '#ffd23f', w = 3.5) => at(c, x, y, () => {
   const p = new Path2D();
@@ -298,6 +299,17 @@ const group = (slot, list) => Object.entries(list).map(([id, w]) => [id, { id, s
 export const WEAR = Object.fromEntries([
   ...group('hat', hats), ...group('face', faces), ...group('neck', necks), ...group('body', bodies), ...group('back', backs),
 ]);
+
+/** Die ersten Preise waren nach wenigen Stunden alle bezahlt. Seit Version 2 kostet alles etwa das Zweieinhalbfache. */
+export const OLD_PRICE = Object.fromEntries(Object.values(WEAR).map(w => [w.id, w.price]));
+for (const w of Object.values(WEAR)) { w.tier = 'normal'; w.price = Math.round(w.price * 2.5 / 5) * 5; }
+
+/** Sets ohne vorhandene Teile fallen weg, die übrigen verteilen ihren Preis auf die Teile. */
+for (const [id, set] of Object.entries(SETS)) {
+  set.parts = set.parts.filter(p => WEAR[p]); if (!set.parts.length) { delete SETS[id]; continue; }
+  const prices = partPrices(set, p => WEAR[p].slot); for (const p of set.parts) Object.assign(WEAR[p], { tier: set.tier, set: id, price: prices[p] });
+}
+indexSets();
 
 export const SLOTS = [
   { id: 'hat', name: 'Hüte' }, { id: 'face', name: 'Gesicht' }, { id: 'neck', name: 'Hals' },

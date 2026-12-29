@@ -43,6 +43,9 @@ const ART = {
   chat: '<path d="M16 4C24 4 29.5 8.3 29.5 14.4C29.5 20.6 24 24.8 16 24.8C14.6 24.8 13.2 24.7 12 24.4L5.6 28.6L7 22.5C4.2 20.6 2.5 17.8 2.5 14.4C2.5 8.3 8 4 16 4Z" fill="#fff"/><g fill="#3b2317" stroke="none"><circle cx="10" cy="14.6" r="1.9"/><circle cx="16" cy="14.6" r="1.9"/><circle cx="22" cy="14.6" r="1.9"/></g>',
   send: '<path d="M3 15.5L29 3.5L20.5 28.5L14.6 18.8Z" fill="#7ad0ff"/><path d="M14.6 18.8L29 3.5"/>',
   search: '<circle cx="13.5" cy="13.5" r="9.3" fill="#fff"/><path d="M20.8 20.8L28 28" stroke-width="4.6"/>',
+  quest: '<rect x="6" y="4.5" width="20" height="24.5" rx="3.5" fill="#fff4e2"/><rect x="11" y="2.5" width="10" height="5" rx="2" fill="#7ccf5f"/><path d="M10.5 14l2.2 2.2 4-4.4M10.5 22l2.2 2.2 4-4.4M19.5 14.5H22M19.5 22.5H22"/>',
+  stall: '<path d="M4 13V28H28V13" fill="#fff4e2"/><path d="M3 13L6 4H26L29 13C29 15.5 26.8 16.5 25.2 16.5C23.4 16.5 22 15.3 22 13C22 15.3 20.4 16.5 18.6 16.5C16.8 16.5 16 15.3 16 13C16 15.3 15.2 16.5 13.4 16.5C11.6 16.5 10 15.3 10 13C10 15.3 8.6 16.5 6.8 16.5C5.2 16.5 3 15.5 3 13Z" fill="#ff8fab"/><rect x="12" y="20" width="8" height="8" fill="#7ccf5f"/>',
+  set: '<path d="M16 3l3 6.5 7 1-5 4.8 1.2 7L16 19l-6.2 3.3 1.2-7-5-4.8 7-1Z" fill="#b67cff"/><path d="M6 27h20"/><circle cx="8" cy="27" r="2" fill="#4fb3ff"/><circle cx="16" cy="27" r="2" fill="#8fd16a"/><circle cx="24" cy="27" r="2" fill="#ffb020"/>',
   naked: '<path d="M16 9.5C16 6.5 20 7 20 4.8C20 2.6 16 2.3 15 4.8M16 9.5L29 20.5C30.5 22 29.5 24 27.5 24H4.5C2.5 24 1.5 22 3 20.5Z" fill="#ffd0dc"/>',
 };
 

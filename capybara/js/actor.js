@@ -5,7 +5,10 @@ import { INK, TAU, E, flat, line, ink, clamp, lerp, rand, pick } from './pen.js'
 import { growth, need, mood } from './state.js';
 
 /** Kleine Aufführungen und wie lange sie dauern. */
-const ACTS = { yay: 1.15, no: 0.85, love: 1.5, yawn: 1.7, dance: 2.6, surprise: 0.7, wave: 1.7, shake: 0.95, hungry: 1.8, giggle: 0.9, proud: 1.6, sneeze: 1.1 };
+const ACTS = { yay: 1.15, no: 0.85, love: 1.5, yawn: 1.7, dance: 2.6, surprise: 0.7, wave: 1.7, shake: 0.95, hungry: 1.8, giggle: 0.9, proud: 1.6, sneeze: 1.1,
+  // Posen für komplette Sets
+  twirl: 1.6, bow: 1.7, heroic: 1.9, float: 2.4, flex: 1.6, salute: 1.5, conduct: 2.2, peek: 1.8, cheer: 1.6, spell: 2.0 };
+export const POSES = ['twirl', 'bow', 'heroic', 'float', 'flex', 'salute', 'conduct', 'peek', 'cheer', 'spell', 'dance', 'proud'];
 
 export class Actor {
   constructor(capy) {
@@ -57,7 +60,7 @@ export class Actor {
     this.petted = Math.max(0, this.petted - dt);
     if (!asleep && !this.act && !this.petted && !this.hold && !this.wantOpen) {
       this.idleIn -= dt;
-      if (this.idleIn <= 0) { this.idleIn = rand(6, 13); const w = need(c); this.do(w === 'food' ? 'hungry' : w === 'energy' ? 'yawn' : mood(c) > 68 ? pick(['dance', 'wave', 'proud']) : pick(['wave', 'yawn', 'sneeze'])); }
+      if (this.idleIn <= 0) { this.idleIn = rand(6, 13); const w = need(c); if (this.setPose && !w && Math.random() < 0.45) this.do(this.setPose); else this.do(w === 'food' ? 'hungry' : w === 'energy' ? 'yawn' : mood(c) > 68 ? pick(['dance', 'wave', 'proud']) : pick(['wave', 'yawn', 'sneeze'])); }
     } else if (asleep) this.act = null;
     this.open = lerp(this.open, this.wantOpen, Math.min(1, dt * 14));
     this.lid = lerp(this.lid, asleep ? 1 : c.energy < 25 ? 0.5 : c.energy < 40 ? 0.26 : 0, Math.min(1, dt * 6));
@@ -95,6 +98,16 @@ export class Actor {
       case 'shake': p.eyes = 'squeeze'; p.lean = Math.sin(t * 46) * 0.07 * s; p.tilt = Math.sin(t * 46 + 1.4) * 0.16 * s; p.mouth = 'smile'; break;
       case 'hungry': p.mouth = 'sad'; p.brow = -1; p.armL = lerp(-0.44, -1.0, soft); p.armR = lerp(-0.44, -1.0 + Math.sin(t * 7) * 0.12, soft); p.lookY = 0.7 * soft; break;
       case 'giggle': p.eyes = 'happy'; p.mouth = 'smile'; p.open = 0.6 * soft; p.lean = Math.sin(t * 26) * 0.035 * s; p.arm = -0.5 * soft; p.blush = 1; break;
+      case 'twirl': p.sx *= 1 - 0.32 * Math.abs(Math.sin(k * Math.PI * 2)) * soft; p.tilt += Math.sin(k * Math.PI * 4) * 0.12 * soft; p.armL = -0.44 + soft * 1.6; p.armR = -0.44 + soft * 1.6; p.eyes = 'happy'; p.open = 0.4 * soft; p.hop += s * 26; break;
+      case 'bow': p.tilt += 0.32 * soft; p.headY += 16 * soft; p.lean = 0.05 * soft; p.armR = -0.44 - soft * 0.9; p.eyes = 'closed'; p.mouth = 'smile'; break;
+      case 'heroic': p.armR = -0.44 + soft * 3.0; p.armL = -0.44 - soft * 0.5; p.eyes = 'star'; p.mouth = 'smile'; p.open = 0.5 * soft; p.lean = -0.04 * soft; p.hop += s * 40; p.blush = 1; break;
+      case 'float': p.hop += soft * (46 + Math.sin(t * 3) * 10); p.armL = -0.44 + soft * 1.2; p.armR = -0.44 + soft * 1.2; p.eyes = 'closed'; p.mouth = 'smile'; p.tilt += Math.sin(t * 2) * 0.05; break;
+      case 'flex': p.armL = -0.44 + soft * 2.2; p.armR = -0.44 + soft * 2.2; p.eyes = 'squeeze'; p.mouth = 'smile'; p.open = 0.3; p.sx *= 1 + 0.04 * soft; break;
+      case 'salute': p.armR = -0.44 + soft * 2.55; p.eyes = 'happy'; p.mouth = 'smile'; p.tilt -= 0.05 * soft; break;
+      case 'conduct': p.armR = -0.44 + soft * (2 + Math.sin(t * 9) * 0.7); p.armL = -0.44 + soft * (1.6 - Math.sin(t * 9) * 0.6); p.eyes = 'closed'; p.mouth = 'smile'; p.tilt += Math.sin(t * 4.5) * 0.08 * soft; break;
+      case 'peek': p.lookX = Math.sin(k * TAU) * 0.9; p.armL = -0.44 + soft * 2.3; p.armR = -0.44 + soft * 2.3; p.eyes = 'wide'; p.mouth = 'o'; break;
+      case 'cheer': p.armL = -0.44 + soft * (2.7 + Math.sin(t * 16) * 0.2); p.armR = -0.44 + soft * (2.7 - Math.sin(t * 16) * 0.2); p.eyes = 'happy'; p.open = 0.8 * soft; p.hop += Math.abs(Math.sin(t * 8)) * 22 * soft; break;
+      case 'spell': p.armR = -0.44 + soft * (2.2 + Math.sin(t * 12) * 0.25); p.armL = -0.44 + soft * 1.1; p.eyes = k > 0.6 ? 'star' : 'closed'; p.mouth = k > 0.6 ? 'o' : 'smile'; break;
       case 'sneeze': if (k < 0.55) { p.lid = 0.5; p.open = k * 0.9; p.headY -= k * 14; } else { p.eyes = 'squeeze'; p.mouth = 'o'; p.headY += 13 * (1 - k) * 2; p.lookY = 0.7; } break;
     }
     return p;

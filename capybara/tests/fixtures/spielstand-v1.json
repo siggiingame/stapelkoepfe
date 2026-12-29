@@ -1,0 +1,110 @@
+{
+ "v": 1,
+ "t": 1798491600000,
+ "started": 1798480800000,
+ "rev": 7,
+ "savedAt": 1798491600000,
+ "coins": 1280,
+ "xp": 30,
+ "level": 3,
+ "capys": [
+  {
+   "id": "cmy7l16o0il49",
+   "name": "Mochi",
+   "fur": "klassisch",
+   "born": 1798480800000,
+   "love": 8,
+   "fav": "melone",
+   "favKnown": false,
+   "food": 41,
+   "fun": 55.7,
+   "clean": 27.5,
+   "energy": 61,
+   "sleeping": false,
+   "cuddle": 24,
+   "outfit": {
+    "hat": "muetze",
+    "neck": "schal",
+    "body": "norweger"
+   }
+  },
+  {
+   "id": "cmy7l17fsizxl",
+   "name": "Sternchen",
+   "fur": "galaxie",
+   "born": 1798480801000,
+   "love": 0,
+   "fav": "salat",
+   "favKnown": false,
+   "food": 34,
+   "fun": 36,
+   "clean": 33,
+   "energy": 67,
+   "sleeping": false,
+   "cuddle": 24,
+   "outfit": {
+    "hat": "krone"
+   }
+  },
+  {
+   "id": "cmy7l187k9pwx",
+   "name": "Keks",
+   "fur": "honig",
+   "born": 1798480802000,
+   "love": 0,
+   "fav": "apfel",
+   "favKnown": false,
+   "food": 34,
+   "fun": 36,
+   "clean": 33,
+   "energy": 67,
+   "sleeping": false,
+   "cuddle": 24,
+   "outfit": {}
+  }
+ ],
+ "active": "cmy7l187k9pwx",
+ "pantry": {
+  "gras": 3,
+  "karotte": 2,
+  "melone": 2,
+  "yuzu": 1,
+  "apfel": 2,
+  "ananas": 1
+ },
+ "wear": {
+  "yuzu": true,
+  "krone": true,
+  "muetze": true,
+  "schal": true,
+  "norweger": true,
+  "smoking": true,
+  "held": true,
+  "umhang": true
+ },
+ "furs": {
+  "klassisch": true,
+  "honig": true,
+  "schoko": true,
+  "vanille": true,
+  "nebel": true,
+  "galaxie": true
+ },
+ "places": {
+  "wiese": true,
+  "bluete": true
+ },
+ "place": "wiese",
+ "best": {
+  "regen": 0,
+  "huepfer": 0,
+  "turm": 0,
+  "memo": 30
+ },
+ "plays": 1,
+ "gift": "2026-12-28",
+ "streak": 1,
+ "sound": true,
+ "music": true,
+ "seen": {}
+}

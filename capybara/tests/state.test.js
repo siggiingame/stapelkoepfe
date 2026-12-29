@@ -52,10 +52,10 @@ test('das Lieblingsessen wird einmal entdeckt', () => {
 });
 
 test('Kaufen kostet Münzen und geht nur mit genug davon', () => {
-  const s = start(); s.coins = 90;
+  const s = start(); s.coins = WEAR.hoodie.price;
   assert.deepEqual(S.buy(s, 'wear', 'hoodie').ok, true); assert.equal(s.coins, 0);
   assert.equal(S.buy(s, 'wear', 'hoodie').why, 'schon da');
-  const r = S.buy(s, 'wear', 'krone'); assert.equal(r.why, 'münzen'); assert.equal(r.missing, 300); assert.equal(s.coins, 0);
+  const r = S.buy(s, 'wear', 'krone'); assert.equal(r.why, 'münzen'); assert.equal(r.missing, WEAR.krone.price); assert.equal(s.coins, 0);
   assert.equal(S.buy(s, 'wear', 'gibtsnicht').ok, false);
 });
 
@@ -73,7 +73,7 @@ test('bis zu sechs Capybaras, jedes weitere kostet mehr', () => {
 });
 
 test('besondere Fellfarben müssen erst gekauft sein', () => {
-  const s = start(); s.coins = 1000; assert.equal(S.adopt(s, { name: 'G', fur: 'galaxie' }, T0).why, 'fell');
+  const s = start(); s.coins = S.FUR_PRICE.galaxie + 1000; assert.equal(S.adopt(s, { name: 'G', fur: 'galaxie' }, T0).why, 'fell');
   S.buy(s, 'fur', 'galaxie'); assert.equal(S.adopt(s, { name: 'G', fur: 'galaxie' }, T0).ok, true);
 });
 

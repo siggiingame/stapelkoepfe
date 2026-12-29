@@ -19,6 +19,21 @@ export class Effects {
   notes(x, y) { this.add('note', x + rand(-30, 30), y, { vx: rand(-20, 20), vy: -56, life: 1.5, s: 1, sway: rand(TAU) }); }
   confetti(l, r, y, n = 60) { for (let i = 0; i < n; i++) this.add('confetti', rand(l, r), y - rand(0, 220), { vx: rand(-40, 40), vy: rand(60, 200), g: 90, life: rand(1.8, 3), s: rand(6, 11), col: pick(['#ff6f91', '#ffd23f', '#5cc8f2', '#8fd96a', '#c79bff']), vr: rand(-8, 8), rot: rand(TAU) }); }
 
+  /** Schimmer um ein Capybara mit komplettem Set. kind ist eine der Teilchenarten von oben. */
+  aura(kind, x, y, w, h, n = 1, col) {
+    for (let i = 0; i < n; i++) {
+      const o = { x: x + rand(-w, w), y: y - rand(0, h) }, up = { vx: rand(-18, 18), vy: rand(-70, -30), life: rand(1.1, 1.9), s: rand(0.7, 1.2), sway: rand(TAU), col };
+      if (kind === 'snow' || kind === 'petal' || kind === 'leaf') this.add(kind, o.x, y - h - rand(0, 40), { vx: rand(-20, 20), vy: rand(30, 60), life: rand(2, 3), s: rand(5, 9), vr: rand(-2, 2), sway: rand(TAU), col: col || (kind === 'leaf' ? pick(['#ff9f45', '#e2722a', '#ffd06a']) : '#ffc2d8') });
+      else if (kind === 'heart') this.hearts(o.x, o.y, 1);
+      else if (kind === 'star') this.add('star', o.x, o.y, { ...up, s: rand(6, 10), col: col || pick(['#ffd23f', '#fff1a6', '#ffb020']) });
+      else if (kind === 'bubble') this.bubbles(o.x, o.y, 1);
+      else if (kind === 'note') this.notes(o.x, o.y);
+      else if (kind === 'confetti') this.add('confetti', o.x, y - h, { vx: rand(-40, 40), vy: rand(40, 120), g: 60, life: rand(1.4, 2.2), s: rand(6, 10), vr: rand(-6, 6), col: pick(['#ff6f91', '#ffd23f', '#6fe0d2', '#b67cff', '#7ccf5f']) });
+      else if (kind === 'pixel') this.add('pixel', o.x, o.y, { ...up, s: rand(6, 11), col: col || pick(['#4fb3ff', '#7ccf5f', '#ffd23f', '#ff6f91']) });
+      else this.add(kind, o.x, o.y, up);
+    }
+  }
+
   /** Ein Wort wie im Comic: MAMPF! */
   word(text, x, y, { col = '#ffd23f', size = 40, life = 0.95, rot = rand(-0.16, 0.16), burst = false } = {}) { if (this.words.length > 5) this.words.shift(); this.words.push({ text, x, y, col, size, life, rot, burst, t: 0 }); }
 
@@ -47,6 +62,9 @@ export class Effects {
           if (p.kind === 'snow') flat(c, E(0, 0, p.s * 0.5), '#fff', 0.95);
           else ink(c, P('M0 0 C4 -8 12 -8 16 0 C12 6 4 6 0 0Z'), p.col, 2, p.kind === 'leaf' ? '#8a4a1a' : '#d9709a');
           break;
+        case 'spark': { const k = p.s * (0.6 + 0.4 * Math.sin(p.t * 14)); c.scale(k, k); flat(c, starPath(9, 0.28), p.col || '#fff6b0'); flat(c, E(0, 0, 2.4), '#fff'); break; }
+        case 'ember': { flat(c, E(0, 0, p.s * 1.8), '#ff7b2e', 0.35); flat(c, E(0, 0, p.s), p.col || '#ffd23f'); break; }
+        case 'pixel': c.fillStyle = p.col || '#4fb3ff'; c.fillRect(-p.s / 2, -p.s / 2, p.s, p.s); c.strokeStyle = INK; c.lineWidth = 2; c.strokeRect(-p.s / 2, -p.s / 2, p.s, p.s); break;
         case 'coin': { c.scale(Math.cos(p.t * 9) * p.s, p.s); ink(c, E(0, 0, 12), '#ffd23f', 3.4); flat(c, E(0, 0, 6), '#ffb52e'); break; }
       }
       c.restore();

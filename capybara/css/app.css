@@ -226,11 +226,11 @@ dialog::backdrop { background: rgba(45, 24, 40, .5); animation: fade .2s; }
 .facts { margin: 0; padding-left: 20px; display: grid; gap: 8px; text-align: left; }
 .friends { display: grid; gap: 12px; }
 .friends h3 { font-size: 19px; margin-top: 4px; }
-.mine { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 10px 9px 14px; background: #fff; border: 3px solid var(--ink); border-radius: 18px; }
-.mine span { display: grid; min-width: 0; }
-.mine small { color: var(--soft); font-size: 12px; }
-.mine b { font: 400 22px/1.1 var(--title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mine .btn { flex: none; }
+.mine:not(.cell) { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 10px 9px 14px; background: #fff; border: 3px solid var(--ink); border-radius: 18px; }
+.mine:not(.cell) span { display: grid; min-width: 0; }
+.mine:not(.cell) small { color: var(--soft); font-size: 12px; }
+.mine:not(.cell) b { font: 400 22px/1.1 var(--title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mine:not(.cell) .btn { flex: none; }
 .find { display: flex; gap: 8px; }
 .find .field { flex: 1; min-width: 0; }
 .find .btn { flex: none; min-height: 48px; }
@@ -354,7 +354,7 @@ dialog::backdrop { background: rgba(45, 24, 40, .5); animation: fade .2s; }
   .pop .btn { padding: 8px 13px 10px; font-size: 17px; }
   .furs { gap: 5px; }
   .find .btn span { display: none; }
-  .mine .btn { padding-inline: 10px; }
+  .mine:not(.cell) .btn { padding-inline: 10px; }
   .bubble { max-width: 88%; }
   .visitfoot .btn { padding: 8px 13px 10px; font-size: 17px; }
   .sheet.chat header { gap: 5px; padding: 10px 8px 6px 10px; }
@@ -402,3 +402,34 @@ dialog::backdrop { background: rgba(45, 24, 40, .5); animation: fade .2s; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after, ::backdrop { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* ---------- Preisstufen, Sets, Aufgaben und Tagesladen ---------- */
+.cell.t-selten { border-color: #4fb3ff; } .cell.t-episch { border-color: #b67cff; } .cell.t-legendaer { border-color: #ffb020; box-shadow: 0 0 0 2px #fff3c4 inset; }
+.cell.mine.t-selten, .cell.on.t-selten { border-color: #2f86c9; } .cell.mine.t-episch, .cell.on.t-episch { border-color: #8a4fd6; } .cell.mine.t-legendaer, .cell.on.t-legendaer { border-color: #d98a00; }
+.cell.locked canvas { opacity: .55; filter: grayscale(.5); }
+.cell.setcell { grid-template-rows: auto 1fr auto; padding-top: 4px; }
+.cell .setname { font: 900 10.5px/1.05 "Nunito", sans-serif; text-align: center; color: var(--soft); pointer-events: none; }
+.buybar .why { display: inline-flex; align-items: center; gap: 5px; max-width: 220px; font: 800 12.5px/1.2 "Nunito", sans-serif; color: var(--soft); }
+.buybar .why .ico { flex: none; width: 18px; height: 18px; }
+.tier { display: inline-block; padding: 2px 7px 3px; border: 2px solid var(--ink); border-radius: 9px; font: 900 10.5px/1 "Nunito", sans-serif; background: #8fd16a; }
+.tier.selten { background: #4fb3ff; color: #fff; } .tier.episch { background: #b67cff; color: #fff; } .tier.legendaer { background: #ffb020; }
+.market { display: grid; gap: 10px; }
+.market h3 { margin: 6px 2px 0; font-size: 19px; }
+.quest { display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 14px; background: #fff; border: 3px solid var(--edge); border-radius: 18px; }
+.quest > div { flex: 1; display: grid; gap: 5px; min-width: 0; }
+.quest b { font: 900 15px/1.2 "Nunito", sans-serif; }
+.quest small { font: 700 12px/1 "Nunito", sans-serif; color: var(--soft); }
+.quest.got { background: #eafbe2; border-color: #a9de92; }
+.quest > .ico { width: 34px; height: 34px; margin-right: 6px; }
+.quest .btn { flex: none; min-width: 84px; }
+.quest.week { border-color: var(--plum); }
+.meter { display: block; height: 12px; border-radius: 7px; background: var(--edge); overflow: hidden; box-shadow: inset 0 0 0 2px var(--ink); }
+.meter i { display: block; height: 100%; background: var(--leaf); border-right: 2px solid var(--ink); }
+.event { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: linear-gradient(120deg, #ffe066, #ffb0c8); border: 3px solid var(--ink); border-radius: 18px; }
+.event .ico { flex: none; width: 34px; height: 34px; }
+.event div { display: grid; gap: 3px; } .event b { font: 900 16px/1.1 "Lilita One", sans-serif; letter-spacing: .3px; } .event small { font: 700 12.5px/1.25 "Nunito", sans-serif; }
+.good.deal { border-color: var(--ink); background: #fff8d6; }
+.good .flag { position: absolute; left: -8px; top: -9px; padding: 3px 7px 4px; background: #e02d3c; color: #fff; border: 2.5px solid var(--ink); border-radius: 10px; font: 900 12px/1 "Nunito", sans-serif; transform: rotate(-8deg); }
+.good s { font: 800 12px/1 "Nunito", sans-serif; color: var(--soft); }
+.sheet header .cash { display: inline-flex; padding: 6px 10px; border: 3px solid var(--ink); border-radius: 14px; background: #fff; font: 900 14px/1 "Nunito", sans-serif; }
+.btn:disabled { opacity: .55; }
