@@ -28,7 +28,7 @@ test('ein echter Spielstand aus Version 1 läuft ohne Verlust weiter', () => {
 
 // Seit Version 4 hat jedes Teil den Ladenpreis seiner Stufe (Richtwerte aus der Aufgabe: normal 100 bis 300, selten um 600, episch um 2000, legendär um 6000).
 test('Preisstufen: jedes Teil kostet im Laden so viel wie seine Stufe vorgibt', () => {
-  const range = { normal: [100, 300], selten: [400, 800], episch: [1400, 2600], legendaer: [4400, 7600] };
+  const range = { normal: [50, 150], selten: [200, 400], episch: [700, 1300], legendaer: [2200, 3800] }; // seit 29.12.2026 halbiert
   for (const [id, set] of Object.entries(SETS)) for (const p of set.parts) { assert.equal(setOf(p), id); assert.equal(WEAR[p].tier, set.tier); }
   for (const w of Object.values(WEAR)) { const [lo, hi] = range[w.tier]; assert.ok(w.price >= lo && w.price <= hi, `${w.id}: ${w.price} passt nicht zu ${w.tier}`); }
 });

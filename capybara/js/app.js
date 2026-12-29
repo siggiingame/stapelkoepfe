@@ -148,14 +148,15 @@ const app = {
     const today = new Set(E.stall(s, Date.now()).map(o => o.id));
     // Was fehlt, steht grau da. Ein Tipp probiert es an und zeigt, wo es das gibt: Kostüm-Box oder Tagesladen.
     const cell = (kind, id, name, mine, on, art, tier = 'normal', hint = '') => h('button', { class: `cell t-${tier}${mine ? ' mine' : ' missing'}${on ? ' on' : ''}${this.trying?.id === id ? ' try' : ''}`, 'aria-label': `${name}${mine ? on ? ', angezogen' : '' : hint ? `, ${hint}` : ''}`, 'aria-pressed': on ? 'true' : 'false', onclick: () => this.wear(kind, id) }, art, mine ? null : h('span', { class: 'price' }, ico(today.has(id) ? 'stall' : 'box')));
-    const secret = (id, tier) => { const b = h('button', { class: `cell t-${tier} missing secret${this.trying?.id === id ? ' try' : ''}`, 'aria-label': `Geheimes Fell, ${TIERS[tier].name}. Kommt aus der Fell-Box.`, onclick: () => this.wear('fur', id) }, T.canvas(52, 52, g => { g.translate(26, 26); secretMark(g, tier, 21); })); return b; };
+    // Was man nicht hat, bleibt geheim. Nur was heute im Tagesladen liegt, ist zu sehen, denn dort steht es ohnehin.
+    const secret = (id, tier, kind = 'fur') => { const b = h('button', { class: `cell t-${tier} missing secret${this.trying?.id === id ? ' try' : ''}`, 'aria-label': kind === 'fur' ? `Geheimes Fell, ${TIERS[tier].name}. Kommt aus der Fell-Box.` : `Geheimes Teil, ${TIERS[tier].name}. Kommt aus der Kostüm-Box.`, onclick: () => this.wear(kind, id) }, T.canvas(52, 52, g => { g.translate(26, 26); secretMark(g, tier, 21); })); return b; };
     const furs = Object.keys(FUR), got = furs.filter(id => s.furs[id]).length;
     const cells = this.slot === 'sets' ? this.setCells(cell) : this.slot === 'fur' ? [...(c.genes ? [cell('fur', 'eigen', `Eigenes Fell: ${mixName(c.genes)}`, true, c.fur === 'eigen', T.portrait(document.createElement('canvas'), { fur: 'eigen', genes: c.genes, outfit: {} }, 62), 'normal')] : []),
       ...furs.filter(id => s.furs[id]).map(id => cell('fur', id, FUR[id].name, true, c.fur === id, T.portrait(document.createElement('canvas'), { fur: id, outfit: {} }, 62), FUR[id].tier)),
       ...furs.filter(id => !s.furs[id]).map(id => secret(id, FUR[id].tier))]
-      : Object.values(WEAR).filter(w => w.slot === this.slot).sort((a, b) => !!s.wear[b.id] - !!s.wear[a.id]).map(w => { const mine = !!s.wear[w.id]; return cell('wear', w.id, w.name, mine, c.outfit[w.slot] === w.id, T.wearThumb(w.id, 64, mine ? 70 : 52), w.tier, today.has(w.id) ? 'heute im Tagesladen' : 'aus der Kostüm-Box'); });
+      : Object.values(WEAR).filter(w => w.slot === this.slot).sort((a, b) => !!s.wear[b.id] - !!s.wear[a.id]).sort((a, b) => today.has(b.id) - today.has(a.id)).sort((a, b) => !!s.wear[b.id] - !!s.wear[a.id]).map(w => { const mine = !!s.wear[w.id]; return mine || today.has(w.id) ? cell('wear', w.id, w.name, mine, c.outfit[w.slot] === w.id, T.wearThumb(w.id, 64, mine ? 70 : 52), w.tier, 'heute im Tagesladen') : secret(w.id, w.tier, 'wear'); });
     const t = this.trying, set = t?.kind === 'set' && SETS[t.id], missing = set ? set.parts.filter(p => !s.wear[p]) : [];
-    const name = t && (t.kind === 'fur' ? `Geheimes Fell (${TIERS[FUR[t.id].tier].name})` : set ? `${set.name}: ${missing.length} ${missing.length === 1 ? 'Teil fehlt' : 'Teile fehlen'}` : WEAR[t.id].name);
+    const hidden = t?.kind === 'wear' && !s.wear[t.id] && !today.has(t.id), name = t && (t.kind === 'fur' ? `Geheimes Fell (${TIERS[FUR[t.id].tier].name})` : set ? `${set.parts.some(p => s.wear[p] || today.has(p)) ? set.name : 'Geheimes Set'}: ${missing.length} ${missing.length === 1 ? 'Teil fehlt' : 'Teile fehlen'}` : hidden ? `Geheimes Teil (${TIERS[WEAR[t.id].tier].name})` : WEAR[t.id].name);
     const shop = t && t.kind === 'wear' && today.has(t.id), wantShop = shop || (set && missing.some(p => today.has(p)));
     if (t) $('tip').hidden = true; else this.tip('schrank');
     el.replaceChildren(...[t && h('div', { class: `buybar${this.slot === 'body' || set ? ' up' : ''}` }, h('span', { text: name }),
@@ -172,21 +173,25 @@ const app = {
     const s = this.s, c = S.active(s), worn = new Set(Object.values(c.outfit));
     const order = Object.keys(TIERS);
     return Object.entries(SETS).sort((a, b) => order.indexOf(a[1].tier) - order.indexOf(b[1].tier)).map(([id, set]) => {
-      const have = set.parts.filter(p => s.wear[p]).length, all = have === set.parts.length, on = set.parts.every(p => worn.has(p)), outfit = Object.fromEntries(set.parts.map(p => [WEAR[p].slot, p]));
-      const b = cell('set', id, set.name, all, on, T.portrait(document.createElement('canvas'), { fur: c.fur, genes: c.genes, hero: c.hero, outfit }, 52, { open: 0.3 }), set.tier);
+      const have = set.parts.filter(p => s.wear[p]).length, all = have === set.parts.length, on = set.parts.every(p => worn.has(p)), outfit = Object.fromEntries(set.parts.filter(p => this.visible(p)).map(p => [WEAR[p].slot, p]));
+      // Ein Set, von dem man nichts hat und nichts heute im Laden liegt, bleibt geheim. Sonst sieht man nur, was man hat oder heute kaufen kann.
+      const known = Object.keys(outfit).length > 0, art = known ? T.portrait(document.createElement('canvas'), { fur: c.fur, genes: c.genes, hero: c.hero, outfit }, 52, { open: 0.3 }) : T.canvas(52, 52, g => { g.translate(26, 26); secretMark(g, set.tier, 21); });
+      const b = cell('set', id, known ? set.name : 'Geheimes Set', all, on, art, set.tier);
       b.querySelector('.price')?.remove(); b.classList.add('setcell');
-      b.prepend(h('small', { class: 'setname', text: set.name })); b.append(h('span', { class: 'price' }, ico('set'), `${have}/${set.parts.length}`));
-      b.setAttribute('aria-label', `Set ${set.name}, ${TIERS[set.tier].name}, ${have} von ${set.parts.length} Teilen${on ? ', angezogen' : ''}`);
+      b.prepend(h('small', { class: 'setname', text: known ? set.name : '?' })); b.append(h('span', { class: 'price' }, ico('set'), `${have}/${set.parts.length}`));
+      b.setAttribute('aria-label', `${known ? `Set ${set.name}` : 'Geheimes Set'}, ${TIERS[set.tier].name}, ${have} von ${set.parts.length} Teilen${on ? ', angezogen' : ''}`);
       return b;
     });
   },
+  /** Ob man ein Kostümteil sehen darf: Man hat es, oder es liegt heute im Tagesladen. */
+  visible(id) { return !!this.s.wear[id] || E.stall(this.s, Date.now()).some(o => o.id === id); },
   stopTry() { this.trying = null; const me = this.stage.me; if (me) { me.preview = null; me.previewFur = null; } },
   wear(kind, id) {
     const s = this.s, c = S.active(s), me = this.stage.me; if (c.sleeping) S.sleep(s, c, false);
     if (kind === 'set') return this.wearSet(id);
     if (kind === 'fur' ? s.furs[id] || (id === 'eigen' && c.genes) : s.wear[id]) {
       this.stopTry(); if (kind === 'fur') { if (c.fur !== id) { c.fur = id; this.stage.dressed(true); } } else { S.dress(s, c, id); if (c.outfit[this.slot] === id) this.dressedSet(); else { play('pop'); me.poke(4); } } this.seen('anziehen'); this.done();
-    } else if (this.trying?.id === id) { this.stopTry(); play('pop'); } else { this.stopTry(); this.trying = { kind, id }; if (kind !== 'fur') { me.preview = { [WEAR[id].slot]: id }; me.poke(5); me.do('surprise'); } play('pop'); }
+    } else if (this.trying?.id === id) { this.stopTry(); play('pop'); } else { this.stopTry(); this.trying = { kind, id }; if (kind !== 'fur' && this.visible(id)) { me.preview = { [WEAR[id].slot]: id }; me.poke(5); me.do('surprise'); } play('pop'); }
     this.closet();
   },
   /** Ein Set antippen: Hat man alle Teile, wird es angezogen (oder wieder ausgezogen), sonst anprobiert. */
@@ -197,7 +202,7 @@ const app = {
       if (on) { for (const p of set.parts) delete c.outfit[WEAR[p].slot]; play('whoosh'); me.do('giggle'); } else { Object.assign(c.outfit, outfit); S.track(s, 'dress', 1, s.t); this.dressedSet(); }
       this.done(); return this.closet();
     }
-    if (this.trying?.id === id) { this.stopTry(); play('pop'); } else { this.stopTry(); this.trying = { kind: 'set', id }; me.preview = outfit; play('pop'); me.poke(5); me.do('surprise'); }
+    if (this.trying?.id === id) { this.stopTry(); play('pop'); } else { this.stopTry(); this.trying = { kind: 'set', id }; me.preview = Object.fromEntries(Object.entries(outfit).filter(([, p]) => this.visible(p))); play('pop'); me.poke(5); me.do('surprise'); }
     this.closet();
   },
   /** Prüft nach dem Anziehen, ob ein Set komplett ist, und feiert das. */

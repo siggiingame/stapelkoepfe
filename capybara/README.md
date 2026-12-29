@@ -49,20 +49,20 @@ Auf der Wiese gibt es außerdem Tagesaufgaben, Wochenaufgaben, den Tagesladen, d
 
 ### Boxen und Tagesladen
 
-Fünf Felle hat jeder von Anfang an. Alle anderen Felle kommen aus der **Fell-Box**, Kostümteile aus der **Kostüm-Box** oder dem **Tagesladen**. Eine Box kostet 500 Münzen, fünf auf einmal 2.500.
+Fünf Felle hat jeder von Anfang an. Alle anderen Felle kommen aus der **Fell-Box**, Kostümteile aus der **Kostüm-Box** oder dem **Tagesladen**. Eine Box kostet 250 Münzen, fünf auf einmal 1.250.
 
 | Seltenheit | Chance pro Box | Doppelt wird zu |
 |---|---|---|
 | Normal | 80 % | ein paar Münzen |
 | Selten | 16 % | mehr Münzen |
-| Episch | 3,5 % | 1.000 Münzen (Fell) |
-| Legendär | 0,5 % | 5.000 Münzen (Fell) |
+| Episch | 3,5 % | 500 Münzen (Fell) |
+| Legendär | 0,5 % | 2.500 Münzen (Fell) |
 
 Spätestens nach 40 Boxen einer Sorte kommt etwas Episches, spätestens nach 200 etwas Legendäres. Das Ergebnis wird gespeichert, bevor die Box aufgeht, Schließen oder Neuladen ändert also nichts.
 
 Der Tagesladen hat jeden Tag 12 Teile, für alle gleich: 2 legendäre, 2 epische, 3 seltene und 5 normale. Eins davon ist das Angebot des Tages mit 30 % Rabatt. Was du schon hast, ist mit „Hast du“ markiert. Während eines Festes kommen Fest-Sachen zuerst. Freunden kann man normale und seltene Teile aus dem heutigen Laden zum vollen Preis schenken.
 
-Es gibt 62 Felle in vier Seltenheiten. Felle, die du noch nicht hast, bleiben im Album geheim. Zwei Capybaras können im Nest ein Baby bekommen, das Merkmale von beiden mischt. Manchmal kommt eine seltene Mutation dazu.
+Es gibt 62 Felle in vier Seltenheiten. Felle und Kostümteile, die du noch nicht hast, bleiben im Album und im Schrank geheim. Nur was heute im Tagesladen liegt, ist zu sehen. Zwei Capybaras können im Nest ein Baby bekommen, das Merkmale von beiden mischt. Manchmal kommt eine seltene Mutation dazu.
 
 ![Album, Boxen und Tagesladen](docs/boxen.jpg)
 
@@ -133,9 +133,9 @@ Die Capybaras quieken beim Antippen, schnurren beim Streicheln, jubeln über ihr
 
 ## Freunde
 
-Auf der Wiese führt der runde Knopf mit den zwei Capybaras zu den Freunden. Dort suchst du dir einen Freundesnamen aus. Wer deinen Namen kennt, findet dich, kann deine Bande auf seiner Wiese besuchen und streicheln und dir eine Freundschaftsanfrage schicken. Freunde können sich Nachrichten schreiben und Essen oder Kleidung schenken. Ein Geschenk steht als blaues Päckchen auf der Wiese. Mit „Einladen“ schickst du einen Link, der gleich nach dir sucht.
+Auf der Wiese führt der runde Knopf mit den zwei Capybaras zu den Freunden. Dort suchst du dir einen Freundesnamen aus. Wer deinen Namen kennt, findet dich, kann deine Bande auf seiner Wiese besuchen und streicheln und dir eine Freundschaftsanfrage schicken. Freunde können sich Nachrichten schreiben und Essen oder Kleidung schenken. Ein Geschenk steht als blaues Päckchen auf der Wiese. Mit „Einladen“ schickst du einen Link, der gleich nach dir sucht. Unter „Alle Spieler“ stehen alle, die sich in die Spielerliste eingetragen haben, mit Freundesname und Stufe. Ein Tipp auf einen Namen zeigt die Bande. Beim Aussuchen des Namens ist das Häkchen dafür gesetzt, abschalten geht jederzeit unter „Alle Spieler“.
 
-Für Freunde braucht es Internet, das restliche Spiel läuft weiter ohne. Es gibt kein Konto und nichts kostet etwas. Die Daten liegen verschlüsselt auf sieben freien, öffentlichen Servern des Nostr-Netzes, die andere Leute betreiben. Sie können Daten verlieren oder abschalten, darauf gibt es keine Garantie. Wer einen Freundesnamen kennt, kann die Bande dahinter sehen. Nachrichten können nur die beiden Freunde lesen. Was nicht mehr gebraucht wird, löschen die Server nach 180 Tagen. Mitteilungen auf dem Sperrbildschirm gibt es nicht, neue Post zeigt ein Punkt am Knopf.
+Für Freunde braucht es Internet, das restliche Spiel läuft weiter ohne. Es gibt kein Konto und nichts kostet etwas. Die Daten liegen verschlüsselt auf sieben freien, öffentlichen Servern des Nostr-Netzes, die andere Leute betreiben. Sie können Daten verlieren oder abschalten, darauf gibt es keine Garantie. Wer einen Freundesnamen kennt, kann die Bande dahinter sehen. Die Spielerliste ist für alle lesbar. Nachrichten können nur die beiden Freunde lesen. Was nicht mehr gebraucht wird, löschen die Server nach 180 Tagen. Mitteilungen auf dem Sperrbildschirm gibt es nicht, neue Post zeigt ein Punkt am Knopf.
 
 Auf dem iPhone haben Safari und die App auf dem Home-Bildschirm getrennte Speicher. Den Freundesnamen also am besten erst in der App aussuchen. In der Claude-App gibt es keine Freunde, weil Seiten dort nicht ins Internet dürfen.
 

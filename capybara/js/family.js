@@ -6,7 +6,7 @@ import * as S from './state.js';
 import { track } from './econ.js';
 
 const HOUR = 3600e3;
-export const MIX_COST = { normal: 250, selten: 600, episch: 1500, legendaer: 3500 };
+export const MIX_COST = { normal: 125, selten: 300, episch: 750, legendaer: 1750 };
 export const MIX_HOURS = { normal: 4, selten: 6, episch: 8, legendaer: 12 };
 export const MIX_XP = 40;
 

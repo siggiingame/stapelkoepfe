@@ -6,7 +6,7 @@ globalThis.Path2D ??= class { addPath() {} ellipse() {} moveTo() {} lineTo() {} 
 const S = await import('../js/state.js');
 const crypt = await import('../js/friends/crypt.js');
 const { Net, SERVERS } = await import('../js/friends/net.js');
-const { Book, KIND, LIMIT, tidy, wrong, guestState, profileOf, cleanText } = await import('../js/friends/book.js');
+const { Book, LIST, KIND, LIMIT, tidy, wrong, guestState, profileOf, cleanText } = await import('../js/friends/book.js');
 
 const T0 = new Date(2026, 11, 29, 10, 0).getTime(), H = 3600e3, DAY = 24 * H, HOSTS = ['a', 'b', 'c', 'd', 'e'];
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -209,4 +209,18 @@ test('Rangliste: Rekorde gehen mit ins Profil, alte Versionen fehlen einfach', a
   Object.defineProperty(book, 'name', { value: 'ich' });
   assert.deepEqual(book.top('regen', 120).map(x => x.name), ['Anna', 'ich', 'Ben'], 'nur Freunde, die Besten zuerst');
   assert.deepEqual(book.top('turm', 0), [], 'ohne Rekorde keine Liste');
+});
+
+test('Spielerliste: nur wer mitmacht, steht drin, mit Name und Stufe; abschalten nimmt einen heraus', async t => {
+  const w = world(); t.after(w.end); const a = w.phone('Mochi'), b = w.phone('Keks'), c = w.phone('Pip'); a.s.level = 7;
+  await a.book.claim('anna'); await b.book.claim('ben'); await c.book.claim('cara');
+  assert.equal(a.book.listed, false, 'ohne Zustimmung nicht in der Liste');
+  await a.book.listMe(true); await b.book.listMe(true);
+  for (let i = 0; i < 50 && w.events().filter(e => e.tags.some(q => q[0] === 'd' && q[1] === LIST)).length < 2 * HOSTS.length; i++) await new Promise(r => setTimeout(r, 20));
+  const seen = await c.book.players(); assert.deepEqual(seen.map(x => x.name).sort(), ['anna', 'ben']); assert.equal(seen.find(x => x.name === 'anna').level, 7);
+  assert.ok(!(await a.book.players()).some(x => x.name === 'anna'), 'man sieht sich nicht selbst');
+  const entry = w.events().find(e => e.tags.some(q => q[0] === 'd' && q[1] === LIST)); assert.deepEqual(Object.keys(JSON.parse(entry.content)).sort(), ['l', 'n', 'v'], 'nur Name und Stufe');
+  await b.book.listMe(false); assert.equal(b.book.listed, false); assert.deepEqual((await c.book.players()).map(x => x.name), ['anna']);
+  await a.book.claim('anna2'); for (let i = 0; i < 50 && !(await c.book.players()).some(x => x.name === 'anna2'); i++) await new Promise(r => setTimeout(r, 20));
+  assert.deepEqual((await c.book.players()).map(x => x.name), ['anna2'], 'neuer Name steht in der Liste');
 });
