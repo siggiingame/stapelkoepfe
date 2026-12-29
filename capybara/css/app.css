@@ -487,3 +487,37 @@ dialog::backdrop { background: rgba(45, 24, 40, .5); animation: fade .2s; }
 .flash { position: absolute; inset: 0; z-index: 5; pointer-events: none; background: radial-gradient(circle at 50% 55%, #fff 0%, #fff6c0 30%, rgba(255, 182, 217, 0.6) 55%, transparent 75%); animation: flash 1.1s ease-out forwards; }
 @keyframes flash { 0% { opacity: 0; transform: scale(0.4); } 18% { opacity: 1; transform: scale(1.1); } 100% { opacity: 0; transform: scale(1.4); } }
 @media (prefers-reduced-motion: reduce) { .flash { animation-duration: 0.01s; } }
+
+/* Reisen */
+.tripcard { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px 8px; background: #fff; border: 3px solid var(--edge); border-radius: 18px; margin-bottom: 8px; }
+.tripcard canvas { border-radius: 12px; background: var(--water); }
+.tripcard div { display: grid; gap: 3px; min-width: 0; } .tripcard b { font: 400 17px/1.1 var(--title); } .tripcard small { font: 800 12px/1.1 "Nunito", sans-serif; color: var(--soft); }
+.tripcard .meter { display: block; height: 8px; border-radius: 9px; background: #eadcc4; overflow: hidden; } .tripcard .meter em { display: block; height: 100%; background: #5fcf6a; }
+.dests { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; }
+.dest { display: grid; justify-items: center; gap: 3px; padding: 5px 4px 8px; background: #fff; border: 3px solid var(--edge); border-radius: 16px; }
+.dest canvas { width: 100% !important; height: auto !important; border-radius: 8px; }
+.dest b { font: 400 15px/1.1 var(--title); } .dest small { font: 800 11.5px/1.1 "Nunito", sans-serif; color: var(--soft); }
+.dest small .ico { width: 12px; height: 12px; vertical-align: -2px; margin-right: 2px; }
+.dest.locked canvas { filter: grayscale(.8) opacity(.6); }
+.finds { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; justify-items: center; }
+.find { display: grid; justify-items: center; gap: 3px; text-align: center; } .find b { font: 800 12px/1.1 "Nunito", sans-serif; }
+.find .btn { min-height: 34px; padding: 3px 8px 5px; font-size: 13px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
+.cards canvas { width: 100% !important; height: auto !important; border-radius: 6px; }
+
+/* Fotomodus */
+.photobox { display: grid; gap: 10px; justify-items: center; }
+.photobox canvas.photo { width: min(100%, 300px); height: auto; aspect-ratio: 360 / 450; border-radius: 18px; }
+.photoside { display: grid; gap: 6px; width: 100%; }
+.photoside .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.btn.busy { opacity: .6; }
+@media (orientation: landscape) and (max-height: 560px) {
+  .photobox { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
+  .photobox canvas.photo { width: auto; height: min(62vh, 300px); }
+}
+.photoside .chips { flex-wrap: wrap; overflow: visible; }
+.welcome { display: grid; gap: 8px; justify-items: center; text-align: center; }
+.welcome canvas { border-radius: 8px; }
+.finds.two { display: flex; justify-content: center; gap: 18px; }
+.photoside .chips .chip { flex: 0 0 auto; padding: 0 10px; }
+@media (orientation: landscape) and (max-height: 560px) { .welcome { grid-template-columns: auto minmax(0, 1fr); align-items: center; } }

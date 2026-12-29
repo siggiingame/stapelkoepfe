@@ -68,7 +68,7 @@ export class View {
   }
   setup() {
     const { app, book, wanted } = this, me = S.active(app.s), f = this.namePick(idea(me.name)), btn = h('button', { class: 'btn green wide' }, 'Diesen Namen nehmen');
-    const pals = [{ id: 1, fur: 'honig', outfit: { hat: 'stroh' } }, { id: 0, fur: me.fur, genes: me.genes, outfit: me.outfit }, { id: 2, fur: 'erdbeer', outfit: { neck: 'fliege' } }], apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const pals = [{ id: 1, fur: 'honig', outfit: { hat: 'stroh' } }, { id: 0, fur: me.fur, genes: me.genes, form: me.form, outfit: me.outfit }, { id: 2, fur: 'erdbeer', outfit: { neck: 'fliege' } }], apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const go = async e => { e.preventDefault(); if (btn.disabled || !await f.take(btn)) return; play('yay'); toast(`Geschafft! Du heißt jetzt ${book.name}.`, 'friends', 3000); if (form.isConnected) this.list(); };
     const form = h('form', { class: 'setup', novalidate: true, onsubmit: go }, T.group(pals, 0, 250, 128),
       h('p', { text: wanted ? `Gleich geht es zu „${wanted}“! Such dir vorher einen eigenen Freundesnamen aus.` : 'Besucht euch, schreibt euch und macht euch Geschenke. Such dir einen Freundesnamen aus, damit dich andere finden.' }),

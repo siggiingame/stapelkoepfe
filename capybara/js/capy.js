@@ -2,6 +2,7 @@
 
 import { INK, P, E, R, ink, line, flat, inside, at, cel, starPath, HEART, clamp } from './pen.js';
 import { WEAR, TOWEL, LOOK } from './wear.js';
+import { FORMS } from './forms.js';
 import { VARIANTS } from './genes.js';
 import { coatOf, drawPattern, drawEar, drawTop, drawFace, heartCheeks, drawHeartCheek, drawSparkle, drawHalo, irisOf, solidBelly } from './coat.js';
 
@@ -138,7 +139,10 @@ export function drawCapy(c, look, pose) {
   if (f.p === 'keins') line(c, 'M-112 -88 l10 5 M-117 -70 l11 4 M112 -88 l-10 5 M117 -70 l-11 4', 4.5, f.shade);
   if (body?.cloth) inside(c, BODY, () => body.cloth(c));
   if (p.dirt > 0.05) inside(c, BODY, () => mud(c, 'body', p.dirt));
+  const form = FORMS[look.form];
+  if (form?.body && !body) inside(c, BODY, () => form.body(c, f));
   line(c, BODY, 5.5);
+  if (form?.over && !body) form.over(c, f);
   body?.over?.(c);
   for (const s of [-1, 1]) at(c, s * 78, -16, () => { c.scale(s, 1); cel(c, FOOT, f.snout, f.snoutS, -4, -5, 5.5); });
   body?.front?.(c);
@@ -149,7 +153,7 @@ export function drawCapy(c, look, pose) {
 
   c.save();
   c.translate(lx * 5, -150 + ly * 4 + p.headY); c.rotate(p.tilt); c.scale(1.07, 1.07); c.translate(0, -72);
-  drawHead(c, f, p, hat, face);
+  drawHead(c, f, p, hat, face, form);
   c.restore();
 
   // Hält das Capybara etwas am Maul, kommen die Pfoten vor den Kopf.
@@ -158,7 +162,7 @@ export function drawCapy(c, look, pose) {
 }
 
 /** Der Kopf mit Gesicht, Hut und Brille. Nullpunkt ist die Mitte des Kopfes. */
-function drawHead(c, f, p, hat, face) {
+function drawHead(c, f, p, hat, face, form) {
   const lx = p.lookX, ly = p.lookY;
   if (!hat?.noEars) for (const s of [-1, 1]) at(c, s * 74 - lx * 5, -90 - ly * 4, () => {
     c.scale(s, 1); c.rotate(0.5 + p.ear);
@@ -198,6 +202,7 @@ function drawHead(c, f, p, hat, face) {
     at(c, x, y, () => eye(c, f, p, s), 0, 1 - far * 0.24, 1);
     if (p.brow) at(c, x - s * 2, y - 39, () => line(c, 'M-12 0 Q0 -5 12 0', 5.5), s * -p.brow * 0.4);
   }
+  if (form?.head) at(c, lx * 6, ly * 5, () => form.head(c, f, face, hat, p.t));
   if (face) at(c, lx * 7 * (face.move || 1), ly * 6 * (face.move || 1), () => face.draw(c));
   if (hat) at(c, -lx * 4, -97 - ly * 2, () => hat.draw(c, p.t));
   drawSparkle(c, f, p.t);

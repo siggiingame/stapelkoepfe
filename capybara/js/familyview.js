@@ -7,6 +7,7 @@ import * as F from './family.js';
 import { h, ico, money, sheet, pop, close, toast, banner } from './ui.js';
 import * as T from './thumbs.js';
 import { play } from './sound.js';
+import { tripView, cardsView } from './tripview.js';
 
 const pic = (look, w, pose = { open: 0.3 }) => T.portrait(document.createElement('canvas'), look, w, pose);
 const hoursText = ms => { const m = Math.ceil(ms / 6e4), hh = Math.floor(m / 60), mm = m % 60, H = n => `${n} ${n === 1 ? 'Stunde' : 'Stunden'}`, M = n => `${n} ${n === 1 ? 'Minute' : 'Minuten'}`; return hh ? (mm ? `${H(hh)} und ${M(mm)}` : H(hh)) : M(m); };
@@ -14,10 +15,10 @@ const tierTag = tier => h('span', { class: `tier ${tier}`, text: TIERS[tier].nam
 
 export function familySheet(app, tab = 'weide', back = null) {
   const s = app.s, body = h('div', { class: 'family' }), chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Bereich' });
-  let pickA = null, pickB = null;
+  let pickA = null, pickB = null; const trip = {};
   const draw = () => {
-    chips.replaceChildren(...[['weide', 'Weide'], ['mischen', 'Mischen'], ['album', 'Album']].map(([id, name]) => h('button', { class: 'chip', 'aria-pressed': id === tab ? 'true' : 'false', onclick: () => { play('tap'); tab = id; draw(); } }, name)));
-    body.replaceChildren(chips, ...(tab === 'mischen' ? mixView() : tab === 'album' ? albumView(s) : herdView()));
+    chips.replaceChildren(...[['weide', 'Weide'], ['mischen', 'Mischen'], ['reisen', 'Reisen'], ['album', 'Album']].map(([id, name]) => h('button', { class: 'chip', 'aria-pressed': id === tab ? 'true' : 'false', onclick: () => { play('tap'); tab = id; draw(); } }, name)));
+    body.replaceChildren(chips, ...(tab === 'mischen' ? mixView() : tab === 'reisen' ? tripView(app, s, draw, trip) : tab === 'album' ? [...albumView(s), ...cardsView(s)] : herdView()));
   };
 
   /* ---------- Weide ---------- */

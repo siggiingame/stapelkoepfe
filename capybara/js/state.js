@@ -8,6 +8,8 @@ import { TIERS, SETS, fullSet } from './sets.js';
 import { blankStats, STAT_KEYS, QUESTS, track, gameCoins, canBuy, furUnlocked, eventNow, questsFor, stall, dayKey, weekKey } from './econ.js';
 import { SOCK_HP } from './games/socke.js';
 import { cleanHero } from './costumes/herokit.js';
+import { DESTS, FINDS } from './tripdata.js';
+import { FORMS, CARE, FORM_CARE, formOf, careOfGame } from './forms.js';
 import { VARIANTS, cleanGenes, looksOf, variantOf, geneKey, mixName } from './genes.js';
 export { track };
 
@@ -79,8 +81,8 @@ export function newGame(now) {
     places: { wiese: true }, place: 'wiese',
     best: { regen: 0, huepfer: 0, turm: 0, memo: 0 }, plays: 0,
     gift: '', streak: 0,
-    sound: true, music: true, seen: {},
-    stats: blankStats(), sets: {}, q: null, w: null, earn: null, deals: {}, daily: null, boss: null,
+    sound: true, music: true, voice: true, seen: {},
+    stats: blankStats(), sets: {}, q: null, w: null, earn: null, deals: {}, daily: null, boss: null, trips: [], finds: {}, cards: {},
     herd: [], bonds: {}, fed: null, nest: null, album: { v: Object.fromEntries(FREE_FURS.map(f => [f, true])), m: {} },
   };
 }
@@ -127,6 +129,9 @@ export function tick(s, now) {
 }
 
 /** Was fehlt dem Capybara gerade am meisten? null, wenn alles gut ist. */
+/** Wie hoch ein Capy klingt: Babys höher, jedes Fell etwas anders. */
+export function pitchOf(c) { const g = growth(c).scale, id = String(c.genes ? Object.values(c.genes).join('') : c.fur); let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) % 997; return (1.8 - g) * (0.94 + (h % 13) / 100); }
+
 export function need(c, limit = 35) {
   if (c.sleeping) return null;
   const [id, v] = STATS.map(k => [k, c[k]]).sort((a, b) => a[1] - b[1])[0];
@@ -156,8 +161,22 @@ export function addXp(s, n) {
 
 /** Freundschaftspunkte. Meldet, ob das Capybara dadurch gewachsen ist. */
 function love(c, n) {
-  const before = growth(c).name; c.love = Math.min(9999, c.love + n);
+  const before = growth(c).name; c.love = Math.min(9999, c.love + n); evolve(c);
   return growth(c).name !== before;
+}
+
+/** Zählt Pflege, solange das Capy noch keine Form hat. */
+export const CARE_PER_DAY = 6;
+export function care(s, c, kind) {
+  if (c.form) return; const day = today(s.t); if (c.careDay?.day !== day) c.careDay = { day, n: {} };
+  // Höchstens sechs je Art und Tag: Wer nur dauernd streichelt oder umzieht, bestimmt die Form nicht allein.
+  if ((c.careDay.n[kind] || 0) >= CARE_PER_DAY) return; c.careDay.n[kind] = (c.careDay.n[kind] || 0) + 1;
+  c.care ||= {}; c.care[kind] = Math.min(9999, (c.care[kind] || 0) + 1); evolve(c);
+}
+/** Ist es groß und genug gepflegt, entscheidet sich seine Form. evolved merkt sich die App, um es zu feiern. */
+export function evolve(c) {
+  if (c.form || growth(c).name !== 'Groß') return false; const total = CARE.reduce((a, k) => a + (c.care?.[k] || 0), 0); if (total < FORM_CARE) return false;
+  c.form = formOf(c.care); c.evolved = true; return true;
 }
 
 /* ---------- Pflege ---------- */
@@ -173,33 +192,33 @@ export function feed(s, c, id) {
   c.food = clamp(c.food + f.fill); c.fun = clamp(c.fun + f.fun + (fav ? 12 : 0));
   c.energy = clamp(c.energy + f.wake); c.clean = clamp(c.clean - 1.5);
   const discovered = fav && !c.favKnown; if (fav) c.favKnown = true;
-  fedToday(s, c);
+  fedToday(s, c); care(s, c, 'essen');
   const grew = love(c, fav ? 6 : 3), quests = [...track(s, 'feed', 1, s.t), ...(fav ? track(s, 'fav', 1, s.t) : [])];
   return { ok: true, fav, discovered, grew, ups: addXp(s, fav ? 6 : 4), quests };
 }
 
 /** Freundschaft und Erfahrung fürs Kuscheln, solange noch etwas davon übrig ist. */
-function cuddle(s, c) { if (c.cuddle < 1) return { grew: false, ups: [] }; c.cuddle--; return { grew: love(c, eventNow(s.t)?.id === 'liebe' ? 2 : 1), ups: addXp(s, 1) }; }
+function cuddle(s, c, kind) { if (c.cuddle < 1) return { grew: false, ups: [] }; c.cuddle--; care(s, c, kind); return { grew: love(c, eventNow(s.t)?.id === 'liebe' ? 2 : 1), ups: addXp(s, 1) }; }
 
 /** Streicheln: ein Herz. Macht etwas Freude und stärkt die Freundschaft. */
-export function pet(s, c) { c.fun = clamp(c.fun + 0.7); return { ...cuddle(s, c), quests: track(s, 'pet', 1, s.t) }; }
+export function pet(s, c) { c.fun = clamp(c.fun + 0.7); return { ...cuddle(s, c, 'kuscheln'), quests: track(s, 'pet', 1, s.t) }; }
 
 /** Der Ball trifft das Capybara. */
 export function bounce(s, c) {
   c.sleeping = false; c.fun = clamp(c.fun + 3); c.energy = clamp(c.energy - 0.4);
-  return { ...cuddle(s, c), quests: track(s, 'ball', 1, s.t) };
+  return { ...cuddle(s, c, 'sport'), quests: track(s, 'ball', 1, s.t) };
 }
 
 /** Ein Teil des Schaums ist abgespült. amount = gewonnene Sauberkeit. */
 export function rinse(s, c, amount) {
   const before = c.clean; c.sleeping = false; c.clean = clamp(c.clean + amount);
-  if (before < 99 && c.clean >= 99) { c.clean = 100; return { done: true, grew: love(c, 5), ups: addXp(s, 10), quests: track(s, 'bath', 1, s.t) }; }
+  if (before < 99 && c.clean >= 99) { c.clean = 100; care(s, c, 'baden'); return { done: true, grew: love(c, 5), ups: addXp(s, 10), quests: track(s, 'bath', 1, s.t) }; }
   return { done: false, grew: false, ups: [] };
 }
 
 export function sleep(s, c, on) {
   const was = c.sleeping; c.sleeping = on;
-  if (was && !on && c.energy >= 95 && !c.rested) { c.rested = true; return { rested: true, grew: love(c, 4), ups: addXp(s, 8), quests: track(s, 'rest', 1, s.t) }; }
+  if (was && !on && c.energy >= 95 && !c.rested) { c.rested = true; care(s, c, 'schlafen'); return { rested: true, grew: love(c, 4), ups: addXp(s, 8), quests: track(s, 'rest', 1, s.t) }; }
   if (on) c.rested = c.energy >= 95;
   return { rested: false, grew: false, ups: [] };
 }
@@ -236,7 +255,7 @@ export function buyDeal(s, id, now) {
 export function dress(s, c, id) {
   const w = WEAR[id];
   if (!w || !s.wear[id]) return false;
-  if (c.outfit[w.slot] === id) delete c.outfit[w.slot]; else { c.outfit[w.slot] = id; track(s, 'dress', 1, s.t); }
+  if (c.outfit[w.slot] === id) delete c.outfit[w.slot]; else { c.outfit[w.slot] = id; track(s, 'dress', 1, s.t); care(s, c, 'mode'); }
   return true;
 }
 
@@ -320,6 +339,7 @@ export function finishGame(s, c, game, score, bonus = 0, extra = {}) {
   const record = score > (s.best[game] || 0) && score > 0; if (record) s.best[game] = score;
   s.coins += coins; s.plays++;
   c.fun = clamp(c.fun + 18); c.energy = clamp(c.energy - 6); c.food = clamp(c.food - 3); c.clean = clamp(c.clean - 4);
+  care(s, c, careOfGame(game));
   const quests = [...track(s, 'play', 1, s.t), ...track(s, 'gamecoins', coins, s.t), ...(record ? track(s, 'records', 1, s.t) : [])];
   return { coins, less, record, grew: love(c, 4), ups: addXp(s, 6 + Math.min(14, Math.floor(coins / 4))), quests };
 }
@@ -372,7 +392,7 @@ export function restore(raw, now) {
   s.place = known(s.places, raw.place) ? raw.place : 'wiese';
   for (const k of Object.keys(s.best)) s.best = { ...s.best, [k]: Math.floor(num(raw.best?.[k], 0)) };
   s.plays = num(raw.plays, 0); s.gift = typeof raw.gift === 'string' ? raw.gift : ''; s.streak = Math.floor(num(raw.streak, 0));
-  s.sound = raw.sound !== false; s.music = raw.music !== false;
+  s.sound = raw.sound !== false; s.music = raw.music !== false; s.voice = raw.voice !== false;
   s.seen = Object.fromEntries(Object.entries(raw.seen && typeof raw.seen === 'object' ? raw.seen : {}).filter(([, v]) => v === true));
   // Ab Version 2: Zähler, fertige Sets, Aufgaben, Münzen aus Spielen. Alte Stände haben davon nichts und fangen bei null an.
   s.stats = blankStats(); for (const k of STAT_KEYS) s.stats[k] = Math.floor(num(raw.stats?.[k], 0));
@@ -387,7 +407,10 @@ export function restore(raw, now) {
   s.earn = raw.earn && day(raw.earn.day) ? { day: raw.earn.day, coins: num(raw.earn.coins, 0) } : null;
   s.deals = {}; for (const [k, v] of Object.entries(raw.deals || {})) if (day(k) && Array.isArray(v)) s.deals[k] = v.filter(id => known(WEAR, id));
   const ids = new Set();
-  const all = [...raw.capys, ...(Array.isArray(raw.herd) ? raw.herd : [])].filter(c => c && typeof c === 'object').slice(0, MAX_CAPYS + MAX_HERD).map((c, i) => {
+  // Ab Version 3: Capys auf Reisen. Sie werden genauso geprüft wie alle anderen.
+  const away = (Array.isArray(raw.trips) ? raw.trips : []).filter(t => t && known(DESTS, t.dest) && t.capy && typeof t.capy === 'object').slice(0, 3);
+  const listed = [...raw.capys, ...(Array.isArray(raw.herd) ? raw.herd : [])].filter(c => c && typeof c === 'object').slice(0, MAX_CAPYS + MAX_HERD - away.length);
+  const all = [...listed, ...away.map(t => t.capy)].map((c, i) => {
     const n = newCapy({ name: c.name, fur: c.fur, genes: c.genes }, num(c.born, now, 0, now));
     n.id = typeof c.id === 'string' && c.id && !ids.has(c.id) ? c.id : `${n.id}${i}`; ids.add(n.id);
     if (c.fur === 'eigen' && !n.genes) n.fur = 'klassisch';
@@ -396,11 +419,17 @@ export function restore(raw, now) {
     if (known(FOOD, c.fav)) n.fav = c.fav; n.favKnown = c.favKnown === true;
     for (const [slot, id] of Object.entries(c.outfit || {})) if (known(WEAR, id) && WEAR[id].slot === slot && s.wear[id]) n.outfit[slot] = id;
     if (c.hero) n.hero = cleanHero(c.hero);
+    if (known(FORMS, c.form)) n.form = c.form; else { n.care = {}; for (const k of CARE) if (c.care?.[k] > 0) n.care[k] = Math.floor(num(c.care[k], 0, 0, 9999)); }
+    if (n.form && c.evolved === true) n.evolved = true;
+    if (!n.form && c.careDay && day(c.careDay.day)) n.careDay = { day: c.careDay.day, n: Object.fromEntries(CARE.filter(k => c.careDay.n?.[k] > 0).map(k => [k, Math.floor(num(c.careDay.n[k], 0, 0, CARE_PER_DAY))])) };
     return n;
   });
   // Niemand geht verloren: Wer zu Hause keinen Platz hat, grast auf der Weide.
-  const home = Math.min(MAX_CAPYS, raw.capys.filter(c => c && typeof c === 'object').length || 1);
+  const home = Math.min(MAX_CAPYS, raw.capys.filter(c => c && typeof c === 'object').length || 1), gone = all.splice(listed.length);
   s.capys = all.slice(0, home); s.herd = all.slice(home);
+  s.trips = away.map((t, i) => { const start = num(t.start, now, 0, now), end = num(t.end, start, start, start + 24 * HOUR); return { capy: gone[i], dest: t.dest, start, end }; });
+  for (const [k, n] of Object.entries(raw.finds || {})) if (known(FINDS, k) && n > 0) s.finds[k] = Math.floor(num(n, 0, 0, 999));
+  for (const [k, n] of Object.entries(raw.cards || {})) if (known(DESTS, k) && n > 0) s.cards[k] = Math.floor(num(n, 0, 0, 9999));
   if (!s.capys.length) return null;
   s.active = s.capys.some(c => c.id === raw.active) ? raw.active : s.capys[0].id;
   // Ab Version 3: Freundschaften, Nest, Album.

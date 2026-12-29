@@ -51,7 +51,7 @@ class Play {
     at(c, this.x, this.cy + Math.sin(this.t * 4) * 6, () => { c.scale(0.9, 0.9); sock(c, this.t, this.hurt > 0, this.hp / this.max); });
     for (const s of this.spots) { const k = Math.min(1, s.t * 4) * (s.t > 1.2 ? (1.6 - s.t) / 0.4 : 1); at(c, s.x + this.x, s.y + this.cy, () => { flat(c, E(0, 0, 34), '#fff6a0', 0.5); ink(c, starPath(22, 0.5), '#ffd23f', 4); }, this.t * 2, k); }
     for (const b of this.bubbles) { const k = Math.min(1, b.t), x = b.x + (b.tx - b.x) * k, y = b.y + (b.ty - b.y) * k - Math.sin(k * Math.PI) * 120; flat(c, E(x, y, 12), '#bfefff', 0.7); line(c, E(x, y, 12), 2.5, '#ffffff'); }
-    this.band.forEach((cp, i) => at(c, this.bx(i), -run.bot - 46, () => { c.scale(0.2, 0.2); drawCapy(c, { fur: cp.fur, genes: cp.genes, hero: cp.hero, outfit: cp.outfit }, { eyes: 'happy', open: 0.5, t: this.t + i }); }));
+    this.band.forEach((cp, i) => at(c, this.bx(i), -run.bot - 46, () => { c.scale(0.2, 0.2); drawCapy(c, { fur: cp.fur, genes: cp.genes, form: cp.form, hero: cp.hero, outfit: cp.outfit }, { eyes: 'happy', open: 0.5, t: this.t + i }); }));
   }
 }
 

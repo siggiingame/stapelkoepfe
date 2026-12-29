@@ -1,7 +1,8 @@
-// Töne und Musik. Alles wird im Gerät erzeugt, es gibt keine Tondateien.
+// Töne und Musik. Fast alles wird im Gerät erzeugt. Nur drei kurze Capy-Laute liegen als Dateien in audio/
+// (erzeugt mit ElevenLabs). Fehlen sie, quiekt das Capy mit erzeugten Tönen.
 
 let ac = null, out, fxBus, musicBus, noiseBuf, timer = 0, shower = null;
-const want = { sound: true, music: true };
+const want = { sound: true, music: true, voice: true };
 let mode = 'home';
 
 /** Muss aus einer Berührung heraus gerufen werden, sonst bleibt das iPhone stumm. */
@@ -10,7 +11,7 @@ export function wakeAudio() {
     if (!ac) {
       const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
       if (navigator.audioSession) navigator.audioSession.type = 'ambient'; // eigene Musik läuft weiter, Stummschalter gilt
-      ac = new A(); build(ac, ac.destination);
+      ac = new A(); build(ac, ac.destination); loadVoices();
     }
     if (ac.state !== 'running') ac.resume?.().catch(() => {});
     if (want.music) startMusic();
@@ -23,6 +24,7 @@ function build(ctx, dest) {
   noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
   const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
 }
+export function setVoice(on) { want.voice = on; }
 export function setSound(on) { want.sound = on; if (!on) showerSound(false); }
 export function setMusic(on) { want.music = on; if (on) startMusic(); else stopMusic(); }
 export function audioSleep(hidden) { if (!ac) return; if (hidden) { stopMusic(); showerSound(false); ac.suspend?.().catch(() => {}); } else { ac.resume?.().catch(() => {}); if (want.music) startMusic(); } }
@@ -51,7 +53,7 @@ const FX = {
   slurp: () => { for (let i = 0; i < 5; i++) hiss(0.08, { vol: 0.2, f: r(1300, 2300), to: r(700, 1200), at: i * 0.1, q: 3 }); },
   coin: () => { tone(988, 0.08, { type: 'square', vol: 0.07 }); tone(1319, 0.26, { type: 'square', vol: 0.07, at: 0.07 }); },
   buy: () => { tone(784, 0.08, { vol: 0.12 }); tone(1047, 0.1, { vol: 0.12, at: 0.08 }); tone(1568, 0.24, { vol: 0.1, at: 0.16 }); },
-  squeak: () => { const f = r(1050, 1300); tone(f, 0.11, { type: 'sine', vol: 0.14, to: f * 1.35, vib: 30 }); tone(f * 1.3, 0.13, { type: 'sine', vol: 0.12, to: f * 0.95, at: 0.1, vib: 40 }); },
+  squeak: (p = 1) => { const f = r(1050, 1300) * p; tone(f, 0.11, { type: 'sine', vol: 0.14, to: f * 1.35, vib: 30 }); tone(f * 1.3, 0.13, { type: 'sine', vol: 0.12, to: f * 0.95, at: 0.1, vib: 40 }); },
   purr: () => { for (let i = 0; i < 5; i++) tone(r(135, 150), 0.035, { type: 'triangle', vol: 0.11, at: i * 0.045 }); },
   heart: () => { tone(880, 0.1, { type: 'sine', vol: 0.09 }); tone(1175, 0.14, { type: 'sine', vol: 0.08, at: 0.07 }); },
   no: () => { tone(330, 0.12, { vol: 0.12, to: 290 }); tone(262, 0.2, { vol: 0.12, to: 220, at: 0.14 }); },
@@ -71,6 +73,35 @@ const FX = {
   click: () => { hiss(0.025, { vol: 0.2, f: 3200, q: 2 }); tone(220, 0.03, { vol: 0.12 }); },
   tick: () => tone(700, 0.07, { type: 'sine', vol: 0.12 }),
 };
+/* ---------- Capy-Stimmen ---------- */
+const CLIPS = { freude: ['happy1', 'happy2'], jubel: ['chirp'] };
+const clips = {};
+function clip(name) {
+  if (clips[name] !== undefined) return clips[name]; clips[name] = null;
+  fetch(`audio/${name}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(d => { clips[name] = d; }).catch(() => { clips[name] = false; });
+  return null;
+}
+/** Laute ohne Datei, und als Ersatz, wenn eine Datei fehlt. */
+const SYNTH = {
+  freude: p => FX.squeak(p),
+  jubel: p => { const f = 1100 * p; tone(f, 0.09, { type: 'sine', vol: 0.13, to: f * 1.5, vib: 40 }); tone(f * 1.2, 0.09, { type: 'sine', vol: 0.12, to: f * 1.7, at: 0.1, vib: 40 }); tone(f * 1.4, 0.16, { type: 'sine', vol: 0.11, to: f * 1.1, at: 0.2, vib: 50 }); },
+  traurig: p => { tone(900 * p, 0.42, { type: 'sine', vol: 0.11, to: 560 * p, vib: 18, attack: 0.05 }); tone(640 * p, 0.3, { type: 'sine', vol: 0.06, to: 480 * p, at: 0.36, vib: 12 }); },
+  muede: p => tone(560 * p, 0.8, { type: 'sine', vol: 0.09, to: 230 * p, attack: 0.25, vib: 6 }),
+  schnurr: p => { for (let i = 0; i < 6; i++) tone(r(130, 150) * p, 0.04, { type: 'triangle', vol: 0.12, at: i * 0.05 }); tone(1150 * p, 0.1, { type: 'sine', vol: 0.06, to: 1450 * p, at: 0.3, vib: 30 }); },
+};
+export const VOICES = Object.keys(SYNTH);
+/** Ein Capy-Laut. pitch macht jedes Capy etwas anders: kleine höher, große tiefer. */
+export function voice(kind, pitch = 1) {
+  if (!want.sound || !want.voice || !ac || ac.state === 'suspended' || !SYNTH[kind]) return;
+  try {
+    const list = CLIPS[kind], name = list?.[Math.floor(Math.random() * list.length)], d = name && clip(name);
+    if (!d) return SYNTH[kind](pitch);
+    const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = d; s.playbackRate.value = pitch * r(0.96, 1.04); g.gain.value = 0.5; s.connect(g).connect(fxBus); s.start();
+  } catch { /* egal */ }
+}
+/** Lädt die Laute vor, damit der erste nicht fehlt. */
+export function loadVoices() { if (!ac) return; for (const l of Object.values(CLIPS)) l.forEach(clip); }
+
 export function play(name) { if (!want.sound || !ac || ac.state === 'suspended') return; try { FX[name]?.(); } catch { /* egal */ } }
 
 /** Wasserrauschen der Dusche, solange sie läuft. */

@@ -54,7 +54,7 @@ class Play {
     for (const q of this.things) { if (q.gone && q.kind === 'yuzu') continue; c.save(); if (q.gone) c.globalAlpha = 0.4; if (q.kind === 'yuzu') this.pics.yuzu.draw(c, q.x, wy - q.y + Math.sin(this.t * 4 + q.x) * 6); else this.pics[q.kind].draw(c, q.x, wy + 8); c.restore(); }
     const blink = this.safe > 0 && Math.sin(this.t * 30) > 0; c.save(); if (blink) c.globalAlpha = 0.5;
     at(c, this.cx, wy - this.y + Math.sin(this.t * 5) * 3, () => { c.scale(0.5, 0.5); c.rotate(this.y > 0 ? -0.08 : 0); croc(c, this.t);
-      at(c, -10, -48, () => { c.scale(0.62, 0.62); drawCapy(c, { fur: run.capy.fur, genes: run.capy.genes, hero: run.capy.hero, outfit: run.capy.outfit }, { eyes: this.y > 40 ? 'happy' : undefined, open: this.y > 0 ? 0.6 : 0.2, arms: this.y > 0 ? 1 : 0 }); }); });
+      at(c, -10, -48, () => { c.scale(0.62, 0.62); drawCapy(c, { fur: run.capy.fur, genes: run.capy.genes, form: run.capy.form, hero: run.capy.hero, outfit: run.capy.outfit }, { eyes: this.y > 40 ? 'happy' : undefined, open: this.y > 0 ? 0.6 : 0.2, arms: this.y > 0 ? 1 : 0 }); }); });
     c.restore();
   }
 }
