@@ -491,7 +491,7 @@ async function boot() {
   registerWorker(() => !gameOpen() && !dialogOpen() && !friends?.visiting); navigator.storage?.persist?.().catch(() => {});
   const other = await cloud.start(app.s, s => { late = s; }); if (other) { app.s = other; S.tick(app.s, Date.now()); setSound(app.s.sound); setMusic(app.s.music); setVoice(app.s.voice); setBuzz(app.s.buzz); } alsoSave(s => cloud.push(s));
   // Kurz nach dem Start einmal nach Mitteilungen fragen, sobald kein anderes Fenster offen ist.
-  if (app.s.capys.length) setTimeout(function later(n = 0) { if ((dialogOpen() || gameOpen()) && n < 20) return setTimeout(() => later(n + 1), 4000); askMessages(); }, 3000);
+  if (app.s.capys.length) setTimeout(function later(n = 0) { if (dialogOpen() || gameOpen()) { if (n < 20) setTimeout(() => later(n + 1), 4000); return; } askMessages(); }, 3000);
   if (app.s.capys.length) begin(false); else if (installHint() && !standalone() && matchMedia('(pointer: coarse)').matches) welcome(); else adoptBox(true);
   $('splash').classList.add('bye'); setTimeout(() => $('splash').remove(), 500);
 }

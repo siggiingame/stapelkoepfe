@@ -2,7 +2,7 @@
 // Nach jeder Änderung an der App einmal `npm run stamp` ausführen, sonst bekommt niemand die neue Version.
 
 /* stamp */
-const VERSION = 'JhggDtaqBE';
+const VERSION = 'vUd6ClxiGc';
 const FILES = {
   './': 'sha256-38vOdKgoUDY1VuL5gQga495eEATkLfjH/awFwyUopPA=',
   'manifest.webmanifest': 'sha256-tMZnUUFcDOXHd61X631XnNqm7HFJXKP5A6/hJ9ZzhsI=',
@@ -18,7 +18,7 @@ const FILES = {
   'icons/icon-512.png': 'sha256-jZ5F8GW4VM2+hmA60EhYp49jXOZpBSKZ2OiGz6PtnyQ=',
   'icons/icon-maskable.png': 'sha256-Z7fPvt+RQlsQmwOueSKU/lNmlCLw7iUGGUMQCrerna4=',
   'js/actor.js': 'sha256-9qahGOeGUuu2thlbYfKjvfTEY08xA+wyhGYwx92Sc00=',
-  'js/app.js': 'sha256-wcAtkXGkwlKhsDb3B/sKOfYRzScL8jEniNEennQrHIw=',
+  'js/app.js': 'sha256-w1+uf/ubuAKZnFiC31g4tX/rIRZvMswvDLOCFgnB5yI=',
   'js/boxart.js': 'sha256-iIFBpGS0nmco34W9tOjNSMdw/l76+rZBkvKam7EU7ns=',
   'js/boxes.js': 'sha256-vXcdZ1buz3j9pgTYx5sFomG81vuRLqzwHltP7nlfRE8=',
   'js/boxview.js': 'sha256-ekPK+oMGUwwkwoRsgROLvTTFmT4Vgd/yjnQv4aOp0oE=',
@@ -44,7 +44,7 @@ const FILES = {
   'js/friends/crypt.js': 'sha256-tpjV07jrdS157DxT5aQjdER4hkqXFSNE8hpnEYSdmys=',
   'js/friends/main.js': 'sha256-n3RcB3xfNyl1hajVrxW0Ja3Fvx51yOx6jpJ33Yamwy0=',
   'js/friends/net.js': 'sha256-9mwJaadhz+ay0OGqIvWhJRN23wX/AXnyaU0pr0uI1Bo=',
-  'js/friends/view.js': 'sha256-z961+qpC9eUskLAEIOq+CKri9GBwqTC55Cu9cNbYxPE=',
+  'js/friends/view.js': 'sha256-Yh3LLjaU7P7WHuUTCqeNMO46zf5U1G/TLQ46L1JD9aU=',
   'js/friends/visit.js': 'sha256-FcD5WBVGF1Wxg3Ujtm35CWlhRtjM22YotCqBazGgbTI=',
   'js/fx.js': 'sha256-El/FqOByUzORF74bhA5PnC+S5v5oCZnus7rFM4fm1Xs=',
   'js/games.js': 'sha256-koc8pEUk4KyRDIdTUAdVxQgr6PJIcOpkiGe/U+Lr0Ig=',

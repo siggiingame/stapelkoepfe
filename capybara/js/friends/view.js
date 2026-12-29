@@ -266,8 +266,8 @@ export class View {
     if (kind === 'clock' && !this.warned) { this.warned = true; toast('Die Uhr auf deinem Gerät geht falsch. Stell sie richtig, sonst kommt deine Post nicht an.', null, 5000); }
     if (kind === 'post' && !(this.at?.id === 'chat' && this.at.pk === m.pk)) { if (!this.fresh.size) setTimeout(() => this.deliver(), 500); this.fresh.set(m, [...(this.fresh.get(m) || []), ...list]); }
   }
-  /** Meldung oben in der App. Ist die App gerade im Hintergrund, kommt sie als Mitteilung aufs Handy. */
-  shout(title, text, sym, sound) { if (document.hidden) { notify(title, text, sym); return; } if (!gameOpen()) banner(title, text, sym, () => play(sound)); }
+  /** Meldung oben in der App. Ist die App gerade im Hintergrund, kommt sie zusätzlich als Mitteilung aufs Handy. */
+  shout(title, text, sym, sound) { if (document.hidden) notify(title, text, title); if (!gameOpen()) banner(title, text, sym, () => play(sound)); }
   /** Meldet Post gesammelt, damit nach einer langen Pause nicht eine Meldung nach der anderen kommt. */
   deliver() {
     const all = [...this.fresh]; this.fresh.clear(); const post = all.filter(([, l]) => l.some(q => !q.v)); for (const [m, l] of all) if (!l.some(q => !q.v) && !gameOpen()) toast(`${m.name} hat ${l[l.length - 1].v} gestreichelt.`, 'heart', 2800);
