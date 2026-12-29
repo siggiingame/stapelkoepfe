@@ -2,7 +2,7 @@
 // Nach jeder Änderung an der App einmal `npm run stamp` ausführen, sonst bekommt niemand die neue Version.
 
 /* stamp */
-const VERSION = 'pJZr2Hpbex';
+const VERSION = 's5Cak8c3Sb';
 const FILES = {
   './': 'sha256-38vOdKgoUDY1VuL5gQga495eEATkLfjH/awFwyUopPA=',
   'manifest.webmanifest': 'sha256-tMZnUUFcDOXHd61X631XnNqm7HFJXKP5A6/hJ9ZzhsI=',
@@ -17,14 +17,14 @@ const FILES = {
   'icons/icon-192.png': 'sha256-Q1FjC2R8jXpvg+G0x7jbZi6XpKZZy7C4RWyfN8y2eUc=',
   'icons/icon-512.png': 'sha256-jZ5F8GW4VM2+hmA60EhYp49jXOZpBSKZ2OiGz6PtnyQ=',
   'icons/icon-maskable.png': 'sha256-Z7fPvt+RQlsQmwOueSKU/lNmlCLw7iUGGUMQCrerna4=',
-  'js/actor.js': 'sha256-H83Dy7NoF8ITRsbr2NgCJ2qeBweIUUXI1Fftg4/YTnM=',
+  'js/actor.js': 'sha256-DUm+Y5C3jCQp4Tu+s+bpPiSZaGufWB+FR+lLicV66N0=',
   'js/app.js': 'sha256-VJfKGNnKYLUPj/VGbsDoH0/XCvnRzZhNV8ILR6Jmwnw=',
   'js/boxart.js': 'sha256-iIFBpGS0nmco34W9tOjNSMdw/l76+rZBkvKam7EU7ns=',
   'js/boxes.js': 'sha256-eM3tnyt2LbwbEiIiJr/OnzkFdkKuZylduWg8RFCXneA=',
   'js/boxview.js': 'sha256-ZLs1yD7Dyx32zPyf9NNTpzpQJSVA1LELybJN5a7Yl0E=',
-  'js/capy.js': 'sha256-ctco6wQuu2RNduW2uT550lFC/BFMHLIiUHXTS9u4Rv4=',
+  'js/capy.js': 'sha256-OmL35NGjApO2xjoN9HcU7yzAn6DaXSV3Ksi0fOT1pec=',
   'js/cloud.js': 'sha256-jmdfmMaYC84iazvA61ptF0e+cbrfC0X0lJx3Yfa7+L8=',
-  'js/coat.js': 'sha256-uy5mMBk0e8CDM/aNZLdpudwp7Xd11cHTeh2in0e8e4Q=',
+  'js/coat.js': 'sha256-Dy0oquvyCb1GMjlfmubEFGQqwG7KniyR6FlF/ajlDc8=',
   'js/costumes/classics.js': 'sha256-XXmcfssKQmlBTqkfzcJHRAjNggi/YT57BhOSkxp7sSo=',
   'js/costumes/heroes.js': 'sha256-clSC1mEUMfORH1dbSB6sv+GrfvkLFj6h3yH0o6y8fxo=',
   'js/costumes/herokit.js': 'sha256-J/Xspv0Ytxr9TJSDfEp/s8cGm4XC4t4T2n5PhCwUzeY=',
@@ -60,7 +60,7 @@ const FILES = {
   'js/games/stack.js': 'sha256-SxizAOee09y6KiUtIcfJm5XcvSgxEJ6sFhePW7kAdfs=',
   'js/games/turm.js': 'sha256-xW5p2OvHxcLF61ESpTS+RrGSZlxt0Qm9+7N8Noe2PmY=',
   'js/games/werkstatt.js': 'sha256-siS8BfJkRo+jNmnnKtVogMHqcw1wKWqaJyzie66sDUU=',
-  'js/genes.js': 'sha256-D/fkR4Js82jYDYhdzT+2G8jKG+0E53qM7lT6GJPB/wI=',
+  'js/genes.js': 'sha256-cfU/EfzzXLNSF88Kt9DR8n/t2tKpW+KVHyPC8W7UtIo=',
   'js/haptic.js': 'sha256-hbC3zz6anInh5NfMhK2Xv71N519424BPLf9Fc7bwTlc=',
   'js/icons.js': 'sha256-gH2ikkw7Jl3A47Z88QY1XWFJpGUvnzjXIIOI3Qk/Z5E=',
   'js/install.js': 'sha256-xGjg061kKkSUEDJ18hItgJIhkTFyzi7d/29Xmtq3wbI=',

@@ -3,6 +3,7 @@
 import { drawCapy } from './capy.js';
 import { INK, TAU, E, flat, line, ink, clamp, lerp, rand, pick } from './pen.js';
 import { growth, need, mood } from './state.js';
+import { looksOf } from './genes.js';
 
 /** Kleine Aufführungen und wie lange sie dauern. */
 const ACTS = { yay: 1.15, no: 0.85, love: 1.5, yawn: 1.7, dance: 2.6, surprise: 0.7, wave: 1.7, shake: 0.95, hungry: 1.8, giggle: 0.9, proud: 1.6, sneeze: 1.1,
@@ -31,7 +32,9 @@ export class Actor {
 
   do(act) { if (!ACTS[act]) return; this.act = act; this.actT = 0; this.idleIn = rand(6, 12); if (act === 'yay') this.jump(330); if (act === 'surprise') this.jump(220); if (act === 'proud') this.jump(200); }
   jump(v = 320) { if (this.hop <= 0) { this.hopV = v; this.hop = 0.01; this.squashV += 4; } }
-  poke(v = 5) { this.squashV -= v; }
+  /** Squishy-Fell wabbelt beim Antippen viel länger nach. */
+  get wobbly() { return !this.previewFur && looksOf(this.capy).x === 'wabbel'; }
+  poke(v = 5) { this.squashV -= this.wobbly ? v * 2.4 : v; }
   lookAt(x, y, secs = 0.4) { const [hx, hy] = this.spot(0, -215); this.aim = { x: clamp((x - hx) / 190, -1, 1), y: clamp((y - hy) / 210, -1, 1), t: secs }; }
 
   /** Trifft der Punkt das Capybara? Liefert 'kopf', 'bauch' oder null. */
@@ -46,7 +49,7 @@ export class Actor {
     const c = this.capy, asleep = c.sleeping; this.t += dt;
     this.grow = lerp(this.grow, growth(c).scale, Math.min(1, dt * 2));
     // Federung und Sprung
-    this.squashV += (-260 * this.squash - 13 * this.squashV) * dt; this.squash = clamp(this.squash + this.squashV * dt, -0.32, 0.32);
+    this.squashV += (-260 * this.squash - (this.wobbly ? 4.5 : 13) * this.squashV) * dt; this.squash = clamp(this.squash + this.squashV * dt, -0.32, 0.32);
     if (this.hop > 0) { this.hopV -= 1750 * dt; this.hop += this.hopV * dt; if (this.hop <= 0) { this.squashV += this.hopV * 0.0085; this.hop = 0; this.hopV = 0; this.onLand?.(); } }
     // Blick
     if (this.aim) { this.aim.t -= dt; if (this.aim.t <= 0) this.aim = null; }

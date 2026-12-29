@@ -1,5 +1,5 @@
 // Erbanlagen: Aus Grundfarbe, Muster, Ohren und einem kleinen Merkmal entsteht jedes Fell.
-// Die 32 Varianten zum Kaufen sind feste Mischungen davon. Beim Mischen erbt das Baby jede Anlage
+// Die 62 Felle sind feste Mischungen davon. Beim Mischen erbt das Baby jede Anlage
 // von einem der Eltern; selten kommt eine Mutation dazu, die man nirgends kaufen kann.
 // Reine Daten, ohne Zeichnen, damit Spielregeln und Tests es ohne Leinwand benutzen können.
 
@@ -37,6 +37,37 @@ export const BASES = {
   nordlicht: { name: 'Nordlicht', base: '#24395f', shade: '#172846', light: '#3d5a8a', snout: '#3b5a8f', snoutS: '#2c4776', nose: '#0f1a30', ear: '#7af2c8' },
   lava: { name: 'Lava', base: '#3f2b31', shade: '#2a1c21', light: '#5e4048', snout: '#5b3d44', snoutS: '#472f35', nose: '#1d1215', ear: '#ff7b2e' },
   kristall: { name: 'Kristall', base: '#e6f3ff', shade: '#bcd8f2', light: '#ffffff', snout: '#cfe4f8', snoutS: '#aecbe8', nose: '#6f8fc0', ear: '#ffc2ec' },
+  // Seit den Boxen
+  haselnuss: { name: 'Haselnuss', base: '#b98a5a', shade: '#966a3e', light: '#e0c09a', snout: '#8a5f3a', snoutS: '#704a2c', nose: '#4f321e', ear: '#7a4f33' },
+  blaubeere: { name: 'Blaubeere', base: '#7d8ce0', shade: '#5e6cc2', light: '#c3ccf6', snout: '#5664b4', snoutS: '#45529a', nose: '#2a3470', ear: '#a6b2f4' },
+  zitrone: { name: 'Zitrone', base: '#ffe45c', shade: '#efc62a', light: '#fff6b8', snout: '#e8be32', snoutS: '#cfa21c', nose: '#8a6a10', ear: '#ffb27a' },
+  kirsche: { name: 'Kirsche', base: '#e45c70', shade: '#c23f55', light: '#ffc0c8', snout: '#b8384c', snoutS: '#982a3c', nose: '#6a1a28', ear: '#ff9aaa' },
+  kaffee: { name: 'Kaffee', base: '#6f4c3b', shade: '#553729', light: '#ad8a74', snout: '#a37d64', snoutS: '#88654e', nose: '#2e1c14', ear: '#c79c82' },
+  aprikose: { name: 'Aprikose', base: '#ffb070', shade: '#f08f4c', light: '#ffdcbd', snout: '#e88a50', snoutS: '#cc703a', nose: '#a54e28', ear: '#ff9a7a' },
+  eukalyptus: { name: 'Eukalyptus', base: '#93b8ac', shade: '#6f988b', light: '#d4e7e0', snout: '#6d9186', snoutS: '#57786e', nose: '#3a554e', ear: '#bad8ce' },
+  rosenholz: { name: 'Rosenholz', base: '#c98a86', shade: '#a96a68', light: '#eec4c0', snout: '#a5615f', snoutS: '#8a4d4b', nose: '#6a3434', ear: '#eaa4ac' },
+  squishy: { name: 'Squishy', base: '#ffc4e1', shade: '#f5a0ca', light: '#fff0f8', snout: '#f6a9d0', snoutS: '#e08cb8', nose: '#c0588f', ear: '#c2b2ff' },
+  taube: { name: 'Taube', base: '#a3a8b8', shade: '#81869a', light: '#d7dae3', snout: '#72778a', snoutS: '#5d6275', nose: '#3e4252', ear: '#cfa8bc' },
+  beerenrot: { name: 'Beerenrot', base: '#7d4390', shade: '#602d72', light: '#b583c4', snout: '#a04a8a', snoutS: '#843a72', nose: '#3a1640', ear: '#e86a86' },
+  grummel: { name: 'Grummel', base: '#ab9c8b', shade: '#8a7b6b', light: '#d8ccbe', snout: '#7e705f', snoutS: '#66594a', nose: '#453a30', ear: '#c89c8c' },
+  toast: { name: 'Toast', base: '#ecbd72', shade: '#cf954a', light: '#fbe6bc', snout: '#b97f3e', snoutS: '#99652e', nose: '#5a3618', ear: '#dc9c5c' },
+  igel: { name: 'Igel', base: '#a07e60', shade: '#7c5c42', light: '#ecdcc4', snout: '#ecdcc4', snoutS: '#d2bc9a', nose: '#2e2018', ear: '#dcaa8c' },
+  axolotl: { name: 'Axolotl', base: '#ffb8cc', shade: '#f290ad', light: '#ffe2eb', snout: '#ffa0bc', snoutS: '#e8819f', nose: '#b84a6c', ear: '#ff5f8a' },
+  pinguin: { name: 'Pinguin', base: '#3f4659', shade: '#2a2f40', light: '#ffffff', snout: '#ffb33c', snoutS: '#e0942a', nose: '#8a5a10', ear: '#5d6479' },
+  leopard: { name: 'Leopard', base: '#f2c674', shade: '#d6a44c', light: '#fff1d2', snout: '#f8e0b0', snoutS: '#e0c590', nose: '#3b2a1e', ear: '#d69c6c' },
+  zebra: { name: 'Zebra', base: '#fbfbf8', shade: '#d9d9d3', light: '#ffffff', snout: '#46464c', snoutS: '#303036', nose: '#121214', ear: '#46464c' },
+  sumpf: { name: 'Sumpf', base: '#62804c', shade: '#486238', light: '#a0ba84', snout: '#506e3e', snoutS: '#3f5832', nose: '#253a1c', ear: '#90b670' },
+  boba: { name: 'Boba', base: '#dcb990', shade: '#bf996e', light: '#f6e6cd', snout: '#b88e64', snoutS: '#9a744c', nose: '#5a3a20', ear: '#ebbca4' },
+  cyberrost: { name: 'Cyber-Rost', base: '#ad653d', shade: '#88482a', light: '#dc9e72', snout: '#6c727b', snoutS: '#555a62', nose: '#1e2228', ear: '#45eaff' },
+  qualle: { name: 'Qualle', base: '#dccaff', shade: '#bba4f2', light: '#f6efff', snout: '#cab4ff', snoutS: '#ae96ec', nose: '#7a5cc8', ear: '#ffa4e4', jelly: true },
+  pfau: { name: 'Pfau', base: '#2c74ac', shade: '#1e598c', light: '#63b8dc', snout: '#2e8e8e', snoutS: '#227272', nose: '#123a4a', ear: '#42d4a0' },
+  origami: { name: 'Origami', base: '#fbf8f0', shade: '#e3ddcf', light: '#ffffff', snout: '#f0eadc', snoutS: '#d9d1be', nose: '#a89a80', ear: '#ff9e8e' },
+  lebkuchen: { name: 'Lebkuchen', base: '#ac6c3c', shade: '#8a5028', light: '#d6a070', snout: '#905832', snoutS: '#724424', nose: '#3e2210', ear: '#eec4a4' },
+  finsternis: { name: 'Sonnenfinsternis', base: '#231e30', shade: '#14111d', light: '#3c3654', snout: '#332c48', snoutS: '#262038', nose: '#08060c', ear: '#ffcf5a' },
+  holo: { name: 'Hologramm', base: '#d3ecff', shade: '#abcaf0', light: '#f5fbff', snout: '#c2deff', snoutS: '#a0c2ec', nose: '#6a7fd0', ear: '#ffb6f2', jelly: true },
+  drache: { name: 'Drachenperle', base: '#40b08f', shade: '#2d8b6f', light: '#c4ead4', snout: '#ead690', snoutS: '#cfb86e', nose: '#1e4a3c', ear: '#ffd36a' },
+  schnuppe: { name: 'Sternschnuppe', base: '#2e3474', shade: '#1e2256', light: '#4e57a6', snout: '#4c55a4', snoutS: '#3b438c', nose: '#10123a', ear: '#ffd23f' },
+  tiefsee: { name: 'Tiefsee-Leuchten', base: '#143454', shade: '#0b213a', light: '#21507a', snout: '#215078', snoutS: '#183f62', nose: '#050f1c', ear: '#4af0e0' },
   // Nur durch Mutation
   gold: { name: 'Gold', base: '#f4c542', shade: '#d49f1c', light: '#fff0a8', snout: '#e0aa2a', snoutS: '#bf8a16', nose: '#8a5e0c', ear: '#ffde7a', shine: true },
   geist: { name: 'Mondschein', base: '#e3ecff', shade: '#bccbec', light: '#f8fbff', snout: '#c9d6f4', snoutS: '#aebde4', nose: '#7d8fc0', ear: '#d6c6ff', glow: true },
@@ -47,20 +78,24 @@ export const PATTERNS = {
   keins: 'ohne Muster', melone: 'Melonenstreifen', sterne: 'Sterne', panda: 'Augenflecken', tiger: 'Tigerstreifen', kuh: 'Kuhflecken', fuchs: 'weiße Brust',
   punkte: 'Tupfen', biene: 'Ringel', maske: 'Maske', koi: 'Koiflecken', wolke: 'Wölkchen', blumen: 'Blümchen', bonbon: 'Bonbonstreifen', marmor: 'Marmoradern',
   polar: 'Lichtbänder', lava: 'Glutadern', kristall: 'Facetten',
+  schimmer: 'Schillerkragen', beeren: 'Beerentupfen', kruste: 'Kruste', stacheln: 'Stacheln', frack: 'Frack', rosetten: 'Rosetten', zebra: 'Zebrastreifen',
+  sumpfmoos: 'Moospolster', perlen: 'Perlenbauch', platten: 'Blechplatten', qualle: 'Leuchtblasen', pfau: 'Pfauenaugen', falten: 'Faltkanten', zuckerguss: 'Zuckerguss',
+  korona: 'Lichtkranz', holo: 'Regenbogenlicht', schuppen: 'Schuppen', schweif: 'Sternschweife', leucht: 'Leuchtpunkte',
 };
 /** Ohrformen. */
-export const EARS = { rund: 'runde Ohren', spitz: 'spitze Ohren', puschel: 'Puschelohren', schlapp: 'Schlappohren', klein: 'kleine Ohren' };
-/** Kleine Merkmale. Die letzten beiden gibt es nur durch Mutation. */
+export const EARS = { rund: 'runde Ohren', spitz: 'spitze Ohren', puschel: 'Puschelohren', schlapp: 'Schlappohren', klein: 'kleine Ohren', kiemen: 'Kiemenwedel' };
+/** Kleine Merkmale. zweiauge und sternstaub gibt es nur durch Mutation. */
 export const FEATURES = {
   keins: 'nichts', sommersprossen: 'Sommersprossen', locke: 'Stirnlocke', blatt: 'Blättchen', fuehler: 'Fühler', herz: 'Herzbäckchen', funkeln: 'Funkeln',
   flamme: 'Flämmchen', kristall: 'Kristallzacke', hoernchen: 'Hörnchen', zweiauge: 'zwei Augenfarben', sternstaub: 'Sternstaub',
+  wabbel: 'Wabbelglanz', grummel: 'Grummelblick', seerose: 'Seerose', federkrone: 'Federkrone', perle: 'Drachenperle', komet: 'Kometenstern', angel: 'Leuchtangel',
 };
 
 export const MUTATIONS = [{ k: 'b', v: 'gold' }, { k: 'b', v: 'geist' }, { k: 'x', v: 'zweiauge' }, { k: 'x', v: 'sternstaub' }];
 export const MUTATION_CHANCE = 0.04;
 
 const v = (name, tier, b, p = 'keins', e = 'rund', x = 'keins') => ({ name, tier, genes: { b, p, e, x } });
-/** Alle Varianten zum Kaufen, in der Reihenfolge im Schrank. */
+/** Alle Felle, in der Reihenfolge im Schrank. Die ersten fünf hat jeder, alle anderen kommen aus der Fell-Box. */
 export const VARIANTS = {
   klassisch: v('Klassisch', 'normal', 'klassisch'), honig: v('Honig', 'normal', 'honig'), schoko: v('Schoko', 'normal', 'schoko'),
   vanille: v('Vanille', 'normal', 'vanille'), nebel: v('Nebelgrau', 'normal', 'nebel'),
@@ -75,6 +110,21 @@ export const VARIANTS = {
   bonbon: v('Bonbonstreifen', 'episch', 'bonbon', 'bonbon'), marmor: v('Marmor', 'episch', 'marmor', 'marmor', 'rund', 'funkeln'),
   nordlicht: v('Nordlicht', 'legendaer', 'nordlicht', 'polar', 'puschel', 'funkeln'), lava: v('Lava', 'legendaer', 'lava', 'lava', 'spitz', 'flamme'),
   kristall: v('Regenbogenkristall', 'legendaer', 'kristall', 'kristall', 'rund', 'kristall'),
+  // Seit den Boxen
+  haselnuss: v('Haselnuss', 'normal', 'haselnuss', 'keins', 'klein'), blaubeere: v('Blaubeere', 'normal', 'blaubeere', 'keins', 'puschel'),
+  zitrone: v('Zitrone', 'normal', 'zitrone', 'keins', 'rund', 'blatt'), kirsche: v('Kirsche', 'normal', 'kirsche', 'keins', 'rund', 'herz'),
+  kaffee: v('Kaffee', 'normal', 'kaffee', 'keins', 'schlapp'), aprikose: v('Aprikose', 'normal', 'aprikose', 'keins', 'rund', 'sommersprossen'),
+  eukalyptus: v('Eukalyptus', 'normal', 'eukalyptus', 'keins', 'spitz'), rosenholz: v('Rosenholz', 'normal', 'rosenholz', 'keins', 'rund', 'locke'),
+  squishy: v('Squishy', 'selten', 'squishy', 'keins', 'klein', 'wabbel'), taube: v('Taube', 'selten', 'taube', 'schimmer'),
+  beerenrot: v('Beerenrot', 'selten', 'beerenrot', 'beeren'), grummel: v('Grummel', 'selten', 'grummel', 'keins', 'schlapp', 'grummel'),
+  toast: v('Toast', 'selten', 'toast', 'kruste'), igel: v('Igel', 'selten', 'igel', 'stacheln', 'klein'), axolotl: v('Axolotl', 'selten', 'axolotl', 'keins', 'kiemen'),
+  pinguin: v('Pinguin', 'selten', 'pinguin', 'frack', 'klein'), leopard: v('Leopard', 'selten', 'leopard', 'rosetten'), zebra: v('Zebra', 'selten', 'zebra', 'zebra', 'spitz'),
+  sumpf: v('Sumpf', 'episch', 'sumpf', 'sumpfmoos', 'rund', 'seerose'), boba: v('Boba', 'episch', 'boba', 'perlen'), cyberrost: v('Cyber-Rost', 'episch', 'cyberrost', 'platten', 'spitz'),
+  qualle: v('Qualle', 'episch', 'qualle', 'qualle', 'klein'), pfau: v('Pfau', 'episch', 'pfau', 'pfau', 'rund', 'federkrone'), origami: v('Origami', 'episch', 'origami', 'falten', 'spitz'),
+  lebkuchen: v('Lebkuchen', 'episch', 'lebkuchen', 'zuckerguss'),
+  sonnenfinsternis: v('Sonnenfinsternis', 'legendaer', 'finsternis', 'korona', 'rund', 'funkeln'), hologramm: v('Hologramm', 'legendaer', 'holo', 'holo', 'spitz'),
+  drachenperle: v('Drachenperle', 'legendaer', 'drache', 'schuppen', 'rund', 'perle'), sternschnuppe: v('Sternschnuppe', 'legendaer', 'schnuppe', 'schweif', 'puschel', 'komet'),
+  tiefsee: v('Tiefsee-Leuchten', 'legendaer', 'tiefsee', 'leucht', 'klein', 'angel'),
 };
 export const OLD_FURS = ['klassisch', 'honig', 'schoko', 'vanille', 'nebel', 'erdbeer', 'minze', 'himmel', 'lavendel', 'melone', 'panda', 'galaxie'];
 
@@ -95,8 +145,8 @@ export const isMutant = g => MUTATIONS.some(m => g[m.k] === m.v);
 /** Das Aussehen eines Capybaras: seine eigenen Anlagen, wenn es ein Mischling ist, sonst die der Variante. */
 export const looksOf = c => (c.fur === 'eigen' && c.genes) ? c.genes : genesOf(c.fur);
 
-const EAR_WORD = { spitz: 'Spitzohr', puschel: 'Puschel', schlapp: 'Schlappohr', klein: 'Knopfohr' };
-const FEATURE_WORD = { sommersprossen: 'Sprossen', locke: 'Locken', blatt: 'Blatt', fuehler: 'Fühler', herz: 'Herz', funkeln: 'Funkel', flamme: 'Flammen', kristall: 'Zacken', hoernchen: 'Horn', zweiauge: 'Zweiaug', sternstaub: 'Sternstaub' };
+const EAR_WORD = { spitz: 'Spitzohr', puschel: 'Puschel', schlapp: 'Schlappohr', klein: 'Knopfohr', kiemen: 'Kiemen' };
+const FEATURE_WORD = { sommersprossen: 'Sprossen', locke: 'Locken', blatt: 'Blatt', fuehler: 'Fühler', herz: 'Herz', funkeln: 'Funkel', flamme: 'Flammen', kristall: 'Zacken', hoernchen: 'Horn', zweiauge: 'Zweiaug', sternstaub: 'Sternstaub', wabbel: 'Wabbel', grummel: 'Grummel', seerose: 'Seerosen', federkrone: 'Feder', perle: 'Perlen', komet: 'Kometen', angel: 'Leucht' };
 /** Ein Name für eine Mischung, zum Beispiel „Tiger-Minze“. */
 export function mixName(g) {
   const id = variantOf(g); if (id) return VARIANTS[id].name;
