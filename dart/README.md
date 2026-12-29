@@ -10,6 +10,10 @@ Das iPhone steht auf einem Stativ, sieht die Dartscheibe und zählt jeden Pfeil.
 
 Nach drei Pfeilen wartet die App, bis sie gezogen sind. Dann ist der Nächste dran. Steckt ein Pfeil knapp am Draht, bekommt er einen gelben Rand. Jeder Pfeil lässt sich antippen und ändern, auch vom iPad aus.
 
+## Fernseher
+
+Die Seite `tv/` zeigt den Spielstand auf dem Fernseher, gebaut für den Browser von LG-Geräten ab webOS 22 (Chromium 87). Der Fernseher zeigt beim ersten Mal einen Code, den man in Dartblick unter „Fernseher verbinden“ eingibt. Danach finden sich beide von selbst. Zum Schutz des OLED-Bildschirms wandert das Bild jede Minute ein wenig und wird nach zehn Minuten Ruhe dunkler.
+
 ## Spiele
 
 501 (101 bis 1001, Legs, Sätze, Doppel oder beliebig), Cricket, Rund um die Uhr, Highscore, Shanghai, Halbieren, Bob's 27, Killer und Rauswurf. Unter „Eigenes Spiel“ kommen beliebig viele selbst gebaute dazu.
@@ -20,7 +24,7 @@ Nach drei Pfeilen wartet die App, bis sie gezogen sind. Dann ist der Nächste dr
 
 ## Daten
 
-Kamerabilder verlassen das Gerät nie. Spieler und Ergebnisse liegen nur auf dem Gerät und lassen sich in den Einstellungen sichern. Nur wenn ein iPad als Anzeige verbunden ist, laufen Namen und Punkte verschlüsselt über freie Server des Nostr-Netzes, die solche Nachrichten nicht aufheben sollen.
+Kamerabilder verlassen das Gerät nie. Spieler und Ergebnisse liegen nur auf dem Gerät und lassen sich in den Einstellungen sichern. Nur wenn ein iPad oder Fernseher als Anzeige verbunden ist, laufen Namen, Punkte und Trefferstellen verschlüsselt über freie Server des Nostr-Netzes, die solche Nachrichten nicht aufheben sollen.
 
 ## Für Änderungen am Programm
 

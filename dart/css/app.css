@@ -76,6 +76,7 @@ form.add{display:flex;gap:8px}form.add .btn{width:auto;min-height:48px;flex:none
 .sheet header{display:flex;align-items:center;justify-content:space-between}.sheet .round{background:#383129}.sheet .btn.quiet,.sheet .seg button:not([aria-pressed=true]){background:#383129}
 .steps{display:grid;gap:12px;counter-reset:s}.steps li{display:flex;gap:12px;align-items:center;justify-content:space-between;list-style:none}
 .qr{background:#fff;border-radius:14px;padding:14px;width:min(250px,70vw);margin:auto}.qr svg{display:block;width:100%;height:auto}.code{font:900 44px/1 Schild,sans-serif;text-align:center;letter-spacing:4px;-webkit-user-select:text;user-select:text}
+.address{font-weight:700;font-size:19px;color:var(--sisal);overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
 #toast{position:fixed;left:50%;bottom:calc(var(--pb) + 14px);transform:translateX(-50%);background:var(--ink);color:var(--dark);font-weight:700;padding:12px 18px;border-radius:14px;max-width:min(92vw,520px);width:max-content;z-index:9;text-align:center}
 /* Kamera einrichten */
 .setcam{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:12px;padding:var(--pt) var(--pr) var(--pb) var(--pl)}.view{position:relative;border-radius:18px;overflow:hidden;background:#000;min-height:0}.view canvas{position:absolute;inset:0;width:100%;height:100%}

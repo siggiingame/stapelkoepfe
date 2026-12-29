@@ -11,7 +11,7 @@ import { say, setSound, tone, unlock } from './voice.js';
 import { installHint, installSteps, registerWorker, standalone } from './install.js';
 import { qrcode } from './lib/qrcode.js';
 
-const app = document.getElementById('app'), store = new Store(); let screen = 'home', M = null, link = null, camState = 'off', camTrouble = '', paintNow = null, awake = null;
+const app = document.getElementById('app'), store = new Store(); let screen = 'home', M = null, link = null, tv = null, camState = 'off', camTrouble = '', paintNow = null, awake = null;
 setSound(store.d.set); document.addEventListener('pointerdown', unlock, { capture: true });
 const show = (name, node) => { screen = name; paintNow = null; app.replaceChildren(node); node.scrollTop = 0; };
 const bar = (title, back, ...more) => h('header', { class: 'bar' }, h('button', { class: 'round', 'aria-label': 'Zurück', onclick: back }, ico('back')), h('h1', { text: title }), more);
@@ -44,7 +44,7 @@ function home() {
     h('div', { class: 'wrap' },
       L && h('button', { class: 'btn resume', onclick: resume }, h('span', { text: `${L.cfg.name} weiterspielen` }), ico('right')),
       h('div', { class: 'games' }, games().map((g, i) => h('button', { class: `game${i === 0 ? ' first' : ''}${g.own ? ' own' : ''}`, onclick: () => setup(g) }, h('b', { text: g.name }), h('span', { text: g.text }))), h('button', { class: 'game add', onclick: () => builder() }, h('b', { text: 'Eigenes Spiel' }), h('span', { text: 'Regeln selbst bestimmen' }))),
-      h('div', { class: 'row' }, h('button', { class: 'btn quiet', onclick: () => stats() }, ico('chart'), 'Durchschnitt'), h('button', { class: 'btn quiet', onclick: joinSheet }, ico('link'), 'Als Anzeige nutzen')),
+      h('div', { class: 'row' }, h('button', { class: 'btn quiet', onclick: () => stats() }, ico('chart'), 'Durchschnitt'), h('button', { class: 'btn quiet', onclick: joinSheet }, ico('link'), 'Als Anzeige nutzen'), h('button', { class: 'btn quiet', onclick: tvSheet }, ico('tv'), store.d.tv ? 'Fernseher' : 'Fernseher verbinden')),
       installHint() && !standalone() && h('button', { class: 'btn quiet', onclick: () => sheet('Auf den Home-Bildschirm', () => installSteps()) }, ico('addbox'), 'Als App aufs iPhone holen')));
   show('home', node);
 }
@@ -85,7 +85,7 @@ function setup(g) {
 
 function begin(cfg, ids, throws = []) {
   store.d.chosen = [...ids]; const names = ids.map(id => store.player(id)?.name ?? '?');
-  M = { cfg, ids, names, throws, wait: false, saved: null, base: ids.map(id => { const t = store.stats(id); return [t.s, t.d]; }) }; M.S = play(cfg, names, throws); keep(); stayAwake(true);
+  M = { cfg, ids, names, throws, wait: false, saved: null, base: ids.map(id => { const t = store.stats(id); return [t.s, t.d]; }) }; M.S = play(cfg, names, throws); keep(); stayAwake(true); startTv();
   if (store.d.set.input === 'cam') { cam.empty(); cam.hold(false); cam.start(); if (!store.d.calib) { camera(); return; } }
   match(); if (!throws.length) say(`${names[0]} beginnt`);
 }
@@ -98,7 +98,7 @@ function model() {
   const players = board(S).map((p, i) => { const q = S.p[i], live = M.cfg.average ? q.scored + (i === S.turn && S.winner === null ? S.darts.reduce((s, d) => s + d.points, 0) : 0) : 0, [s, d] = M.base[i], n = d + (M.cfg.average ? q.thrown : 0); return { ...p, on: i === who, over: n ? avg(s + live, n) : null }; });
   const c = M.cfg, sub = c.rule === 'x01' && (c.legs > 1 || c.sets > 1) ? `Leg ${S.leg}` : c.rule === 'rounds' ? `Runde ${Math.min(S.p[S.turn].visits + 1, c.list.length)} von ${c.list.length}` : '';
   return { name: c.name, sub, players, fields: c.rule === 'cricket' ? c.fields : null, wait: M.wait, note: S.note || (showLast ? L.note : ''), hint: M.wait ? '' : hint(S),
-    visit: { darts: darts.map((d, i) => ({ n: d.n, m: d.m, ask: !!M.throws[from + i]?.ask })), points: darts.reduce((s, d) => s + (c.average || c.rule === 'cricket' ? d.points : d.n * d.m), 0), bust: !!showLast && L.bust, leg: !!showLast && L.leg, set: !!showLast && L.set, from },
+    visit: { darts: darts.map((d, i) => ({ n: d.n, m: d.m, ask: !!M.throws[from + i]?.ask, x: M.throws[from + i]?.x, y: M.throws[from + i]?.y })), points: darts.reduce((s, d) => s + (c.average || c.rule === 'cricket' ? d.points : d.n * d.m), 0), bust: !!showLast && L.bust, leg: !!showLast && L.leg, set: !!showLast && L.set, from },
     last: L && !L.bust ? `${S.p[L.player].name}: ${L.darts.map(label).join(' ')}` : L ? `${S.p[L.player].name}: überworfen` : '', win: S.winner === null ? null : S.winner === 'draw' ? 'Unentschieden' : S.p.length > 1 ? `${S.p[S.winner].name} gewinnt` : 'Geschafft' };
 }
 const acts = {
@@ -135,14 +135,14 @@ function match() {
   const swap = () => { store.d.set.input = keys ? 'cam' : 'keys'; store.save(); if (keys) { if (store.d.calib) { cam.start(); match(); } else camera(true); } else { cam.stop(); M.wait = false; match(); } };
   const foot = keys ? h('div', { class: 'foot' }, pad(acts.throw, { undo: acts.undo })) : h('div', { class: 'foot' }, h('div', { class: 'live' }, canvas, statusBox, h('div', { class: 'row' }, h('button', { class: 'round', 'aria-label': 'Letzten Pfeil zurücknehmen', onclick: acts.undo, disabled: !M.throws.length }, ico('undo')))),
     h('div', { class: 'row' }, h('button', { class: 'btn quiet', onclick: () => sheet('Pfeil eintragen', close => pad(d => { close(); acts.throw(d); })) }, ico('plus'), 'Pfeil'), camState === 'off' ? h('button', { class: 'btn quiet', onclick: () => cam.start() }, ico('cam'), 'Einschalten') : h('button', { class: 'btn quiet', onclick: () => camera() }, ico('cam'), 'Kamera')));
-  show('play', h('div', { class: 'match' }, h('header', { class: 'bar' }, h('button', { class: 'round', 'aria-label': 'Match beenden', onclick: quit }, ico('close')), h('div', {}, h('b', { text: X.name }), X.sub && h('span', { text: X.sub })), h('button', { class: 'round', 'aria-label': keys ? 'Kamera zählen lassen' : 'Selbst eintippen', onclick: swap }, ico(keys ? 'cam' : 'keys')), h('button', { class: `round${link?.together ? ' linked' : ''}`, id: 'linkbtn', 'aria-label': 'iPad als Anzeige verbinden', onclick: linkSheet }, ico('link'))), playview(X, acts), foot));
-  if (!keys) { status(); paintNow = () => cam.running && cam.paint(canvas, { zoom: true }); } link?.show({ play: X });
+  show('play', h('div', { class: 'match' }, h('header', { class: 'bar' }, h('button', { class: 'round', 'aria-label': 'Match beenden', onclick: quit }, ico('close')), h('div', {}, h('b', { text: X.name }), X.sub && h('span', { text: X.sub })), h('button', { class: 'round', 'aria-label': keys ? 'Kamera zählen lassen' : 'Selbst eintippen', onclick: swap }, ico(keys ? 'cam' : 'keys')), h('button', { class: `round${linked() ? ' linked' : ''}`, id: 'linkbtn', 'aria-label': 'iPad oder Fernseher als Anzeige verbinden', onclick: linkSheet }, ico('link'))), playview(X, acts), foot));
+  if (!keys) { status(); paintNow = () => cam.running && cam.paint(canvas, { zoom: true }); } cast({ play: X });
 }
 function quit() {
   if (!M.throws.length) return leave();
   sheet('Match beenden?', close => [h('button', { class: 'btn', text: 'Weiterspielen', onclick: close }), h('button', { class: 'btn quiet', text: 'Pause, später weiter', onclick: () => { close(); leave(true); } }), h('button', { class: 'btn quiet', text: 'Beenden und in den Schnitt zählen', onclick: () => { close(); store.addMatch(M.S, M.ids, M.throws); leave(); } }), h('button', { class: 'btn red', text: 'Verwerfen', onclick: () => { close(); leave(); } })]);
 }
-function leave(pause = false) { if (!pause) store.d.live = null; store.save(); M = null; cam.hold(false); link?.show({ idle: 1 }); home(); }
+function leave(pause = false) { if (!pause) store.d.live = null; store.save(); M = null; cam.hold(false); cast({ idle: 1 }); home(); }
 
 function finish() {
   const S = M.S; M.wait = false; cam.hold(false); if (!M.saved) M.saved = store.addMatch(S, M.ids, M.throws).id; keep(); tone('win');
@@ -152,7 +152,7 @@ function finish() {
     h('div', { class: 'scroll' }, h('table', { class: 'end' }, h('thead', {}, h('tr', {}, h('th'), P.map(x => h('th', { text: x.p.name })))), h('tbody', {}, row('Stand', x => X.players[x.p.i].main), row('Ø Match', x => de(X.players[x.p.i].avg)), row('Ø Overall', x => x.t.d ? de(x.t.avg) : '–'), x01 && row('Ø erste 9 Pfeile', x => de(avg(...x.p.first))), M.cfg.average && row('Beste Aufnahme', x => x.p.best), M.cfg.average && row('100+ / 140+ / 180', x => `${x.p.n100} / ${x.p.n140} / ${x.p.n180}`), x01 && row('Checkout-Quote', x => pct(x.p.outs, x.p.tries)), x01 && row('Höchstes Finish', x => x.p.high || '–'), row('Pfeile', x => x.p.thrown)))),
     h('button', { class: 'btn green', text: 'Revanche', onclick: () => { const { cfg, ids } = M, g = games().find(g => g.id === cfg.game); begin(g && cfg.rule === 'killer' ? configure(g, store.d.picks[g.id]) : cfg, ids.length > 1 ? [...ids.slice(1), ids[0]] : ids); } }),
     h('div', { class: 'row' }, h('button', { class: 'btn quiet', onclick: acts.undo }, ico('undo'), 'Letzter Pfeil falsch'), h('button', { class: 'btn quiet', text: 'Fertig', onclick: () => leave() })))));
-  link?.show({ play: X });
+  cast({ play: X });
 }
 
 /* ---------- Kamera einrichten ---------- */
@@ -181,12 +181,32 @@ function camera(fresh = false) {
 
 /* ---------- Zweites Gerät ---------- */
 
+const linked = () => !!(link?.together || tv?.together), cast = data => { link?.show(data); tv?.show(data); };
+/** Befehle von iPad oder Fernseher. */
+function obey(d) { if (!M) return; if (d.cmd === 'fix' && validDart(d.d)) acts.fix(+d.i, { n: d.d.n, m: d.d.m }); else if (d.cmd === 'next') { if (M.wait) acts.next(); } else if (d.cmd === 'undo') acts.undo(); }
+
+/** Verbindet den Fernseher, dessen Code einmal eingegeben wurde. */
+function startTv() {
+  const code = cleanCode(store.d.tv ?? ''); if (!code || tv) return;
+  tv = new Link(code, 'host', { got: obey, change: () => { document.getElementById('linkbtn')?.classList.toggle('linked', linked()); tvPaint?.(); } }); tv.show(M ? { play: model() } : { idle: 1 });
+}
+let tvPaint = null;
+function tvSheet() {
+  startTv(); const close = sheet('Fernseher', close => {
+    if (store.d.tv) { const line = h('p', { class: 'note', role: 'status' }); tvPaint = () => { line.textContent = tv?.together ? 'Verbunden. Der Spielstand erscheint auf dem Fernseher.' : tv?.online ? 'Der Fernseher meldet sich nicht. Ist Dartblick dort offen?' : 'Ich verbinde mich mit dem Internet.'; }; tvPaint();
+      return [h('p', { text: 'Dein Fernseher ist gekoppelt. Öffne dort nur Dartblick, der Rest geht von selbst.' }), line, h('button', { class: 'btn quiet', text: 'Fernseher entfernen', onclick: () => { tv?.close(); tv = null; delete store.d.tv; store.save(); close(); if (M && screen === 'play') match(); } })]; }
+    const f = h('input', { type: 'text', id: 'tvcode', placeholder: 'ABCD 2345', autocomplete: 'off', autocapitalize: 'characters', maxlength: 9, 'aria-label': 'Code vom Fernseher' });
+    return [h('p', { text: 'Öffne im Browser des Fernsehers diese Adresse:' }), h('p', { class: 'address', text: `${location.host}${location.pathname.replace(/index\.html$/, '')}tv` }), h('p', { text: 'Dort steht ein Code. Gib ihn hier einmal ein, danach verbinden sich beide von selbst.' }),
+      h('form', { class: 'add', onsubmit: e => { e.preventDefault(); const c = cleanCode(f.value); if (!c) return toast('Der Code hat acht Zeichen'); store.d.tv = c; store.save(); close(); tvSheet(); } }, f, h('button', { class: 'btn', type: 'submit', text: 'Verbinden' })), h('p', { class: 'note', text: 'Beide Geräte brauchen Internet. Namen, Punkte und Treffer laufen verschlüsselt über freie Server, Kamerabilder nie.' })];
+  }, () => { tvPaint = null; }); return close;
+}
+
 function linkSheet() {
-  if (!link) { link = new Link(newCode(), 'host', { got: d => { if (!M) return; if (d.cmd === 'fix' && validDart(d.d)) acts.fix(+d.i, { n: d.d.n, m: d.d.m }); else if (d.cmd === 'next') acts.next(); else if (d.cmd === 'undo') acts.undo(); } }); link.show({ play: model() }); }
+  startTv(); if (!link) { link = new Link(newCode(), 'host', { got: obey }); link.show({ play: model() }); }
   const url = `${location.origin}${location.pathname}#zeige=${link.code}`, q = qrcode(0, 'M'); q.addData(url); q.make(); const code = h('div', { class: 'qr' }); code.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); // nur Rechtecke aus eigener Adresse
   const line = h('p', { class: 'note', role: 'status' }), paint = () => { line.textContent = link?.together ? 'Verbunden. Der Spielstand erscheint auf dem anderen Gerät.' : link?.online ? 'Bereit. Ich warte auf das andere Gerät.' : 'Ich verbinde mich mit dem Internet.'; }; paint();
-  sheet('iPad als Anzeige', close => [h('p', { text: 'Scann den Code mit der Kamera des iPads. Der Spielstand steht dann groß auf dem iPad.' }), code, h('p', { text: 'Oder dort in Dartblick „Als Anzeige nutzen“ wählen und eintippen:' }), h('p', { class: 'code', text: `${link.code.slice(0, 4)} ${link.code.slice(4)}` }), line, h('p', { class: 'note', text: 'Beide Geräte brauchen Internet. Namen und Punkte laufen verschlüsselt über freie Server, Kamerabilder nie.' }), h('button', { class: 'btn quiet', text: 'Verbindung trennen', onclick: () => { link.close(); link = null; close(); if (M) match(); } })]);
-  link.change = () => { document.getElementById('linkbtn')?.classList.toggle('linked', !!link?.together); paint(); };
+  sheet('Anzeige verbinden', close => [h('button', { class: 'btn quiet', onclick: () => { close(); tvSheet(); } }, ico('tv'), 'Fernseher'), h('p', { text: 'Scann den Code mit der Kamera des iPads. Der Spielstand steht dann groß auf dem iPad.' }), code, h('p', { text: 'Oder dort in Dartblick „Als Anzeige nutzen“ wählen und eintippen:' }), h('p', { class: 'code', text: `${link.code.slice(0, 4)} ${link.code.slice(4)}` }), line, h('p', { class: 'note', text: 'Beide Geräte brauchen Internet. Namen, Punkte und Treffer laufen verschlüsselt über freie Server, Kamerabilder nie.' }), h('button', { class: 'btn quiet', text: 'Verbindung trennen', onclick: () => { link.close(); link = null; close(); if (M) match(); } })]);
+  link.change = () => { document.getElementById('linkbtn')?.classList.toggle('linked', linked()); paint(); };
 }
 const validDart = d => d && Number.isInteger(d.n) && Number.isInteger(d.m) && ((d.n === 0 && d.m === 0) || (d.n >= 1 && d.n <= 20 && d.m >= 1 && d.m <= 3) || (d.n === 25 && (d.m === 1 || d.m === 2)));
 function joinSheet() {
@@ -253,8 +273,8 @@ function manage(id) {
 
 /* ---------- Los ---------- */
 
-document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (screen === 'play' || screen === 'view' || screen === 'cam') stayAwake(true); link?.wake(); if (M && screen === 'play' && store.d.set.input === 'cam' && cam.stream?.getVideoTracks()[0]?.readyState !== 'live') { cam.stop(); cam.start(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (screen === 'play' || screen === 'view' || screen === 'cam') stayAwake(true); link?.wake(); tv?.wake(); if (M && screen === 'play' && store.d.set.input === 'cam' && cam.stream?.getVideoTracks()[0]?.readyState !== 'live') { cam.stop(); cam.start(); } });
 registerWorker(() => screen === 'home' || screen === 'stats');
 const invited = () => { const c = /^#zeige=([A-Za-z0-9]+)$/.exec(location.hash), code = c && cleanCode(c[1]); if (code) viewer(code); return !!code; };
-addEventListener('hashchange', invited); if (!invited()) home();
+addEventListener('hashchange', invited); if (!invited()) { home(); startTv(); }
 navigator.storage?.persist?.();
