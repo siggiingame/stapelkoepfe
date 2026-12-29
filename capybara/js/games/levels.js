@@ -15,12 +15,13 @@ export function pour(tubes, a, b) {
 }
 export const sorted = tubes => tubes.every(t => !t.length || (t.length === TUBE && t.every(x => x === t[0])));
 
-/** Sucht eine Lösung. Gibt die Züge zurück oder null, wenn keine in der erlaubten Zeit gefunden wird. */
+/** Sucht eine Lösung. Gibt die Züge zurück oder null. Ob die Suche nur zu früh aufgehört hat, steht danach in solvePerlen.ranOut. */
 export function solvePerlen(start, limit = 60000) {
+  solvePerlen.ranOut = false;
   const key = ts => ts.map(t => t.join('')).sort().join('|'), seen = new Set(), path = [];
   let count = 0;
   const go = ts => {
-    if (sorted(ts)) return true; if (++count > limit) return false; const k = key(ts); if (seen.has(k)) return false; seen.add(k);
+    if (sorted(ts)) return true; if (++count > limit) { solvePerlen.ranOut = true; return false; } const k = key(ts); if (seen.has(k)) return false; seen.add(k);
     const moves = [];
     for (let a = 0; a < ts.length; a++) for (let b = 0; b < ts.length; b++) {
       if (a === b || !pourable(ts[a], ts[b])) continue; const t = ts[a];
@@ -108,11 +109,25 @@ export function stackLevel(seed, level, k, kinds) {
 
 /* ---------- Kistenpacker ---------- */
 
-export const SHAPES = [
-  [[0, 0]], [[0, 0], [1, 0]], [[0, 0], [0, 1]], [[0, 0], [1, 0], [2, 0]], [[0, 0], [0, 1], [0, 2]], [[0, 0], [1, 0], [0, 1], [1, 1]],
-  [[0, 0], [1, 0], [2, 0], [3, 0]], [[0, 0], [0, 1], [0, 2], [0, 3]], [[0, 0], [0, 1], [1, 1]], [[1, 0], [0, 1], [1, 1]], [[0, 0], [1, 0], [1, 1]], [[0, 0], [1, 0], [0, 1]],
-  [[0, 0], [1, 0], [2, 0], [1, 1]], [[0, 0], [0, 1], [0, 2], [1, 2]], [[0, 0], [1, 0], [2, 0], [0, 1]], [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [0, 2], [1, 2], [2, 2]],
+/** Grundformen wie bei Block-Puzzles üblich, mit Gewicht (wie oft sie kommen) und ob sie erst später auftauchen. */
+const BASE = [
+  ['#', 1, 0],                       // Einzelstein, selten
+  ['##', 6, 0], ['###', 6, 0], ['####', 5, 0], ['#####', 3, 1],
+  ['##/##', 6, 0], ['###/###/###', 2, 1], ['###/###', 4, 0],
+  ['#./##', 5, 0],                   // kleiner Winkel
+  ['#../#../###', 3, 1],             // großer Winkel
+  ['#./#./##', 3, 0], ['.#/.#/##', 3, 0], // L und J
+  ['###/.#.', 4, 0],                 // T
+  ['##./.##', 3, 0], ['.##/##.', 3, 0], // S und Z
 ];
+const cellsOf = pic => pic.split('/').flatMap((row, y) => [...row].map((ch, x) => ch === '#' ? [x, y] : null).filter(Boolean));
+const norm = c => { const mx = Math.min(...c.map(q => q[0])), my = Math.min(...c.map(q => q[1])); return c.map(([x, y]) => [x - mx, y - my]).sort((a, b) => a[1] - b[1] || a[0] - b[0]); };
+const turn = c => norm(c.map(([x, y]) => [-y, x]));
+export const SHAPES = [], SHAPE_W = [], SHAPE_LATE = [];
+for (const [pic, w, late] of BASE) {
+  let c = norm(cellsOf(pic)); const seen = new Set();
+  for (let r = 0; r < 4; r++, c = turn(c)) { const k = JSON.stringify(c); if (seen.has(k)) continue; seen.add(k); SHAPES.push(c); SHAPE_W.push(w); SHAPE_LATE.push(late); }
+}
 export const N = 8;
 export const fits = (grid, shape, x, y) => shape.every(([dx, dy]) => { const i = x + dx, j = y + dy; return i >= 0 && j >= 0 && i < N && j < N && !grid[j * N + i]; });
 /** Setzt ein Teil und räumt volle Reihen und Spalten ab. Gibt die Zahl der Reihen zurück. */
@@ -132,11 +147,13 @@ export function allFit(grid, shapes, budget = { n: 4000 }) {
 }
 /** Drei neue Teile, die sich, wenn irgend möglich, alle unterbringen lassen. */
 export function kisteTray(grid, rnd, hard = 0) {
-  const pool = SHAPES.map((_, i) => i).filter(i => hard > 0.3 || i !== 15);
+  // Große Formen kommen erst nach und nach dazu.
+  const w = SHAPES.map((_, i) => SHAPE_W[i] * (SHAPE_LATE[i] ? hard : 1)), sum = w.reduce((a, b) => a + b, 0);
+  const one = () => { let r = rnd() * sum; for (let i = 0; i < w.length; i++) if ((r -= w[i]) < 0) return i; return 0; };
   let best = null;
   for (let t = 0; t < 40; t++) {
-    const tray = [0, 1, 2].map(() => pool[Math.floor(rnd() * pool.length)]);
-    if (allFit(grid, tray.map(i => SHAPES[i]))) return tray; if (!best && tray.some(i => SHAPES[i] && [...Array(64).keys()].some(c => fits(grid, SHAPES[i], c % N, Math.floor(c / N))))) best = tray;
+    const tray = [one(), one(), one()];
+    if (allFit(grid, tray.map(i => SHAPES[i]))) return tray; if (!best && tray.some(i => [...Array(64).keys()].some(c => fits(grid, SHAPES[i], c % N, Math.floor(c / N))))) best = tray;
   }
   return best || [0, 0, 0];
 }
