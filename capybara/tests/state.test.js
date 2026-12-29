@@ -140,3 +140,17 @@ test('alle Waren sind vollständig', () => {
 test('Namen werden bereinigt', () => {
   assert.equal(S.cleanName('  Mochi   der  Große '), 'Mochi der Gr'); assert.equal(S.cleanName('   '), 'Capy'); assert.equal(S.cleanName('🐹🐹🐹🐹🐹🐹🐹🐹🐹🐹🐹🐹🐹🐹'), '🐹'.repeat(12));
 });
+
+test('Spielername: neu vergeben, beim Laden behalten, alte Spielstände bekommen einen', () => {
+  const s = S.newGame(1_700_000_000_000); s.capys.push(S.newCapy({ name: 'Mochi', fur: 'klassisch' }, 1_700_000_000_000)); assert.match(s.player, /^\S+ \d{2}$/);
+  assert.equal(S.restore(JSON.parse(JSON.stringify(s)), Date.now()).player, s.player);
+  const old = JSON.parse(JSON.stringify(s)); delete old.player; const r = S.restore(old, Date.now()); assert.equal(r.player, S.playerName(s.started));
+  assert.equal(S.restore({ ...old, player: '  <b>Ganz   langer Name der zu lang ist' }, Date.now()).player, 'bGanz langer Name');
+});
+
+test('Rekorde merken sich das Capy, das sie geholt hat', () => {
+  const s = S.newGame(Date.now()), capy = S.newCapy({ name: 'Mochi', fur: 'klassisch' }, Date.now()); s.capys.push(capy);
+  S.finishGame(s, capy, 'regen', 30); assert.equal(s.bestBy.regen, 'Mochi');
+  capy.name = 'Keks'; S.finishGame(s, capy, 'regen', 10); assert.equal(s.bestBy.regen, 'Mochi');
+  const back = S.restore(JSON.parse(JSON.stringify(s)), Date.now()); assert.equal(back.bestBy.regen, 'Mochi'); assert.equal(back.bestBy.huepfer, undefined);
+});

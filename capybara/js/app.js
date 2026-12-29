@@ -267,7 +267,19 @@ const app = {
       return h('button', { class: `card${lock || boss ? ' locked' : ''}`, 'aria-disabled': lock || boss ? 'true' : null, 'aria-label': `${g.name}, ${note}`, onclick: () => { if (lock) { play('no'); return toast(`${g.name} kommt ab Stufe ${need}.`, 'lock'); } if (boss) { play('no'); return toast('Die Socke ist sauber. Nächste Woche kommt eine neue.', 'star'); } this.playGame(id); } },
         T.canvas(180, 104, g.thumb), h('span', {}, h('b', { text: g.name }), h('small', {}, lock ? ico('lock') : null, note)), fresh(id) ? h('i', { class: 'new', text: 'Neu' }) : daily && !lock ? h('i', { class: 'new', text: 'Tagesrätsel' }) : null);
     };
-    el.replaceChildren(h('div', { class: 'chips', role: 'group', 'aria-label': 'Spiele' }, GROUPS.map(g => h('button', { class: 'chip', 'aria-pressed': g.id === this.gameTab ? 'true' : 'false', onclick: () => { play('tap'); this.gameTab = g.id; this.gameList(); } }, g.name, g.games.some(fresh) ? h('i', { class: 'dot' }) : null))),
+    const tabs = [...GROUPS, { id: 'alle', name: 'Alle Spiele', games: [] }];
+    if (this.gameTab === 'alle') {
+      // Übersicht: alle Spiele mit Rekord und dem Capy, das ihn geholt hat
+      const row = id => { const g = GAMES[id], need = GAME_LEVEL[id], lock = s.level < need, by = s.bestBy[id], rec = s.best[id] ? (g.puzzle ? `Stufe ${s.best[id]}` : `${s.best[id]} ${g.unit}`) : '';
+        return h('button', { class: `gamerow${lock ? ' locked' : ''}`, 'aria-label': `${g.name}. ${lock ? `Ab Stufe ${need}` : rec ? `Rekord ${rec}${by ? ` von ${by}` : ''}` : 'Noch kein Rekord'}`, onclick: () => { if (lock) { play('no'); return toast(`${g.name} kommt ab Stufe ${need}.`, 'lock'); } this.playGame(id); } },
+          T.canvas(64, 38, g.thumb), h('span', { class: 'gname' }, h('b', { text: g.name }), h('small', { text: GROUPS.find(x => x.games.includes(id)).name })),
+          h('span', { class: 'grec' }, lock ? h('small', {}, ico('lock'), `Ab Stufe ${need}`) : rec ? [h('b', { text: rec }), h('small', { text: by ? `von ${by}` : 'Rekord' })] : h('small', { text: 'Noch kein Rekord' }))); };
+      el.replaceChildren(h('div', { class: 'chips', role: 'group', 'aria-label': 'Spiele' }, tabs.map(g => h('button', { class: 'chip', 'aria-pressed': g.id === this.gameTab ? 'true' : 'false', onclick: () => { play('tap'); this.gameTab = g.id; this.gameList(); } }, g.name, g.games.some(fresh) ? h('i', { class: 'dot' }) : null))),
+        h('div', { class: 'allgames' }, h('button', { class: 'player', onclick: () => playerSheet(() => this.gameList()) }, ico('paw'), h('span', {}, h('small', { text: 'Spielername' }), h('b', { text: s.player })), ico('pencil')),
+          ...GROUPS.flatMap(g => g.games).map(row)));
+      return;
+    }
+    el.replaceChildren(h('div', { class: 'chips', role: 'group', 'aria-label': 'Spiele' }, tabs.map(g => h('button', { class: 'chip', 'aria-pressed': g.id === this.gameTab ? 'true' : 'false', onclick: () => { play('tap'); this.gameTab = g.id; this.gameList(); } }, g.name, g.games.some(fresh) ? h('i', { class: 'dot' }) : null))),
       h('div', { class: 'games' }, group.games.map(card)));
     el.querySelector('.games').scrollLeft = x;
   },
@@ -366,6 +378,19 @@ function nameField(value) {
   const free = () => S.NAMES.filter(n => n !== input.value && !app.s.capys.some(c => c.name === n));
   return { input, box: h('div', { class: 'namebox' }, input, h('button', { class: 'round', 'aria-label': 'Anderer Vorschlag', icon: 'dice', onclick: () => { input.value = pick(free()); play('tap'); input.dispatchEvent(new Event('input')); } })) };
 }
+/** Spielername ändern. Er steht in der Spieleübersicht und bei Rekorden. */
+function playerSheet(back) {
+  const input = h('input', { type: 'text', maxlength: 18, value: app.s.player, 'aria-label': 'Spielername', autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false', enterkeyhint: 'done' }); input.addEventListener('keydown', e => { if (e.key === 'Enter') input.blur(); });
+  pop('Spielername', [h('h2', { text: 'Dein Spielername' }), h('p', { text: 'So heißt du in Capybande. Deine Capys haben ihre eigenen Namen.' }),
+    h('div', { class: 'namebox' }, input, h('button', { class: 'round', 'aria-label': 'Anderer Vorschlag', icon: 'dice', onclick: () => { input.value = S.playerName(Math.random()); play('tap'); } })),
+    h('div', { class: 'row' }, h('button', { class: 'btn pale', onclick: () => { close(); back?.(); } }, 'Zurück'), h('button', { class: 'btn green', onclick: () => { app.s.player = S.cleanPlayer(input.value, app.s.player); play('star'); app.save(); close(); back?.(); } }, 'Fertig'))]);
+}
+/** Ausführliche Anleitung, wie Capybande als App auf den Home-Bildschirm kommt. */
+function installGuide() {
+  pop('Als App ablegen', [h('h2', { text: standalone() ? 'Schon erledigt' : 'Auf den Home-Bildschirm' }),
+    standalone() ? h('p', { text: 'Du hast Capybande schon als App geöffnet. Sie läuft jetzt auch ohne Internet.' }) : installSteps(!installHint()),
+    h('button', { class: 'btn green', onclick: () => close() }, 'Verstanden')]);
+}
 function rename(c) {
   const f = nameField(c.name); pop('Umbenennen', [h('h2', { text: 'Wie soll es heißen?' }), T.portrait(document.createElement('canvas'), c, 110, { open: 0.3 }), f.box, h('div', { class: 'row' }, h('button', { class: 'btn pale', onclick: () => bandSheet() }, 'Zurück'), h('button', { class: 'btn green', onclick: () => { c.name = S.cleanName(f.input.value, c.name); play('star'); app.done(); app.tip(); bandSheet(); } }, 'Fertig'))]);
 }
@@ -399,7 +424,8 @@ function settings() {
   const s = app.s, opt = (sym, text, key, set) => h('button', { class: 'opt', role: 'switch', 'aria-checked': String(s[key]), onclick: e => { s[key] = !s[key]; set(s[key]); e.currentTarget.setAttribute('aria-checked', String(s[key])); wakeAudio(); play('tap'); app.save(); } }, ico(sym), h('span', { text }), h('i', { class: 'switch' }));
   sheet('Einstellungen', h('div', { class: 'opts' }, opt('speaker', 'Töne', 'sound', setSound), opt('note', 'Musik', 'music', setMusic), opt('heart', 'Capy-Stimmen', 'voice', setVoice), opt('hand', 'Vibration', 'buzz', setBuzz),
     testBuzz(() => { buzz('combo'); if (!s.buzz) toast('Die Vibration ist ausgeschaltet.', 'hand'); else if (!canBuzz()) pop('Vibration', [h('h2', { text: 'Vibration' }), h('p', { text: iosVersion() ? `Auf dem iPhone geht Vibration in einer Webseite erst ab iOS 18. Dein iPhone hat iOS ${iosVersion()}.` : 'Dieses Gerät kann aus einer Webseite heraus nicht vibrieren.' }), h('button', { class: 'btn green', onclick: () => close() }, 'Verstanden')]); else if (iosVersion()) toast('Gespürt? Sonst: Einstellungen, Töne & Haptik, System-Haptik einschalten.', 'hand'); }),
-    !standalone() && installHint() && h('button', { class: 'opt', onclick: () => pop('Als App ablegen', [h('h2', { text: 'Auf den Home-Bildschirm' }), installSteps(), h('button', { class: 'btn green', onclick: () => close() }, 'Verstanden')]) }, ico('addbox'), h('span', { text: 'Als App auf den Home-Bildschirm' })),
+    h('button', { class: 'opt', onclick: () => playerSheet(settings) }, ico('paw'), h('span', { text: `Spielername: ${s.player}` })),
+    h('button', { class: 'opt', onclick: () => installGuide() }, ico('addbox'), h('span', { text: standalone() ? 'Capybande ist schon als App da' : 'Als App auf den Home-Bildschirm' })),
     h('button', { class: 'opt', onclick: () => pop('Neu anfangen', [h('h2', { text: 'Ganz von vorne?' }), h('p', { text: `Deine Bande, alle Münzen und alle Sachen sind dann für immer weg.${friends?.name ? ' Deinen Freundesnamen und deine Freunde behältst du.' : ''}` }), h('div', { class: 'row' }, h('button', { class: 'btn pale', onclick: () => close() }, 'Lieber nicht'), h('button', { class: 'btn', onclick: () => restart() }, 'Alles löschen'))]) }, ico('close'), h('span', { text: 'Neu anfangen' })),
     h('p', { class: 'note', text: `${cloud.on ? 'Dein Spielstand liegt privat in deinem Claude-Konto.' : 'Dein Spielstand liegt nur auf diesem Gerät.'} Schriften: Lilita One und Nunito (freie Lizenz OFL).` })));
 }

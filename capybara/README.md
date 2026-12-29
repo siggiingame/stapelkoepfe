@@ -4,14 +4,33 @@ Ein Spiel zum Kümmern: Du nimmst Capybaras auf, fütterst und badest sie, bring
 
 **Spielen:** https://siggiingame.github.io/stapelkoepfe/capybara/
 
-## Auf das iPhone holen
+## Auf den Home-Bildschirm holen
 
-1. Die Adresse oben in Safari öffnen.
-2. Auf „Teilen“ tippen. Ab iOS 26 steckt das hinter den drei Punkten neben der Adresse.
-3. „Zum Home-Bildschirm“ wählen, „Als Web-App öffnen“ eingeschaltet lassen und auf „Hinzufügen“ tippen.
-4. Capybande einmal mit Internet über das neue Symbol öffnen. Danach startet es auch ohne.
+Dann startet Capybande wie eine App mit eigenem Symbol und läuft auch ohne Internet. In der App steht dieselbe Anleitung unter Einstellungen (Zahnrad oben rechts), „Als App auf den Home-Bildschirm“.
 
-Der Spielstand im Browser zieht nicht mit um. Am besten zuerst auf den Home-Bildschirm legen und dann anfangen.
+**iPhone mit Safari** (empfohlen)
+
+1. Safari öffnen (das blaue Kompass-Symbol) und oben die Adresse eingeben: `siggiingame.github.io/stapelkoepfe/capybara`
+2. Unten auf das Teilen-Zeichen tippen: ein Kästchen mit einem Pfeil nach oben. Ist keine Leiste zu sehen, kurz auf die Seite tippen. Ab iOS 26 steckt Teilen hinter den drei Punkten neben der Adresse.
+3. In der Liste nach oben wischen, bis „Zum Home-Bildschirm“ kommt, und darauf tippen.
+4. „Als Web-App öffnen“ eingeschaltet lassen und oben rechts auf „Hinzufügen“ tippen.
+5. Auf dem Home-Bildschirm ist jetzt das Capybande-Symbol. Einmal mit Internet darüber öffnen. Danach startet es auch ohne.
+
+**iPhone mit Chrome**
+
+1. Capybande in Chrome öffnen.
+2. Oben in der Adressleiste auf das Teilen-Zeichen tippen.
+3. „Zum Home-Bildschirm“ und dann „Hinzufügen“ wählen. Fehlt der Punkt, Safari nehmen.
+4. Einmal mit Internet über das neue Symbol öffnen.
+
+**Android**
+
+1. Capybande in Chrome öffnen.
+2. Oben rechts auf die drei Punkte tippen.
+3. „App installieren“ oder „Zum Startbildschirm hinzufügen“ wählen und bestätigen.
+4. Einmal mit Internet über das neue Symbol öffnen.
+
+Der Spielstand im Browser zieht nicht mit um, weil Safari und die App auf dem Home-Bildschirm getrennte Speicher haben. Am besten zuerst auf den Home-Bildschirm legen und dann anfangen.
 
 ## Was es gibt
 
@@ -47,6 +66,8 @@ Es gibt 32 Fellvarianten in vier Seltenheiten. Zwei Capybaras können im Nest ei
 | Flink | Obstregen, Wolkenhüpfer, Capy-Turm, Kroko-Ritt, Quell-Plumps |
 | Knobeln | Memory, Kistenpacker, Perlenbad, Entenflucht, Aufräumen, Snackpaare, Snackwerkstatt |
 | Mit der Bande | Modenschau (jede Woche ein neues Motto), Riesensocke (ein Gegner pro Woche für die ganze Bande) |
+
+Das Fach „Alle Spiele“ zeigt alle Spiele untereinander, mit Rekord und dem Namen des Capys, das ihn geholt hat. Ganz oben steht dein Spielername. Jeder bekommt am Anfang einen, etwa „Flauschbohne 27“, und kann ihn dort oder in den Einstellungen ändern.
 
 Neue Spiele kommen mit den Stufen dazu. Die Knobelspiele haben Stufen, die schwerer werden, und jeden Tag ein Tagesrätsel. Jede Stufe wird so gebaut, dass sie sicher lösbar ist, die Tests spielen die Lösungen durch. Jedes Spiel merkt sich den Rekord, hat eine kurze Erklärung und eine Pause. Wie viele Münzen es gibt, ist pro Tag begrenzt, damit sich stundenlanges Spielen nicht lohnt.
 

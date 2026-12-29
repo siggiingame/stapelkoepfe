@@ -2,14 +2,14 @@
 // Nach jeder Änderung an der App einmal `npm run stamp` ausführen, sonst bekommt niemand die neue Version.
 
 /* stamp */
-const VERSION = 'k5bGkWU25U';
+const VERSION = 'wKc8qA3F6T';
 const FILES = {
   './': 'sha256-38vOdKgoUDY1VuL5gQga495eEATkLfjH/awFwyUopPA=',
   'manifest.webmanifest': 'sha256-tMZnUUFcDOXHd61X631XnNqm7HFJXKP5A6/hJ9ZzhsI=',
   'audio/chirp.mp3': 'sha256-EyW8ykNAfgixs8ew8Xcgo6n8agBbhxl/QC9bUOuUBic=',
   'audio/happy1.mp3': 'sha256-wV+c0h7rHfxis3FADWmgqqncnPuWFar3i3Mr9vAWL2Q=',
   'audio/happy2.mp3': 'sha256-Vf+uT6QPMxoEQVJwioHN3fqFMy4Eo1EJZ2L6rbfXoMc=',
-  'css/app.css': 'sha256-o5CYRJxeQ2KTaXlWDdw9iyjfR3pzR0vpUY4yP1EqpXs=',
+  'css/app.css': 'sha256-tIc424oEkq2oVD2+6pJnKU3Zah+05a6rgpkNJt365I0=',
   'fonts/lilita-one.woff2': 'sha256-JQ/75na8jPWqdfd/f9KIVP1YxJWaG+bwZQK2ToqswCA=',
   'fonts/nunito-700.woff2': 'sha256-rw3xy6l5LVMF0BGwVZ8MIrD6HvOwOUG3CzKpRrmwRx8=',
   'fonts/nunito-900.woff2': 'sha256-b/5590aBovsu6iAeP76/rHAcPg9ik6Z6HPzZcXEVQ7g=',
@@ -18,7 +18,7 @@ const FILES = {
   'icons/icon-512.png': 'sha256-jZ5F8GW4VM2+hmA60EhYp49jXOZpBSKZ2OiGz6PtnyQ=',
   'icons/icon-maskable.png': 'sha256-Z7fPvt+RQlsQmwOueSKU/lNmlCLw7iUGGUMQCrerna4=',
   'js/actor.js': 'sha256-DUm+Y5C3jCQp4Tu+s+bpPiSZaGufWB+FR+lLicV66N0=',
-  'js/app.js': 'sha256-VJfKGNnKYLUPj/VGbsDoH0/XCvnRzZhNV8ILR6Jmwnw=',
+  'js/app.js': 'sha256-m5JwYQx70BO8PYuJ8TBYf4o6/gVCJtb1cMa+kuNfptY=',
   'js/boxart.js': 'sha256-iIFBpGS0nmco34W9tOjNSMdw/l76+rZBkvKam7EU7ns=',
   'js/boxes.js': 'sha256-eM3tnyt2LbwbEiIiJr/OnzkFdkKuZylduWg8RFCXneA=',
   'js/boxview.js': 'sha256-ZLs1yD7Dyx32zPyf9NNTpzpQJSVA1LELybJN5a7Yl0E=',
@@ -67,7 +67,7 @@ const FILES = {
   'js/genes.js': 'sha256-cfU/EfzzXLNSF88Kt9DR8n/t2tKpW+KVHyPC8W7UtIo=',
   'js/haptic.js': 'sha256-hbC3zz6anInh5NfMhK2Xv71N519424BPLf9Fc7bwTlc=',
   'js/icons.js': 'sha256-gH2ikkw7Jl3A47Z88QY1XWFJpGUvnzjXIIOI3Qk/Z5E=',
-  'js/install.js': 'sha256-xGjg061kKkSUEDJ18hItgJIhkTFyzi7d/29Xmtq3wbI=',
+  'js/install.js': 'sha256-cAk+6Iegfm2D6+wul830ced+Tc8wm0vlOxuiWTVB1h4=',
   'js/lib/secp256k1.js': 'sha256-PGNPEqzxCMaxG5UBCDu529Dur92YVcmhEG1I4366M3I=',
   'js/market.js': 'sha256-ImOde2kbgKbSGdQMJuPBRczgYWHCE4GIwML5oFHwVf8=',
   'js/pace.js': 'sha256-HX3Q1+tMs0guEji4SB2WOjkfFO2oETuBc/gDTwHmHSw=',
@@ -79,7 +79,7 @@ const FILES = {
   'js/sets.js': 'sha256-5zSJXXJkc/RmTC+uowp8Fvclt4LftKczuEHocjdhk1I=',
   'js/sound.js': 'sha256-tdd8SD5HYgpy2fnrn8Qoqzlj6WtP+ZJeRmIjrBMOyRo=',
   'js/stage.js': 'sha256-vZ/5hU9CylH/h1HPdnQXWAHmY+VPNLpzM40Aj1Myh1Q=',
-  'js/state.js': 'sha256-R1HBFW/7wdgRTHgBzrtpNBMLWOhXY1asSD9DcbEbAAs=',
+  'js/state.js': 'sha256-djx/NX/9CYeIWak7mTclt3IAWVYV5TcMPm7uD5B2Fsk=',
   'js/thumbs.js': 'sha256-DVlVFLtDbY1SQVjxgWsi3mxy/eu9U34g2rs/JvYjwYc=',
   'js/travel.js': 'sha256-/l9W4Q20i8ifV+xMWdPzHw/RNiLrNZo62c0ro00cjsw=',
   'js/tripdata.js': 'sha256-o+fEL26P1xuihOo+nzao/8FFXA+TAan3aTC9bX1jDEw=',

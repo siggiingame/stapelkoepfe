@@ -5,7 +5,7 @@ import { WEAR } from './wear.js';
 import { FUR } from './capy.js';
 import { PLACES } from './rooms.js';
 import { TIERS, SETS, fullSet } from './sets.js';
-import { blankStats, STAT_KEYS, QUESTS, track, gameCoins, eventNow, questsFor, stall, dayKey, weekKey } from './econ.js';
+import { seeded, blankStats, STAT_KEYS, QUESTS, track, gameCoins, eventNow, questsFor, stall, dayKey, weekKey } from './econ.js';
 import { SOCK_HP } from './games/socke.js';
 import { cleanHero } from './costumes/herokit.js';
 import { DESTS, FINDS } from './tripdata.js';
@@ -53,6 +53,12 @@ export function cleanName(text, fallback = 'Capy') {
   return [...t].slice(0, 12).join('').trim() || fallback;
 }
 
+/** Spielername: zwei Wörter und eine Zahl, etwa „Flauschbohne 27“. Man kann ihn später ändern. */
+const PLAYER_A = ['Flausch', 'Knuddel', 'Sonnen', 'Wiesen', 'Pfützen', 'Mampf', 'Kuschel', 'Wuschel', 'Bade', 'Schnuffel', 'Plüsch', 'Purzel', 'Glitzer', 'Moos', 'Kicher', 'Wolken'];
+const PLAYER_B = ['bohne', 'nase', 'pfote', 'keks', 'knolle', 'blume', 'beere', 'nudel', 'socke', 'wolke', 'mütze', 'rübe', 'hummel', 'kugel', 'melone', 'feder'];
+export function playerName(seed) { const r = seeded(`spieler ${seed}`); return `${pick(PLAYER_A, r)}${pick(PLAYER_B, r)} ${10 + Math.floor(r() * 90)}`; }
+export function cleanPlayer(text, fallback) { const t = String(text ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069<>]/g, '').replace(/\s+/g, ' ').trim(); return [...t].slice(0, 18).join('').trim() || fallback; }
+
 /** Heutiges Datum in der Zeitzone des Geräts. */
 export function today(now) {
   const d = new Date(now), p = n => String(n).padStart(2, '0');
@@ -78,7 +84,7 @@ export function newGame(now) {
     pantry: { gras: 4, karotte: 2, melone: 2, yuzu: 1, apfel: 2 },
     wear: { yuzu: true }, furs: Object.fromEntries(FREE_FURS.map(f => [f, true])),
     places: { wiese: true }, place: 'wiese',
-    best: { regen: 0, huepfer: 0, turm: 0, memo: 0 }, plays: 0,
+    player: playerName(now), best: { regen: 0, huepfer: 0, turm: 0, memo: 0 }, bestBy: {}, plays: 0,
     gift: '', streak: 0,
     sound: true, music: true, voice: true, buzz: true, tips: TIP_START, tipStep: 0, seen: {},
     stats: blankStats(), sets: {}, boxes: blankBoxes(), unbox: null, q: null, w: null, earn: null, deals: {}, daily: null, boss: null, trips: [], finds: {}, cards: {},
@@ -342,7 +348,7 @@ export function finishGame(s, c, game, score, bonus = 0, extra = {}) {
   if (game === 'perlen' && (score > 0 || extra.daily) && ++s.tipStep >= TIP_EVERY) { s.tipStep = 0; s.tips = Math.min(TIP_MAX, s.tips + 1); extra.tip = true; }
   if (game === 'socke') bonus += bossHit(s, score, s.t);
   const raw = Math.min(200, Math.max(score > 0 ? 3 : 0, PAY[game](score))) + bonus, coins = gameCoins(s, raw, s.t), less = coins < raw;
-  const record = score > (s.best[game] || 0) && score > 0; if (record) s.best[game] = score;
+  const record = score > (s.best[game] || 0) && score > 0; if (record) { s.best[game] = score; s.bestBy[game] = c.name; }
   s.coins += coins; s.plays++;
   c.fun = clamp(c.fun + 18); c.energy = clamp(c.energy - 6); c.food = clamp(c.food - 3); c.clean = clamp(c.clean - 4);
   care(s, c, careOfGame(game));
@@ -405,6 +411,9 @@ export function restore(raw, now) {
   s.place = known(s.places, raw.place) ? raw.place : 'wiese';
   // Rekorde aller Spiele, auch der neuen. Bei Rätseln ist es die erreichte Stufe.
   for (const k of new Set([...Object.keys(s.best), ...Object.keys(PAY)])) { const v = Math.floor(num(raw.best?.[k], 0)); if (v > 0 || k in s.best) s.best[k] = v; }
+  // Wer welchen Rekord hält. Ältere Spielstände kennen das noch nicht.
+  s.bestBy = {}; for (const k of Object.keys(s.best)) if (s.best[k] > 0 && typeof raw.bestBy?.[k] === 'string') s.bestBy[k] = cleanName(raw.bestBy[k]);
+  s.player = cleanPlayer(raw.player, playerName(s.started));
   s.plays = num(raw.plays, 0); s.gift = typeof raw.gift === 'string' ? raw.gift : ''; s.streak = Math.floor(num(raw.streak, 0));
   s.sound = raw.sound !== false; s.music = raw.music !== false; s.voice = raw.voice !== false; s.buzz = raw.buzz !== false;
   // Perlenbad-Tipps: angespart, alle TIP_EVERY geschafften Stufen kommt einer dazu
