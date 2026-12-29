@@ -34,7 +34,7 @@ class Play {
   }
   update(dt) {
     const { run } = this; this.t += dt; this.held -= dt; this.happy -= dt;
-    if (this.done) { this.dawn = Math.min(1, this.dawn + dt * 0.8); return; }
+    if (this.done) { this.dawn = Math.min(1, this.dawn + dt * 0.8); this.doneT = (this.doneT || 0) + dt; if (this.doneT >= 1.8) run.end(); return; }
     this.clock += dt; this.gust -= dt; this.rain -= dt; this.gustIn -= dt;
     if (this.gustIn <= 0) { this.gustIn = rand(lerp(7, 3.5, this.night / NIGHTS), lerp(10, 6, this.night / NIGHTS)); if (this.night >= 4 && Math.random() < 0.35) { this.rain = 3; run.fx.word('Nieselregen', 0, -run.h * 0.7, { size: 26, col: '#bfe6ff' }); } else { this.gust = 1.6; run.fx.word('Wind!', 0, -run.h * 0.7, { size: 30, col: '#fff' }); play('tap'); } }
     // Zu wild brennt es schneller runter und frisst Holz, zu klein geht es aus.
@@ -44,7 +44,7 @@ class Play {
     for (const s of this.sticks) { s.t += dt; if (s.t > s.life) s.gone = true; } this.sticks = this.sticks.filter(s => !s.gone);
     if (this.clock >= NIGHT_SECS) {
       this.clock = 0; run.add(1); this.happy = 1.5; play('level'); run.fx.confetti(-120, 120, -run.h * 0.7, 20);
-      if (this.night >= NIGHTS) { this.done = true; run.bonus = Math.min(40, run.bonus + 30); run.fx.word('Die Sonne geht auf!', 0, -run.h * 0.62, { size: 36 }); setTimeout(() => run.end(), 1800); }
+      if (this.night >= NIGHTS) { this.done = true; run.bonus = Math.min(40, run.bonus + 30); run.fx.word('Die Sonne geht auf!', 0, -run.h * 0.62, { size: 36 }); }
       else { this.night++; run.fx.word(`Nacht ${this.night}`, 0, -run.h * 0.62, { size: 44 }); }
     }
   }

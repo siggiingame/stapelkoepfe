@@ -97,7 +97,10 @@ export function reveal(app, then) {
     if (stage === 'show') { if (i + 1 < u.list.length) { i++; stage = 'shake'; t0 = performance.now(); ticks = 0; play('tap'); } else summary(); }
   };
   root.addEventListener('pointerup', e => { if (e.target.closest('button')) return; next(); });
-  const end = () => { run = false; removeEventListener('resize', size); B.ackBoxes(s); write(s); app.refresh(); };
+  // Auch mit der Tastatur: Leertaste, Enter oder Pfeil rechts geht weiter, Escape springt zur Übersicht.
+  const keys = e => { if (e.target?.closest?.('button')) return; if (e.key === 'Escape') { e.preventDefault(); summary(); } else if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight') { e.preventDefault(); if (!e.repeat) next(); } };
+  addEventListener('keydown', keys);
+  const end = () => { run = false; removeEventListener('resize', size); removeEventListener('keydown', keys); B.ackBoxes(s); write(s); app.refresh(); };
   function summary() {
     if (!run) return; end(); const kind = u.kind;
     const sum = u.list.reduce((a, x) => a + x.coins, 0), fresh = u.list.filter(x => !x.dupe).length;
