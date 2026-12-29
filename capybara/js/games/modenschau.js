@@ -20,7 +20,7 @@ export const MOTTOS = [
 /** Das Motto dieser Woche ist für alle gleich. */
 export const mottoOf = now => { const k = weekKey(now), n = [...k].reduce((a, ch) => a * 31 + ch.charCodeAt(0) >>> 0, 7); return MOTTOS[n % MOTTOS.length]; };
 export const fits = (m, w) => (w.set && m.sets.includes(w.set)) || m.words.test(w.name);
-const SLOTS = [['hat', 'Kopf'], ['face', 'Gesicht'], ['body', 'Kleidung'], ['back', 'Rücken']], ROUNDS = 3;
+const SLOTS = [['hat', 'Kopf'], ['face', 'Gesicht'], ['body', 'Kleidung'], ['back', 'Rücken']], ROUNDS = 3, PICK = 3.2;
 
 class Play {
   constructor(run) {
@@ -31,8 +31,8 @@ class Play {
   deal() {
     const [slot] = SLOTS[this.slot], all = Object.values(WEAR).filter(w => w.slot === slot), good = all.filter(w => fits(this.motto, w)), bad = all.filter(w => !fits(this.motto, w));
     const pickOne = l => l[Math.floor(this.rnd() * l.length)];
-    const list = [good.length ? pickOne(good) : pickOne(all)]; while (list.length < 3) { const w = this.rnd() < 0.3 && good.length ? pickOne(good) : pickOne(bad.length ? bad : all); if (!list.includes(w)) list.push(w); }
-    this.cards = shuffleWith(list, this.rnd).map(w => ({ w, pic: wearThumb(w.id, 96), pop: 1 }));
+    const list = [good.length ? pickOne(good) : pickOne(all)]; while (list.length < 3) { const w = this.rnd() < 0.12 && good.length ? pickOne(good) : pickOne(bad.length ? bad : all); if (!list.includes(w)) list.push(w); }
+    this.cards = shuffleWith(list, this.rnd).map(w => ({ w, pic: wearThumb(w.id, 96), pop: 1 })); this.clock = PICK;
   }
   layout() { const { run } = this; this.cy = -run.bot - 90; this.cw = Math.min(118, (run.fw - 30) / 3); }
   resize() { this.layout(); }
@@ -40,17 +40,21 @@ class Play {
   move() {}
   down(x, y) {
     if (this.stars || this.walk) return;
-    const i = this.cards.findIndex((k, n) => Math.abs(x - (n - 1) * this.cw) < this.cw / 2 && Math.abs(y - this.cy) < this.cw / 2 + 10); if (i < 0) return;
+    const i = this.cards.findIndex((k, n) => Math.abs(x - (n - 1) * this.cw) < this.cw / 2 && Math.abs(y - this.cy) < this.cw / 2 + 10); if (i < 0) return; this.choose(i);
+  }
+  /** Nimmt eine Karte. Läuft die Zeit ab, nimmt das Capy irgendeine. */
+  choose(i) {
     const w = this.cards[i].w; this.outfit[w.slot] = w.id; play('pop'); this.run.fx.stars((i - 1) * this.cw, this.cy, 5, 80);
     if (++this.slot < SLOTS.length) this.deal(); else { this.cards = []; this.walk = 0.01; play('whoosh'); }
   }
   judge() {
     const items = Object.values(this.outfit).map(id => WEAR[id]), hits = items.filter(w => fits(this.motto, w)).length;
-    const n = clamp(1 + hits + (hits === SLOTS.length ? 1 : 0) - (hits === 0 ? 1 : 0), 1, 5); this.stars = { n, t: 0 }; this.total += n; this.run.set(this.total); play(n >= 4 ? 'level' : 'yay');
+    const n = clamp(hits + (hits === SLOTS.length ? 1 : 0), 1, 5); this.stars = { n, t: 0 }; this.total += n; this.run.set(this.total); play(n >= 4 ? 'level' : 'yay');
     if (n === 5) this.run.fx.confetti(-this.run.w / 2, this.run.w / 2, -this.run.h + 60, 50);
   }
   update(dt) {
     this.t += dt; for (const k of this.cards) k.pop = Math.max(0, k.pop - dt * 4);
+    if (this.cards.length && !this.walk && !this.stars) { this.clock -= dt; this.run.time(Math.max(0, this.clock / PICK)); if (this.clock <= 0) { play('no'); this.choose(Math.floor(this.rnd() * this.cards.length)); } }
     if (this.walk) { this.walk += dt; if (this.walk > 2.2 && !this.stars) this.judge(); }
     if (this.stars) { this.stars.t += dt; if (this.stars.t > 2.2) { if (++this.round >= ROUNDS) { this.stars = null; this.walk = 0; this.run.end(); } else this.newRound(); } }
   }
@@ -66,8 +70,8 @@ class Play {
 }
 
 export const modenschau = {
-  name: 'Modenschau', unit: 'Sterne', short: 'Lauf über den Laufsteg!', lives: 0, timed: false, Play,
-  how: 'Jede Woche gibt es ein neues Motto. Wähl für Kopf, Gesicht, Kleidung und Rücken je ein Teil. Was zum Motto passt, bringt der Jury mehr Sterne. Drei Runden, höchstens 15 Sterne.',
+  name: 'Modenschau', unit: 'Sterne', short: 'Lauf über den Laufsteg!', lives: 0, timed: true, Play,
+  how: 'Jede Woche gibt es ein neues Motto. Wähl für Kopf, Gesicht, Kleidung und Rücken je ein Teil. Was zum Motto passt, bringt der Jury mehr Sterne. Für jede Wahl hast du nur ein paar Sekunden. Drei Runden, höchstens 15 Sterne.',
   thumb(c, w, h) {
     c.fillStyle = '#ffd6e8'; c.fillRect(0, 0, w, h); c.fillStyle = '#c98a4a'; c.fillRect(0, 88, w, 16);
     at(c, 90, 92, () => { c.scale(0.26, 0.26); drawCapy(c, { fur: 'erdbeer', outfit: { hat: 'krone', neck: 'perlen' } }, { eyes: 'happy', open: 0.5 }); });

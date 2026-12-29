@@ -20,7 +20,7 @@ class Play {
   get n() { return this.pile.length - 1; }
   /** Bei den ersten Capybaras macht die eigene Bande mit, danach kommen Freunde. */
   hang() { if (!this.next.length) this.next = shuffle(Object.keys(FUR)); const own = this.run.band.filter(c => c.id !== this.run.capy.id)[this.n]; this.cur = { fur: own ? lookKey(own) : this.next.pop(), flip: Math.random() < 0.5 ? -1 : 1 }; this.phase = rand() < 0.5 ? 0 : Math.PI; this.ready = 0; }
-  get speed() { return 1.7 + Math.min(1.9, this.n * 0.075); } get reach() { return Math.min(this.run.fw / 2 - 66, 112 + this.n * 3); }
+  get speed() { return 2.2 + Math.min(2.6, this.n * 0.11); } get reach() { return Math.min(this.run.fw / 2 - 66, 112 + this.n * 3); }
   topY() { return this.floor - this.pile.length * HIGH + this.cam; }
   sway(i) { return Math.sin(this.t * 1.35) * Math.min(1, this.n / 14) * 15 * Math.pow((i + 1) / this.pile.length, 1.6) + Math.sin(this.t * 13) * this.wob * (i / this.pile.length) * 8; }
   hook() { const a = Math.sin(this.phase) * this.reach; return [a, -this.run.h + this.run.top + 78 + Math.abs(Math.sin(this.phase)) * -12]; }
@@ -35,7 +35,7 @@ class Play {
       l.v += 2100 * dt; l.y += l.v * dt; const top = this.topY(), i = this.pile.length - 1, tx = this.pile[i].x + this.sway(i);
       if (l.y >= top && !l.miss) {
         const dx = l.x - tx, off = Math.abs(dx);
-        if (off < WIDE * 0.56) { const perfect = off < 11; if (perfect) this.combo++; else this.combo = 0; this.pile[i].face = 'happy'; this.pile[i].tw = 1; this.pile.push({ x: perfect ? this.pile[i].x : this.pile[i].x + dx, fur: l.fur, flip: l.flip, face: 'happy', tw: 1 }); this.loose = null; this.wob = Math.min(1, off / 60); run.add(1); play('land'); this.cheer(perfect, off, l.x, top); this.hang(); }
+        if (off < WIDE * 0.46) { const perfect = off < 8; if (perfect) this.combo++; else this.combo = 0; this.pile[i].face = 'happy'; this.pile[i].tw = 1; this.pile.push({ x: perfect ? this.pile[i].x : this.pile[i].x + dx, fur: l.fur, flip: l.flip, face: 'happy', tw: 1 }); this.loose = null; this.wob = Math.min(1, off / 60); run.add(1); play('land'); this.cheer(perfect, off, l.x, top); this.hang(); }
         else { l.miss = true; l.vx = Math.sign(dx) * 170; l.vr = Math.sign(dx) * 4; l.v = -260; l.rot = 0; play('hurt'); this.combo = 0; }
       } else if (l.miss) { l.x += l.vx * dt; l.rot += l.vr * dt; if (l.y > 160) { this.loose = null; run.fx.word('Ups!', clamp(l.x, -120, 120), -120, { size: 44, col: '#fff' }); run.shake(6); run.hurt(); if (!run.over) this.hang(); } }
     }
@@ -59,7 +59,7 @@ class Play {
 }
 
 export const turm = {
-  name: 'Capy-Turm', unit: 'Capys', short: 'Stapel sie hoch!', lives: 3, Play,
+  name: 'Capy-Turm', unit: 'Capys', short: 'Stapel sie hoch!', lives: 2, Play,
   how: 'Tipp auf den Bildschirm, wenn das Capybara genau über dem Turm schaukelt.',
   thumb(c, w, h) {
     const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#7a8be0'); g.addColorStop(1, '#ffc9a8'); c.fillStyle = g; c.fillRect(0, 0, w, h); at(c, 34, 40, () => flat(c, cloud, '#fff', 0.8), 0, 0.5); at(c, 152, 62, () => flat(c, cloud, '#fff', 0.8), 0, 0.42);

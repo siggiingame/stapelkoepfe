@@ -6,7 +6,7 @@ import { seeded, shuffleWith } from './kit.js';
 /* ---------- Badeperlen sortieren ---------- */
 
 export const TUBE = 4;
-export const perlenSize = level => ({ colors: Math.min(3 + Math.floor((level - 1) / 2), 10), empty: 2 });
+export const perlenSize = level => ({ colors: Math.min(5 + Math.floor((level - 1) / 2), 10), empty: 2 });
 export const pourable = (from, to) => from.length > 0 && to.length < TUBE && (!to.length || to[to.length - 1] === from[from.length - 1]);
 /** Gießt die oberen Perlen gleicher Farbe um, so viele hineinpassen. Gibt zurück, wie viele es waren. */
 export function pour(tubes, a, b) {
@@ -46,7 +46,7 @@ export function perlenLevel(seed, level) {
 /* ---------- Pfeil-Flucht ---------- */
 
 export const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
-export const pfeileSize = level => ({ cols: Math.min(4 + Math.floor(level / 3), 8), rows: Math.min(5 + Math.floor(level / 2), 11) });
+export const pfeileSize = level => ({ cols: Math.min(5 + Math.floor(level / 2), 8), rows: Math.min(6 + Math.floor(level / 2), 11) });
 /** Ist der Weg aus dem Feld frei? */
 export function clearPath(grid, cols, rows, x, y, d) {
   const [dx, dy] = DIRS[d]; for (let i = x + dx, j = y + dy; i >= 0 && j >= 0 && i < cols && j < rows; i += dx, j += dy) if (grid[j * cols + i] >= 0) return false; return true;
@@ -54,7 +54,7 @@ export function clearPath(grid, cols, rows, x, y, d) {
 /** Setzt die Pfeile so, dass jeder beim Setzen freie Bahn hat. Rückwärts weggetippt geht es also immer auf. */
 export function pfeileLevel(seed, level) {
   const { cols, rows } = pfeileSize(level), rnd = seeded(seed), grid = new Array(cols * rows).fill(-1), order = [];
-  const fill = Math.min(0.92, 0.62 + level * 0.02);
+  const fill = Math.min(0.95, 0.74 + level * 0.025);
   for (const cell of shuffleWith([...grid.keys()], rnd)) {
     if (rnd() > fill) continue; const x = cell % cols, y = Math.floor(cell / cols);
     const ok = shuffleWith([0, 1, 2, 3], rnd).filter(d => clearPath(grid, cols, rows, x, y, d)); if (!ok.length) continue;
@@ -68,7 +68,7 @@ export function pfeileLevel(seed, level) {
 
 /** Ein Stapel aus Ebenen. Jede Kachel ist 2 mal 2 halbe Felder groß. */
 export function stackLayout(level, rnd, wide = 6, tall = 7) {
-  const tiles = [], layers = Math.min(1 + Math.floor((level + 1) / 3), 4);
+  const tiles = [], layers = Math.min(2 + Math.floor(level / 2), 5);
   for (let l = 0; l < layers; l++) {
     const w = Math.max(2, wide - l), h = Math.max(2, tall - l), ox = l, oy = l;
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
@@ -92,7 +92,7 @@ export function stackLevel(seed, level, k, kinds) {
   for (let i = 0; ; i++) {
     const rnd = seeded(seed + i * 977), tiles = stackLayout(level, rnd);
     while (tiles.length % k) { const top = tiles.filter(t => isFree(t, tiles, false)).sort((a, b) => b.l - a.l)[0]; tiles.splice(tiles.indexOf(top), 1); }
-    const n = Math.min(kinds, 4 + level), order = []; let ok = true, g = 0;
+    const n = Math.min(kinds, 6 + level * 2), order = []; let ok = true, g = 0;
     while (tiles.some(t => !t.gone)) {
       const pick = [];
       if (k === 2) { const free = shuffleWith(tiles.filter(t => isFree(t, tiles, true)), rnd); if (free.length < 2) { ok = false; break; } pick.push(free[0], free[1]); }

@@ -61,13 +61,14 @@ test('Rätsel zahlen nur, wenn sie geschafft sind; das Tagesrätsel einmal am Ta
   assert.ok(!S.dailyOpen(s, 'kroko'), 'nur für Rätsel');
 });
 
-test('Riesensocke: die Bande wäscht sie über die Woche, Belohnung einmal', () => {
+test('Riesensocke: die Bande wäscht sie über die Woche, Belohnung einmal', async () => {
+  const { SOCK_HP } = await import('../js/games/socke.js');
   const s = S.newGame(T0); S.adopt(s, { name: 'Pip', fur: 'klassisch' }, T0); const c = S.active(s); s.t = T0;
-  assert.equal(S.bossOf(s).hp, 2400); S.finishGame(s, c, 'socke', 900); assert.equal(s.boss.hp, 1500);
-  const back = S.restore(JSON.parse(JSON.stringify(s)), T0); assert.equal(back.boss.hp, 1500, 'bleibt gespeichert');
-  S.finishGame(s, c, 'socke', 900); const r = S.finishGame(s, c, 'socke', 900); assert.ok(s.boss.done && !s.boss.hp); assert.ok(r.coins >= S.BOSS_COINS * 0.5, 'große Belohnung');
+  assert.equal(S.bossOf(s).hp, SOCK_HP); S.finishGame(s, c, 'socke', 900); assert.equal(s.boss.hp, SOCK_HP - 900);
+  const back = S.restore(JSON.parse(JSON.stringify(s)), T0); assert.equal(back.boss.hp, SOCK_HP - 900, 'bleibt gespeichert');
+  let r; while (!s.boss.done) r = S.finishGame(s, c, 'socke', 900); assert.ok(!s.boss.hp); assert.ok(r.coins >= S.BOSS_COINS * 0.5, 'große Belohnung');
   const again = S.finishGame(s, c, 'socke', 900); assert.ok(again.coins < S.BOSS_COINS, 'nur einmal');
-  s.t = T0 + 8 * DAY; assert.equal(S.bossOf(s).hp, 2400, 'neue Woche, neue Socke');
+  s.t = T0 + 8 * DAY; assert.equal(S.bossOf(s).hp, SOCK_HP, 'neue Woche, neue Socke');
 });
 
 test('alle 14 Spiele zahlen fair und lassen sich nicht ausnutzen', () => {

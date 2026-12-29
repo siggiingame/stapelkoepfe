@@ -277,6 +277,7 @@ const app = {
     this.stage.stop(); $('ui').hidden = true; musicMode('game');
     startGame(id, $('game'), { capy: c, band: this.s.capys, place: this.s.place, best: this.s.best[id] || 0,
       finish: (score, bonus, extra) => { const r = S.finishGame(this.s, c, id, score, bonus, extra); this.save(); return r; },
+      top: () => friends?.book?.top(id, this.s.best[id] || 0) || [],
       dailyOpen: () => S.dailyOpen(this.s, id, Date.now()), boss: () => ({ ...S.bossOf(this.s, Date.now()) }),
       again: () => S.canPlay(c),
       quit: r => { $('ui').hidden = false; musicMode('home'); this.enter('spiele'); this.stage.resize(); this.stage.start(); for (const x of r) this.done(x); this.refresh(); if (r.length) this.pay(); if (!S.canPlay(c)) tooTired(c); } });

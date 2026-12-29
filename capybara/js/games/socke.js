@@ -4,8 +4,8 @@ import { INK, P, E, R, ink, line, flat, inside, at, cel, starPath, clamp, rand, 
 import { drawCapy } from '../capy.js';
 import { play } from '../sound.js';
 
-export const SOCK_HP = 2400;
-const TIME = 30;
+export const SOCK_HP = 4200;
+const TIME = 25;
 function sock(c, t, hurt, dirt) {
   const w = Math.sin(t * 3) * 6;
   const p = P(`M-60 -200 C-62 -120 -64 -60 -70 -20 C-80 40 -40 80 20 80 C90 80 130 50 130 10 C130 -24 100 -40 60 -44 C58 -100 ${60 + w} -160 ${62 + w} -200Z`);

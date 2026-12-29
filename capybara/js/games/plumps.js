@@ -5,7 +5,7 @@ import { coatOf } from '../coat.js';
 import { play } from '../sound.js';
 
 const FURS = ['vanille', 'honig', 'erdbeer', 'minze', 'himmel', 'klassisch', 'nebel', 'schoko', 'lavendel', 'galaxie'];
-const RAD = FURS.map((_, i) => 17 + i * 8.5), VALUE = FURS.map((_, i) => (i + 1) * (i + 2) / 2), DROP = 4, G = 1500;
+const RAD = FURS.map((_, i) => 17 + i * 8.5), VALUE = FURS.map((_, i) => (i + 1) * (i + 2) / 2), DROP = 5, G = 1500;
 
 /** Ein rundes Capy, von vorne. r ist der Radius. */
 function ball(c, fur, r, happy) {
@@ -23,7 +23,7 @@ class Play {
     const s = run.u * run.d; this.pics = FURS.map((f, i) => [sprite(RAD[i] * 2 + 12, RAD[i] * 2 + 30, s, c => ball(c, f, RAD[i], false), RAD[i] + 6, RAD[i] + 22), sprite(RAD[i] * 2 + 12, RAD[i] * 2 + 30, s, c => ball(c, f, RAD[i], true), RAD[i] + 6, RAD[i] + 22)]);
     this.layout();
   }
-  pickLv() { return Math.floor(Math.random() * Math.min(DROP, 2 + this.best)); }
+  pickLv() { return Math.floor(Math.random() * Math.min(DROP, 3 + this.best)); }
   layout() { const { run } = this; this.hw = Math.min(run.fw / 2 - 14, 200); this.floor = -run.bot - 36; this.top = Math.max(-run.h + run.top + 120, this.floor - 560); this.line = this.top + 40; }
   resize() { this.layout(); for (const b of this.balls) b.x = clamp(b.x, -this.hw + b.r, this.hw - b.r); }
   paint(c) {
@@ -55,7 +55,7 @@ class Play {
     for (const b of this.balls) { b.age += dt; b.joy = Math.max(0, b.joy - dt); }
     const high = this.balls.some(b => b.age > 1.2 && b.y - b.r < this.line && Math.abs(b.vy) < 120);
     this.danger = high ? this.danger + dt : Math.max(0, this.danger - dt * 2);
-    if (this.danger > 2.2 && !this.over) { this.over = true; play('over'); this.run.fx.word('Die Quelle ist voll!', 0, -this.run.h / 2, { size: 38, life: 1.2 }); this.run.end(); }
+    if (this.danger > 1.3 && !this.over) { this.over = true; play('over'); this.run.fx.word('Die Quelle ist voll!', 0, -this.run.h / 2, { size: 38, life: 1.2 }); this.run.end(); }
   }
   merge(a, b) {
     a.gone = b.gone = true; const lv = a.lv + 1, x = (a.x + b.x) / 2, y = (a.y + b.y) / 2;

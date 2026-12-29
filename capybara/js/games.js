@@ -68,7 +68,7 @@ class Run {
   go() { this.playing = this.going = true; }
   reset() {
     // Rätsel: jede Stufe ist ein fester, lösbarer Aufbau. Das Tagesrätsel ist für alle am selben Tag gleich.
-    if (this.spec.puzzle) { this.level = this.daily ? Math.min(12, 3 + Math.floor((this.best || 0) / 3)) : (this.best || 0) + 1; this.seed = this.daily ? daySeed(Date.now(), this.spec.name) : this.level * 7919 + this.spec.name.length; this.solved = false; }
+    if (this.spec.puzzle) { this.level = this.daily ? Math.min(16, 5 + Math.floor((this.best || 0) / 2)) : (this.best || 0) + 1; this.seed = this.daily ? daySeed(Date.now(), this.spec.name) : this.level * 7919 + this.spec.name.length; this.solved = false; }
     this.score = 0; this.bonus = 0; this.lives = this.spec.lives; this.over = false; this.quake = 0; this.fx.clear(); this.g = new this.spec.Play(this); this.paint(); this.show(); if (this.spec.timed) this.time(1);
   }
   paint() { const c = this.back.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.back.width, this.back.height); this.frameOf(c); this.g.paint(c); }
@@ -92,12 +92,19 @@ class Run {
     requestAnimationFrame(t => this.frame(t));
   }
 
+  /** Rangliste unter Freunden: die besten fünf und, falls weiter unten, man selbst. Ohne Freunde mit Rekord nichts. */
+  board() {
+    const list = this.ctx.top?.() || []; if (!list.some(x => !x.me)) return null;
+    const me = list.findIndex(x => x.me), rows = list.slice(0, 5).map((x, i) => [i, x]); if (me >= 5) rows.push([me, list[me]]);
+    const val = x => this.spec.puzzle ? `Stufe ${x.score}` : `${x.score}`;
+    return h('div', { class: 'ranks' }, h('h3', { text: 'Rangliste mit Freunden' }), h('ol', {}, rows.map(([i, x]) => h('li', { class: x.me ? 'me' : null }, h('span', { class: 'rank', text: `${i + 1}.` }), h('span', { class: 'who', text: x.me ? `${x.name} (du)` : x.name }), h('b', { text: val(x) })))));
+  }
   intro() {
     if (this.spec.puzzle) return this.puzzleIntro();
-    const go = () => { close(); play('yay'); this.go(); }; pop(this.spec.name, [h('h2', { text: this.spec.name }), h('p', { text: this.spec.how }), this.best ? h('p', { class: 'note', text: `Dein Rekord: ${this.best} ${this.spec.unit}` }) : null, h('div', { class: 'row' }, h('button', { class: 'btn pale', onclick: () => { close(); this.quit(); } }, 'Zurück'), h('button', { class: 'btn green', onclick: go }, 'Los!'))], { locked: true }); }
+    const go = () => { close(); play('yay'); this.go(); }; pop(this.spec.name, [h('h2', { text: this.spec.name }), h('p', { text: this.spec.how }), this.best ? h('p', { class: 'note', text: `Dein Rekord: ${this.best} ${this.spec.unit}` }) : null, this.board(), h('div', { class: 'row' }, h('button', { class: 'btn pale', onclick: () => { close(); this.quit(); } }, 'Zurück'), h('button', { class: 'btn green', onclick: go }, 'Los!'))], { locked: true }); }
   puzzleIntro() {
     const go = daily => { close(); play('yay'); this.daily = daily; this.reset(); this.go(); }, next = (this.best || 0) + 1;
-    pop(this.spec.name, [h('h2', { text: this.spec.name }), h('p', { text: this.spec.how }), h('p', { class: 'note', text: this.best ? `Geschafft bis Stufe ${this.best}` : 'Die Stufen werden nach und nach schwerer.' }),
+    pop(this.spec.name, [h('h2', { text: this.spec.name }), h('p', { text: this.spec.how }), h('p', { class: 'note', text: this.best ? `Geschafft bis Stufe ${this.best}` : 'Die Stufen werden nach und nach schwerer.' }), this.board(),
       h('div', { class: 'row' }, h('button', { class: 'btn pale', onclick: () => { close(); this.quit(); } }, 'Zurück'), this.ctx.dailyOpen?.() ? h('button', { class: 'btn', onclick: () => go(true) }, 'Tagesrätsel') : null, h('button', { class: 'btn green', onclick: () => go(false) }, `Stufe ${next}`))], { locked: true });
   }
   pause() { if (!this.playing || this.over) return; this.playing = false; pop('Pause', [h('h2', { text: 'Pause' }), h('div', { class: 'row' }, h('button', { class: 'btn pale', onclick: () => { close(); if (this.score > 0) this.result(); else this.quit(); } }, 'Beenden'), h('button', { class: 'btn green', onclick: () => { close(); this.playing = true; } }, 'Weiter'))], { locked: true }); }
@@ -106,13 +113,13 @@ class Run {
     const r = this.ctx.finish(this.score, this.bonus); this.results.push(r); if (r.record) this.best = this.score; play(r.record ? 'level' : 'yay'); if (r.record) this.fx.confetti(-this.w / 2, this.w / 2, -this.h + 40, 70);
     const n = this.score, u = this.spec.unit === 'Capys' && n === 1 ? 'Capy' : this.spec.unit === 'Paare' && n === 1 ? 'Paar' : this.spec.unit === 'Punkte' && n === 1 ? 'Punkt' : this.spec.unit;
     pop('Ergebnis', [h('h2', { text: r.record ? 'Super gemacht!' : n ? 'Gut gespielt!' : 'Beim nächsten Mal!' }), h('div', { class: 'big', text: n + (this.spec.suffix || '') }), this.spec.suffix ? null : h('p', { text: u }), r.record ? h('div', { class: 'record', text: 'Neuer Rekord!' }) : this.best ? h('p', { class: 'note', text: `Rekord: ${this.best}` }) : null, h('div', { class: 'reward' }, ico('coin'), `+${r.coins}`), r.less ? h('p', { class: 'note', text: 'Heute gab es schon viele Münzen aus Spielen. Morgen gibt es wieder mehr.' }) : null,
-      h('div', { class: 'row' }, h('button', { class: 'btn pale', onclick: () => { close(); this.quit(); } }, 'Fertig'), this.ctx.again() ? h('button', { class: 'btn green', onclick: () => { close(); this.reset(); this.go(); play('tap'); } }, 'Nochmal') : null)], { locked: true });
+      this.board(), h('div', { class: 'row' }, h('button', { class: 'btn pale', onclick: () => { close(); this.quit(); } }, 'Fertig'), this.ctx.again() ? h('button', { class: 'btn green', onclick: () => { close(); this.reset(); this.go(); play('tap'); } }, 'Nochmal') : null)], { locked: true });
   }
   puzzleResult() {
     const r = this.ctx.finish(this.score, this.bonus, { daily: this.daily && this.solved }); this.results.push(r); if (r.record) this.best = this.score; play(this.solved ? 'level' : 'no');
     const title = this.solved ? (this.daily ? 'Tagesrätsel gelöst!' : `Stufe ${this.level} geschafft!`) : 'Fast geschafft!';
     pop('Ergebnis', [h('h2', { text: title }), this.solved ? h('div', { class: 'reward' }, ico('coin'), `+${r.coins}`) : h('p', { text: 'Versuch es gleich nochmal. Die Stufe bleibt gleich.' }), r.less ? h('p', { class: 'note', text: 'Heute gab es schon viele Münzen aus Spielen. Morgen gibt es wieder mehr.' }) : null,
-      h('div', { class: 'row' }, h('button', { class: 'btn pale', onclick: () => { close(); this.quit(); } }, 'Fertig'), this.ctx.again() ? h('button', { class: 'btn green', onclick: () => { close(); this.daily = false; this.reset(); this.go(); play('tap'); } }, this.solved ? `Stufe ${(this.best || 0) + 1}` : 'Nochmal') : null)], { locked: true });
+      this.board(), h('div', { class: 'row' }, h('button', { class: 'btn pale', onclick: () => { close(); this.quit(); } }, 'Fertig'), this.ctx.again() ? h('button', { class: 'btn green', onclick: () => { close(); this.daily = false; this.reset(); this.go(); play('tap'); } }, this.solved ? `Stufe ${(this.best || 0) + 1}` : 'Nochmal') : null)], { locked: true });
   }
   quit() { this.live = false; this.playing = false; this.ro.disconnect(); removeEventListener('keydown', this.keys); removeEventListener('keyup', this.keys); this.root.hidden = true; this.root.replaceChildren(); run = null; this.ctx.quit(this.results); }
 }

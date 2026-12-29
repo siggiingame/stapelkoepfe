@@ -521,3 +521,12 @@ dialog::backdrop { background: rgba(45, 24, 40, .5); animation: fade .2s; }
 .finds.two { display: flex; justify-content: center; gap: 18px; }
 .photoside .chips .chip { flex: 0 0 auto; padding: 0 10px; }
 @media (orientation: landscape) and (max-height: 560px) { .welcome { grid-template-columns: auto minmax(0, 1fr); align-items: center; } }
+
+/* Rangliste mit Freunden */
+.ranks { width: 100%; text-align: left; }
+.ranks h3 { font: 400 17px/1.1 var(--title); margin: 2px 0 4px; text-align: center; }
+.ranks ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.ranks li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 6px; align-items: center; padding: 4px 10px; background: #fff; border: 2px solid var(--edge); border-radius: 12px; font: 800 14px/1.2 "Nunito", sans-serif; }
+.ranks li.me { border-color: var(--ink); background: #ffe9a0; }
+.ranks .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ranks li:first-child .rank { color: #e8a317; }
