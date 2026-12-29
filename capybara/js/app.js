@@ -450,21 +450,21 @@ function testBuzz(run) {
 
 /** Spielstand als Code sichern oder einen Code einfügen, zum Beispiel von Safari in die App auf dem Home-Bildschirm. */
 function moveSheet() {
-  const s = app.s; S.tick(s, Date.now()); write(s);
+  S.tick(app.s, Date.now()); write(app.s);
   const friendsRaw = () => { try { return JSON.parse(localStorage.getItem('capybande-freunde')); } catch { return null; } };
   const hasFriends = !!friendsRaw()?.name, take = h('input', { type: 'checkbox', checked: hasFriends });
-  const code = () => packSave(s, take.checked ? friendsRaw() : null);
+  const code = () => packSave(app.s, take.checked ? friendsRaw() : null);
   const copy = h('button', { class: 'btn green', onclick: async () => { play('tap'); try { await navigator.clipboard.writeText(code()); toast('Code kopiert. Füg ihn auf dem anderen Gerät unter „Spielstand übertragen“ ein.', 'check', 3600); } catch { area.value = code(); area.select(); toast('Kopieren ging nicht. Der Code steht unten im Feld, halte den Finger darauf und wähle Kopieren.', 'share', 4200); } } }, ico('check'), 'Code kopieren');
   const file = h('button', { class: 'btn pale', onclick: async () => { play('tap'); const day = new Date().toISOString().slice(0, 10); await keep(new File([code()], `capybande-spielstand-${day}.txt`, { type: 'text/plain' })); } }, ico('share'), 'Als Datei');
   const area = h('textarea', { class: 'field code', rows: 4, placeholder: 'Code hier einfügen', 'aria-label': 'Code zum Einfügen', autocomplete: 'off', autocorrect: 'off', autocapitalize: 'none', spellcheck: 'false' }), error = h('p', { class: 'error', role: 'alert', hidden: true });
-  const pick = h('input', { type: 'file', accept: '.txt,text/plain,application/json', hidden: true, onchange: async () => { const f = pick.files?.[0]; if (f) { area.value = await f.text(); use(); } } });
+  const pick = h('input', { type: 'file', accept: '.txt,text/plain,application/json', hidden: true, onchange: async () => { const f = pick.files?.[0]; pick.value = ''; if (!f) return; try { area.value = await f.text(); } catch { area.value = ''; } use(); } });
   const use = () => {
     error.hidden = true; let got; try { got = unpackSave(area.value, Date.now()); } catch (e) { error.textContent = e.message; error.hidden = false; play('no'); return; }
     const names = got.s.capys.map(c => c.name).slice(0, 3).join(', ') + (got.s.capys.length > 3 ? ' und mehr' : '');
     pop('Einfügen', [h('h2', { text: 'Diesen Spielstand nehmen?' }), h('p', { text: `Stufe ${got.s.level}, ${got.s.coins} Münzen, ${got.s.capys.length} ${got.s.capys.length === 1 ? 'Capybara' : 'Capybaras'}: ${names}.${got.f ? ' Dein Freundesname und deine Freunde kommen mit.' : ''}` }),
       h('p', { class: 'note', text: 'Dein jetziger Spielstand auf diesem Gerät wird dabei ersetzt.' }),
       h('div', { class: 'row' }, h('button', { class: 'btn pale', onclick: () => moveSheet() }, 'Zurück'), h('button', { class: 'btn green', onclick: () => {
-        friends?.book?.stop(); app.s = got.s; app.s.t = Date.now(); write(app.s); try { if (got.f) localStorage.setItem('capybande-freunde', JSON.stringify(got.f)); } catch { /* kein Platz */ }
+        if (friends?.book) { friends.book.stop(); friends.book.save = () => {}; } late = null; app.s = got.s; app.s.t = Date.now(); write(app.s); try { if (got.f) localStorage.setItem('capybande-freunde', JSON.stringify(got.f)); } catch { /* kein Platz */ }
         play('yay'); close(); toast('Spielstand übernommen. Capybande startet neu.', 'check', 2000); setTimeout(() => location.reload(), 900);
       } }, 'Ja, übernehmen'))]);
   };

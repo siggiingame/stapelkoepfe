@@ -25,3 +25,11 @@ test('Übertragen: Code mit Zeilenumbrüchen oder Text drumherum geht, Unsinn gi
   assert.equal(unpackSave(JSON.stringify(game()), T0).s.coins, 1234, 'roher Spielstand geht auch');
   for (const bad of ['', '   ', 'hallo', 'CAPYBANDE1:@@@', 'CAPYBANDE1:' + btoa('{"s":{}}'), JSON.stringify({ capys: [] })]) assert.throws(() => unpackSave(bad, T0), /./, bad);
 });
+
+test('Übertragen: Leerzeichen in Namen bleiben, Text hinter dem Code stört nicht', () => {
+  const s = game(); s.capys[0].name = 'Kleine Mochi';
+  assert.equal(unpackSave(JSON.stringify(s), T0).s.capys[0].name, 'Kleine Mochi', 'roher Spielstand behält Leerzeichen');
+  assert.equal(unpackSave(JSON.stringify(s), T0).s.player, 'Flauschbohne 27');
+  assert.equal(unpackSave(`${packSave(s)}\nViel Spaß damit!`, T0).s.capys[0].name, 'Kleine Mochi');
+  assert.equal(unpackSave(`${packSave(s)} danke`, T0).s.coins, 1234);
+});
