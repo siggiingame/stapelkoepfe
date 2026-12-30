@@ -69,6 +69,8 @@ export function checkNeeds(s, now) {
     for (const [stat, spec] of Object.entries(NEEDS)) {
       const id = `${stat}:${c.id}`, level = stat === 'energy' && c.sleeping ? 0 : levelOf(c[stat]);
       if (!level) { if (c[stat] >= LOW) delete c.told[stat]; if (drop(s, id)) gone.push(id); continue; }
+      // Etwas gepflegt, aber noch nicht genug: Die dringende Meldung stimmt nicht mehr.
+      if (level < (c.told[stat] || 0) && drop(s, id)) gone.push(id);
       if (level <= (c.told[stat] || 0)) continue; c.told[stat] = level; if (!wants(s, spec.kind)) continue;
       fresh.push({ ...push(s, { id, kind: spec.kind, t: now, title: c.name, text: wording(c.name, stat, level).text, go: `${spec.go}:${c.id}`, capy: c.id, stat }), emoji: wording(c.name, stat, level).emoji });
     }

@@ -31,7 +31,7 @@ export class Center {
   tag({ id, kind, pk }) { const b = pk && this.app.friends?.book, name = b && (b.mate(pk) || b.asks.find(a => a.pk === pk))?.name; return name ? `${kind}:${name.toLowerCase()}` : id; }
   /** Schaut nach den Bedürfnissen. Läuft oft, meldet aber jede Schwelle nur einmal. */
   check() {
-    const { app } = this; if (!app.s.capys.length) return; const { fresh, gone } = N.checkNeeds(app.s, Date.now()); if (!fresh.length && !gone.length) return; for (const id of gone) unnotify(id); this.changed();
+    const { app } = this; if (!app.s.capys.length) return; const { fresh, gone } = N.checkNeeds(app.s, Date.now()); if (!fresh.length && !gone.length) return; for (const id of gone) unnotify(id); this.changed(); app.plan?.();
     if (!fresh.length) return; if (document.hidden) { if (!push.on) for (const m of fresh) this.device(m); return; } if (gameOpen() || dialogOpen()) return;
     if (fresh.length > 1) toast(`${fresh.length} neue Mitteilungen in der Glocke`, 'bell', 3000); else toast(fresh[0].text, N.KINDS[fresh[0].kind].sym, 3400);
   }

@@ -77,6 +77,16 @@ test('Wer zu lange weg ist, hält die anderen nicht auf', async t => {
   while (a.arena.match.table.st.turn === a.arena.match.seat) a.arena.play(a.arena.match.table.rules.moves(a.arena.match.table.st)[0]); assert.equal(a.arena.skip(), false, 'noch da'); clock.t += 60e3; assert.equal(a.arena.skip(), true); const r = a.arena.match.table.result(a.arena.match.seat); assert.equal(r.place, 0); assert.ok(r.forfeit);
 });
 
+test('Neuladen zählt keinen Sieg doppelt, Unentschieden bleiben stehen, und der alte Tisch erfährt vom Weggehen', async t => {
+  const { ps: [a, b, c] } = await world(t, ['anna', 'ben', 'carl']); const both = [a, b]; a.arena.invite(b.pk, 'ttt'); await until(() => b.arena.asked.size, 'Einladung'); await b.arena.accept(a.pk); await until(() => both.every(p => p.arena.match?.table.ready), 'Start');
+  const round = async cells => { for (const i of cells) { const p = both.find(q => q.arena.match.seat === a.arena.match.table.st.turn), ply = p.arena.match.table.st.ply; assert.ok(p.arena.play(i)); await until(() => both.every(q => q.arena.match.table.st.ply > ply), 'Zug'); } };
+  const again = async () => { const r = a.arena.match.round; a.arena.rematch(); b.arena.rematch(); await until(() => both.every(p => p.arena.match.round === r + 1 && p.arena.match.table.ready), 'Revanche'); };
+  const draw = [0, 1, 2, 4, 3, 5, 7, 6, 8]; await round(draw); await again(); await round(draw); assert.equal(a.arena.match.draws, 2); await again(); const first = a.arena.match.table.first; await round([0, 3, 1, 4, 2]); assert.equal(a.arena.match.wins[first], 1);
+  a.arena.send(a.arena.match); await a.arena.out; a.kill(); await a.boot(); await until(() => a.arena.match?.table.over, 'wieder da'); assert.equal(a.arena.match.wins[first], 1, 'nicht doppelt'); assert.equal(a.arena.match.draws, 2);
+  c.arena.invite(a.pk, 'ttt'); await until(() => a.arena.asked.size, 'andere Einladung'); await a.arena.accept(c.pk); await until(() => a.arena.match?.roster.some(p => p.pk === c.pk), 'neue Partie'); await until(() => b.arena.match.table.sheets[1 - b.arena.match.seat].re === -1, 'b weiß Bescheid');
+  a.arena.end(); assert.equal(a.arena.mine.length, 0, 'keine alten Zettel');
+});
+
 test('Fremde kommen an keine Partie, und auf den Servern ist nichts lesbar', async t => {
   const { ps: [a, b, c], relays } = await world(t, ['anna', 'ben', 'cleo']); a.arena.invite(b.pk, 'ttt'); await until(() => b.arena.asked.size); await b.arena.accept(a.pk); await until(() => a.arena.match?.table.ready && b.arena.match?.table.ready); const m = a.arena.match;
   const ev = await crypt.sign(c.book.b, { kind: 34785, at: Math.floor(T0 / 1000) + 50, tags: [['d', m.d]], content: await crypt.seal(await m.key(), { c: 'a'.repeat(64), q: 1 }) }); a.arena.arrive(ev); await a.arena.line; assert.ok(!m.table.over);

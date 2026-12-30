@@ -25,6 +25,10 @@ test('Keine Wiederholung, bis sich der Wert erholt hat', () => {
   s.capys[0].food = 25; assert.equal(N.checkNeeds(s, NOON + 10 * H).fresh.length, 1, 'danach darf sie wieder kommen');
 });
 
+test('Etwas Pflege nimmt die dringende Meldung weg, ohne neu zu melden', () => {
+  const s = game({ food: 8 }); N.checkNeeds(s, NOON); s.capys[0].food = 20; const r = N.checkNeeds(s, NOON + 1); assert.deepEqual([r.fresh.length, r.gone.length, s.inbox.length], [0, 1, 0]);
+});
+
 test('Wer schläft, meldet keine Müdigkeit, und Abgeschaltetes bleibt still', () => {
   assert.equal(N.checkNeeds(game({ energy: 5, sleeping: true }), NOON).fresh.length, 0);
   const s = game({ food: 5, clean: 5 }); s.notify.off.hunger = true; assert.deepEqual(N.checkNeeds(s, NOON).fresh.map(m => m.kind), ['bad']);

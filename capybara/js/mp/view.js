@@ -65,11 +65,11 @@ export class Party {
   }
   unring(pk) { if (this.card && (!pk || this.card.pk === pk)) { this.card.box.remove(); this.card = null; } const [q] = this.arena.asked.values(); if (pk && q && !this.card) this.ring(q); }
   refuse(pk) { play('tap'); this.arena.decline(pk); this.unring(pk); this.app.center.settle(pk); }
-  /** Anfrage annehmen. Ein laufendes eigenes Spiel wird beendet, Punkte bis dahin zählen. */
+  /** Anfrage annehmen. Das Wartefenster ersetzt die Fenster des Minispiels. Ein laufendes eigenes Spiel wird beendet, Punkte bis dahin zählen. */
   async join(pk) {
     play('yay'); const name = this.book.mate(pk)?.name || ''; try { await this.arena.accept(pk); } catch (e) { play('no'); toast(SAY[e.code] || 'Das hat nicht geklappt.'); this.unring(pk); this.app.center.settle(pk); return; }
-    const m = this.book.mate(pk); if (m) this.app.poke?.(m, 'zusage'); this.unring(pk); this.app.center.settle(pk); if (this.match || !this.arena.waiting) return;
-    pop('Gleich geht es los', [h('h2', { text: 'Gleich geht es los!' }), h('div', { class: 'faces' }, T.portrait(h('canvas', {}), S.active(this.app.s), 84, { eyes: 'happy', open: 0.5 }), face(m?.prof, 84)), h('p', { text: `Warte auf ${name} …` }), h('button', { class: 'btn pale', onclick: () => { this.arena.fell(true); close(); } }, 'Abbrechen')], { locked: true }); this.holding = true;
+    const m = this.book.mate(pk); if (m) this.app.poke?.(m, 'zusage'); this.unring(pk); this.app.center.settle(pk); if (this.match || !this.arena.waiting) return; stopGame();
+    pop('Gleich geht es los', [h('h2', { text: 'Gleich geht es los!' }), h('div', { class: 'faces' }, T.portrait(h('canvas', {}), S.active(this.app.s), 84, { eyes: 'happy', open: 0.5 }), face(m?.prof, 84)), h('p', { text: `Warte auf ${name} …` }), h('button', { class: 'btn pale', onclick: () => { this.holding = false; this.arena.fell(true); close(); } }, 'Abbrechen')], { locked: true }); this.holding = true;
   }
 
   /* ---------- Neuigkeiten ---------- */
@@ -97,7 +97,7 @@ export class Party {
     if (match.back) toast('Willkommen zurück! Eure Partie geht weiter.', 'heart'); else if (again) toast('Neue Runde!', 'spiele');
   }
   start(match) { const st = match.table; if (!match.back) { const me = st.first === match.seat; toast(me ? 'Du fängst an!' : `${match.roster[st.first].n} fängt an.`, 'star'); play('whoosh'); } this.bar(); }
-  play(m) { if (this.arena.play(m)) this.bar(); }
+  play(m) { if (this.net.live && this.arena.play(m)) this.bar(); }
   /** Alles ist gezeigt: Jetzt darf man wieder ziehen, oder das Ergebnis kommt. */
   idle() { this.bar(); if (this.done && !this.told) { this.told = true; const { match, done } = this, r = done.r; if (r && (r.draw || r.place === 0)) { play('yay'); this.cheer(); } setTimeout(() => { if (this.match === match) this.result(r); }, match.table.st?.line || match.t === 'aergern' ? 1900 : 1100); } }
   cheer() { const f = this.field; f?.fx.confetti(0, f.w, 0, 90); setTimeout(() => f?.live && f.fx.confetti(0, f.w, 0, 60), 700); buzz('combo'); }
@@ -118,12 +118,12 @@ export class Party {
     pop('Aufgeben', [h('h2', { text: 'Wirklich aufgeben?' }), h('p', { text: match.roster.length > 2 ? 'Die anderen spielen ohne dich weiter, und du bekommst keine Münzen.' : 'Dann gewinnt dein Freund, und du bekommst keine Münzen.' }), h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => { close(); if (this.match === match) this.exit(); } }, 'Aufgeben'), h('button', { class: 'btn green', onclick: () => close() }, 'Weiterspielen'))]);
   }
   exit() {
-    const { app } = this; this.arena.leave(); this.match = null; clearInterval(this.clock); this.field?.end(); this.field = null; this.barKey = ''; const root = $('game'); root.hidden = true; root.replaceChildren(); holdGame(false); $('ui').hidden = false; musicMode('home'); app.gameTab = 'freunde'; app.enter('spiele'); if (app.stage.room !== 'spiele') app.stage.go('spiele'); app.stage.resize(); app.stage.start(); app.refresh(); this.unring('');
+    const { app } = this; this.gone = true; this.arena.leave(); this.gone = false; this.match = null; clearInterval(this.clock); this.field?.end(); this.field = null; this.barKey = ''; const root = $('game'); root.hidden = true; root.replaceChildren(); holdGame(false); $('ui').hidden = false; musicMode('home'); app.gameTab = 'freunde'; app.enter('spiele'); if (app.stage.room !== 'spiele') app.stage.go('spiele'); app.stage.resize(); app.stage.start(); app.refresh(); this.unring('');
   }
 
   /* ---------- Ergebnis ---------- */
 
-  over(r) { const { app, match } = this; const got = r ? S.payMatch(app.s, { id: match.id, ...r }, Date.now()) : { coins: 0, why: 'nichts' }; write(app.s); this.done = { r, got }; this.cash.textContent = String(app.s.coins); this.field?.settle(); if (!r) { this.told = true; this.result(null); } }
+  over(r) { if (!r && this.gone) return; const { app, match } = this; const got = r ? S.payMatch(app.s, { id: match.id, ...r }, Date.now()) : { coins: 0, why: 'nichts' }; write(app.s); this.done = { r, got }; this.cash.textContent = String(app.s.coins); this.field?.settle(); if (!r) { this.told = true; this.result(null); } }
   result(r) {
     const { app, match } = this, { got } = this.done, { table, seat } = match, n = match.roster.length; close(true); this.barKey = ''; this.bar();
     const title = !r ? (table.bad >= 0 ? 'Das passte nicht zusammen' : 'Runde abgebrochen') : r.draw ? 'Unentschieden!' : r.place === 0 ? 'Gewonnen!' : n > 2 ? `Du bist ${SPOT[r.place]}!` : 'Knapp verloren!';

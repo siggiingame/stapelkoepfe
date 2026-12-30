@@ -2,7 +2,7 @@
 // Nach jeder Änderung an der App einmal `npm run stamp` ausführen, sonst bekommt niemand die neue Version.
 
 /* stamp */
-const VERSION = 'w6uGTzR1oR';
+const VERSION = '4l5M62zzOI';
 const FILES = {
   './': 'sha256-38vOdKgoUDY1VuL5gQga495eEATkLfjH/awFwyUopPA=',
   'manifest.webmanifest': 'sha256-tMZnUUFcDOXHd61X631XnNqm7HFJXKP5A6/hJ9ZzhsI=',
@@ -24,7 +24,7 @@ const FILES = {
   'js/boxes.js': 'sha256-vXcdZ1buz3j9pgTYx5sFomG81vuRLqzwHltP7nlfRE8=',
   'js/boxview.js': 'sha256-ekPK+oMGUwwkwoRsgROLvTTFmT4Vgd/yjnQv4aOp0oE=',
   'js/capy.js': 'sha256-OmL35NGjApO2xjoN9HcU7yzAn6DaXSV3Ksi0fOT1pec=',
-  'js/center.js': 'sha256-n2Fosg++Coiz/cjvH6i1HkVHMtQZsd2rC/S/TMi44W0=',
+  'js/center.js': 'sha256-17d8YUS/GY6fsICdTUKbAr6Ld7PzFW1XJqnUAux4qmo=',
   'js/cloud.js': 'sha256-jmdfmMaYC84iazvA61ptF0e+cbrfC0X0lJx3Yfa7+L8=',
   'js/coat.js': 'sha256-Dy0oquvyCb1GMjlfmubEFGQqwG7KniyR6FlF/ajlDc8=',
   'js/config.js': 'sha256-5J8SFYilbRETYg4GvyUk0JjaK/A7tcYRwVlPPh+dER8=',
@@ -78,13 +78,13 @@ const FILES = {
   'js/install.js': 'sha256-cAk+6Iegfm2D6+wul830ced+Tc8wm0vlOxuiWTVB1h4=',
   'js/lib/secp256k1.js': 'sha256-PGNPEqzxCMaxG5UBCDu529Dur92YVcmhEG1I4366M3I=',
   'js/market.js': 'sha256-PT3vtonpDtlkUxSp8wM3HW+eFP7GW99WRyaTddutpa0=',
-  'js/mp/arena.js': 'sha256-rdywRDwcKrqoRryjqLJoQLmBzHJP0wQZo7ZT/AF5gkU=',
+  'js/mp/arena.js': 'sha256-ZpaYK2mNrBsA0w9TrAm847KvHtaZ5+lwkZMQWdW62K4=',
   'js/mp/art.js': 'sha256-Wf6ANBRe+BotGUbDYuUv3JTuO1rdfkOop/eABTXgoIY=',
   'js/mp/board.js': 'sha256-HQt5rEuzjzj84k+c42j0vTzavE4qXZ0mzXlRA82ZuA0=',
   'js/mp/rules.js': 'sha256-pt0bVT2yQ5M7SbekzKsSe4jnGb0qPJjO6S66VzRvrIo=',
-  'js/mp/table.js': 'sha256-4WzHNI35v2yLMhd6bqcst1Rn9+sE5gXXU/JTOglBIV0=',
-  'js/mp/view.js': 'sha256-15SvXtPCMDTmIjRNbc/FT2ZOhrmXY3WgARDmkZ7OFvA=',
-  'js/needs.js': 'sha256-yBlUcMbfBS/loePZgmXYSs2Y8dVEfzIiwu6OnUChO/w=',
+  'js/mp/table.js': 'sha256-27UF31IiB9f7YGs4oyPl/3E3YLnY2nho+GrOapIVuhk=',
+  'js/mp/view.js': 'sha256-RmJzCIEWHgmOel6WgjmEJFpSgIZHpofKY3iAMI9MSmE=',
+  'js/needs.js': 'sha256-xPxnrez+8p/4qGMouXxcaZZOVgLprfZskolxhgROw/Y=',
   'js/notify.js': 'sha256-liLEl3ok8sAuE8sT+6b5O3a1yNUH/AH7TFRMzpQMzxE=',
   'js/pace.js': 'sha256-HX3Q1+tMs0guEji4SB2WOjkfFO2oETuBc/gDTwHmHSw=',
   'js/pen.js': 'sha256-jmk9bUPxGq/qRQVRuq6QH5lGm9+CVt5wVDx427kVHJU=',

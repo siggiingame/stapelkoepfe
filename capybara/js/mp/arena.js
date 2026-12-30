@@ -39,7 +39,7 @@ export class Arena {
   }
   /** Hört auf. Freunde sehen dann, dass man weg ist. */
   stop() { if (!this.on) return; this.on = false; clearInterval(this.clock); this.wave(false); }
-  end() { this.on = false; clearInterval(this.clock); for (const t of this.timers) clearTimeout(t); this.timers.clear(); }
+  end() { this.on = false; clearInterval(this.clock); for (const t of this.timers) clearTimeout(t); this.timers.clear(); this.posts.clear(); this.asked.clear(); this.replies.clear(); this.lobby = this.waiting = null; this.heard = ''; }
 
   async listen() {
     if (!this.book.name) return; const list = this.friends, me = this.pk, box = await this.place('spiel', me), spots = await Promise.all(list.map(m => this.place('da', m.pk))); if (me !== this.pk) return;
@@ -161,10 +161,12 @@ export class Arena {
 
   /* ---------- Die Partie ---------- */
 
-  async open({ g, k, t, roster, round, first, wins, secret, sheet, last }) {
+  async open({ g, k, t, roster, round, first, wins, draws = 0, secret, sheet, last }) {
     const seat = roster.findIndex(p => p.pk === this.pk), table = new Table({ game: t, n: roster.length, first }); if (seat < 0) return null;
-    const match = { g, k, t, roster, round, seat, table, wins: wins || roster.map(() => 0), draws: 0, secret: secret || this.crypt.random(32), alive: roster.map(() => this.now()), sent: 0, d: await this.place('partie', `${g}.${round}`), id: `${g.slice(0, 16)}.${round}`, key: () => match.box ??= this.crypt.profileKey(k) };
+    const match = { g, k, t, roster, round, seat, table, wins: wins || roster.map(() => 0), draws, was: { wins: wins ? [...wins] : roster.map(() => 0), draws }, secret: secret || this.crypt.random(32), alive: roster.map(() => this.now()), sent: 0, d: await this.place('partie', `${g}.${round}`), id: `${g.slice(0, 16)}.${round}`, key: () => match.box ??= this.crypt.profileKey(k) };
     if (last) this.last = { [match.d]: last }; if (sheet) table.sheets[seat] = sheet; else table.sheets[seat].c = await this.crypt.digest(match.secret);
+    // Vom Ergebnis direkt in eine andere Runde: Der alte Tisch soll nicht auf eine Revanche warten.
+    const old = this.match; if (old && old.g !== g) { old.table.sheets[old.seat].re = -1; this.send(old); old.left = true; }
     this.match = match; this.net.follow('partie', [{ kinds: [KIND], authors: roster.filter(p => p.pk !== this.pk).map(p => p.pk), '#d': [match.d] }], e => this.arrive(e));
     // Wer zurückkommt, wartet erst kurz auf die Blätter der anderen und schickt dann sein eigenes.
     this.send(match); this.tell('partie', match); this.beat(); return match;
@@ -174,11 +176,11 @@ export class Arena {
     match.sent = this.now(); this.keep(match);
     return this.put(match.d, match.key, () => ({ v: 1, ...match.table.sheets[match.seat], b: Math.floor(this.now() / 1000) })).then(() => { if (this.match === match) this.keep(match); });
   }
-  keep(match) { if (!match.left) this.disk.save({ g: match.g, k: match.k, t: match.t, roster: match.roster.map(({ pk, n, c }) => ({ pk, n, c })), round: match.round, first: match.table.first, wins: match.wins, secret: match.secret, sheet: match.table.sheets[match.seat], last: this.posts.get(match.d)?.ev.created_at || this.last?.[match.d] || 0, at: this.now() }); }
+  keep(match) { if (!match.left) this.disk.save({ g: match.g, k: match.k, t: match.t, roster: match.roster.map(({ pk, n, c }) => ({ pk, n, c })), round: match.round, first: match.table.first, wins: match.was.wins, draws: match.was.draws, secret: match.secret, sheet: match.table.sheets[match.seat], last: this.posts.get(match.d)?.ev.created_at || this.last?.[match.d] || 0, at: this.now() }); }
   async resume() {
     const x = this.disk.load(); if (!x || typeof x !== 'object') return; const roster = cleanRoster(x.roster, this.now()), sheet = cleanSheet(x.sheet);
     if (this.now() - x.at > this.T.keep || !roster || !sheet || !Object.hasOwn(RULES, x.t) || !isHex(x.g, 32) || !isHex(x.k, 64) || !isHex(x.secret, 64) || !roster.some(p => p.pk === this.pk)) return this.disk.save(null);
-    await this.open({ g: x.g, k: x.k, t: x.t, roster, round: x.round | 0, first: x.round ? x.first : null, wins: Array.isArray(x.wins) && x.wins.length === roster.length ? x.wins.map(v => v | 0) : null, secret: x.secret, sheet, last: x.last | 0 }); if (this.match) this.match.back = true;
+    await this.open({ g: x.g, k: x.k, t: x.t, roster, round: x.round | 0, first: x.round ? x.first : null, wins: Array.isArray(x.wins) && x.wins.length === roster.length ? x.wins.map(v => v | 0) : null, draws: x.draws | 0, secret: x.secret, sheet, last: x.last | 0 }); if (this.match) this.match.back = true;
   }
 
   async sheet(match, seat, raw) {
@@ -203,7 +205,7 @@ export class Arena {
   /** Wollen alle eine Revanche, geht es sofort weiter. */
   async again(match) {
     if (this.match !== match || match.next || !match.table.over || !match.table.sheets.every(x => x.re === 1)) return; match.next = true;
-    const { g, k, t, roster, wins, table } = match; await this.open({ g, k, t, roster, round: match.round + 1, first: table.nextFirst, wins }); 
+    const { g, k, t, roster, wins, draws, table } = match; await this.open({ g, k, t, roster, round: match.round + 1, first: table.nextFirst, wins, draws }); 
   }
   /** Verlässt den Tisch. Eine laufende Partie gilt als aufgegeben. */
   async leave() {

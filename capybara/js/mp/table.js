@@ -9,7 +9,7 @@
 import { seeded } from '../econ.js';
 import { RULES } from './rules.js';
 
-const HEX64 = /^[0-9a-f]{64}$/, MOST = 4000;
+const HEX64 = /^[0-9a-f]{64}$/, MOST = 4000, EPOCH = 1000;
 export const blankSheet = () => ({ c: '', s: '', m: [], q: 0, k: [], re: 0 });
 /** Prüft ein Blatt, das von draußen kommt. */
 export function cleanSheet(raw) {
@@ -38,18 +38,33 @@ export class Table {
   /** Alle Prüfzahlen da? Dann darf das eigene Geheimnis auf den Tisch. */
   get sealed() { return this.sheets.every(x => x.c); }
 
-  /** Spielt so weit, wie Züge da sind. `each(st)` wird nach jedem Zug gerufen. */
+  /** Alle Abmeldungen, die andere aufgeschrieben haben. Sich selbst abmelden geht nur mit q. */
+  get cuts() { return this.sheets.flatMap((o, t) => o.k.filter(([s]) => s !== t)); }
+  begin() { this.st = this.rules.start(this.n, this.first); this.at.fill(0); this.jump = 0; this.forfeit = false; }
+  /**
+   * Spielt so weit, wie Züge da sind. `each(st)` wird nach jedem Zug gerufen.
+   *
+   * Eine Abmeldung gilt immer vor dem Zug mit derselben Nummer. Danach springt die Zugnummer auf den nächsten Tausender.
+   * Züge, die jemand noch ohne die Abmeldung gemacht hat, haben kleinere Nummern und fallen weg. Kommt eine Abmeldung
+   * erst später an, wird von vorn gerechnet. So steht es überall gleich, egal in welcher Reihenfolge die Blätter eintreffen.
+   */
   run(each) {
     if (this.bad >= 0) return; if (!this.st) {
       if (!this.sheets.every(x => x.s)) { if (this.sheets.some(x => x.q)) this.dead = true; return; }
-      this.seed = this.sheets.map(x => x.s).join('|'); if (this.first === null) this.first = Math.floor(seeded(`${this.seed}|anfang`)() * this.n); this.st = this.rules.start(this.n, this.first);
+      this.seed = this.sheets.map(x => x.s).join('|'); if (this.first === null) this.first = Math.floor(seeded(`${this.seed}|anfang`)() * this.n); this.begin(); this.cutKey = JSON.stringify(this.cuts);
     }
-    const { st, rules } = this;
-    for (let guard = 0; guard < MOST && !st.over; guard++) {
-      const seat = st.turn, x = this.sheets[seat], i = this.at[seat];
-      if (i < x.m.length) { if (x.m[i] !== st.ply || !rules.apply(st, seat, x.m[i + 1], this.dice)) { this.bad = seat; return; } this.at[seat] += 2; each?.(st); continue; }
-      const away = this.sheets.findIndex((q, s) => !st.out.includes(s) && this.at[s] >= q.m.length && (q.q || s === seat && this.sheets.some((o, t) => t !== s && o.k.some(k => k[0] === s && k[1] === st.ply))));
-      if (away < 0) return; st.ev = [{ k: 'weg', seat: away }]; rules.leave(st, away); if (st.over) this.forfeit = true; each?.(st);
+    if (this.st.over) return; const key = JSON.stringify(this.cuts);
+    if (key !== this.cutKey) { this.cutKey = key; const { ply, out } = this.st; this.begin(); this.advance(); const { st } = this; if (st.ply !== ply || st.out.length !== out.length) { st.ev = st.out.filter(s => !out.includes(s)).map(seat => ({ k: 'weg', seat })); each?.(st); } return; }
+    this.advance(each);
+  }
+  advance(each) {
+    const { st, rules, cuts } = this, next = s => this.sheets[s].m[this.at[s]];
+    for (let guard = 0; guard < MOST * 2 && !st.over; guard++) {
+      for (let s = 0; s < this.n; s++) while (next(s) < st.ply) this.at[s] += 2;
+      const seat = st.turn, cut = cuts.some(k => k[0] === seat && k[1] === st.ply);
+      if (!cut && next(seat) === st.ply) { if (!rules.apply(st, seat, this.sheets[seat].m[this.at[seat] + 1], this.dice)) { this.bad = seat; return; } this.at[seat] += 2; each?.(st); continue; }
+      const away = cut ? seat : this.sheets.findIndex((q, s) => q.q && !st.out.includes(s) && next(s) === undefined && !cuts.some(k => k[0] === s && k[1] >= st.ply));
+      if (away < 0) return; st.ev = [{ k: 'weg', seat: away }]; rules.leave(st, away); if (cut) { const to = (Math.floor(st.ply / EPOCH) + 1) * EPOCH; this.jump += to - st.ply; st.ply = to; } if (st.over) this.forfeit = true; each?.(st);
     }
   }
   /** Mein Zug. Liefert false, wenn er nicht erlaubt ist. */
@@ -59,11 +74,11 @@ export class Table {
   }
   quit(seat) { this.sheets[seat].q = 1; }
   /** Nicht länger auf den warten, der dran ist. */
-  skip(seat) { const { st } = this; if (st && !st.over && st.turn !== seat) this.sheets[seat].k.push([st.turn, st.ply]); }
+  skip(seat) { const { st } = this; if (st && !st.over && st.turn !== seat && !this.sheets[seat].k.some(k => k[0] === st.turn && k[1] === st.ply)) this.sheets[seat].k.push([st.turn, st.ply]); }
   /** Ergebnis für einen Platz, so wie es ausgezahlt wird. null, solange nichts entschieden ist oder jemand geschummelt hat. */
   result(seat) {
     const { st } = this; if (!st?.over || this.bad >= 0) return null; const order = this.rules.ranking(st);
-    return { game: this.game, n: this.n, place: order.indexOf(seat), order, draw: st.draw, moves: st.ply, quit: st.out.includes(seat), forfeit: this.forfeit };
+    return { game: this.game, n: this.n, place: order.indexOf(seat), order, draw: st.draw, moves: st.ply - this.jump, quit: st.out.includes(seat), forfeit: this.forfeit };
   }
   /** Bei der Revanche fängt der Nächste an. */
   get nextFirst() { return ((this.first ?? 0) + 1) % this.n; }

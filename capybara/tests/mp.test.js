@@ -55,6 +55,21 @@ test('Schummeln fällt auf: falscher Zug, geänderter Zug, falsches Geheimnis', 
   const t = new Table({ game: 'ttt', n: 2 }); t.take(0, { ...cleanSheet({}), c: hex(1) }); t.take(0, { ...cleanSheet({}), c: hex(1), s: hex(2) }, hex(3)); assert.equal(t.bad, 0);
   for (const bad of [{ m: [0] }, { m: [1, 2, 1, 3] }, { m: [0, 'x'] }, { m: [0, 99] }]) assert.equal(cleanSheet(bad), null);
 });
+test('Zug und Abmeldung kreuzen sich: alle Geräte kommen zum selben Stand, egal was zuerst ankommt', () => {
+  const copy = x => JSON.parse(JSON.stringify(x));
+  for (const [game, n, turns] of [['ttt', 2, 4], ['aergern', 2, 30], ['aergern', 3, 30], ['aergern', 4, 41]]) for (const extra of [0, 1, 3]) {
+    const T = match(game, n, 1, turns), sync = (s, to) => { for (const t of to) if (t !== s) { T[t].take(s, copy(T[s].sheets[s])); T[t].run(); } }, all = [...T.keys()];
+    const b = T[0].st.turn, a = all.find(s => s !== b), rest = all.filter(s => s !== a); assert.ok(!T[0].over);
+    T[b].play(b, T[b].rules.moves(T[b].st)[0]); T[b].run(); sync(b, rest);
+    // Die anderen spielen erst einmal ohne die Abmeldung weiter.
+    for (let i = 0; i < extra; i++) { const s = T[b].st.turn; if (s === a || T[b].over) break; T[s].play(s, T[s].rules.moves(T[s].st)[0]); T[s].run(); sync(s, rest); }
+    T[a].skip(a); T[a].run(); const s0 = T[a].st.turn; if (!T[a].over && s0 === a) { T[a].play(a, T[a].rules.moves(T[a].st)[0]); T[a].run(); }
+    for (const s of [...all].reverse()) sync(s, all); for (const s of all) sync(s, all);
+    for (const t of T) { assert.equal(t.bad, -1); assert.deepEqual(t.st.out, [b]); assert.deepEqual({ ...t.st, ev: 0 }, { ...T[a].st, ev: 0 }, `${game} ${n} ${extra}`); }
+    let k = 7; for (let c = 5000; !T[0].over && c--;) { const s = T[0].st.turn, l = T[s].rules.moves(T[s].st); k = (k * 1103515245 + 12345) % 2147483648; assert.ok(T[s].play(s, l[k % l.length])); T[s].run(); sync(s, all); }
+    for (const t of T) { assert.ok(t.over && t.bad < 0); assert.deepEqual(t.result(0).order, T[0].result(0).order); assert.ok(t.result(0).moves < 1000 || n > 2); } assert.equal(T[b].result(b).quit, true);
+  }
+});
 test('Aufgeben und zu lange weg', () => {
   let ts = match('aergern', 3, 2, 60); let t = ts[0], seat = t.st.turn; t.quit(seat); t.run(); assert.ok(!t.over); assert.ok(t.st.out.includes(seat)); assert.notEqual(t.st.turn, seat);
   const next = t.st.turn, last = [0, 1, 2].find(s => s !== seat && s !== next); t.skip(last); t.run(); assert.ok(t.over && t.forfeit); assert.equal(t.st.winner, last); assert.deepEqual(t.result(last).order, [last, next, seat]);
