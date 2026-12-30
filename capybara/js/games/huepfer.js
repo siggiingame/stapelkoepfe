@@ -1,5 +1,6 @@
 // Wolkenhüpfer: von Wolke zu Wolke immer höher springen.
 
+import { GAME_FACTOR } from '../rewards.js';
 import { INK, TAU, P, E, ink, line, flat, inside, at, cel, starPath, clamp, lerp, rand, pick, sprite, mix } from './kit.js';
 import { FOOD } from '../food.js';
 import { tree, bush, bloom } from '../rooms.js';
@@ -40,7 +41,7 @@ class Play {
       if (this.y <= 0 && this.cam < 120) { this.y = 0; this.bounce(JUMP); }
       else for (const p of this.plats) if (!p.gone && y0 >= p.y - 2 && this.y <= p.y && Math.abs(this.x - p.x) < p.w / 2 + 14) { this.y = p.y; p.dip = 1; if (p.spring) { this.bounce(SPRING); this.spin = 1; play('boing'); buzz('big'); run.fx.word('Hui!', clamp(this.x, -120, 120), this.sy(p.y) - 150, { size: 42 }); } else { this.bounce(JUMP); buzz(p.kind === 'frail' ? 'place' : 'tap'); } if (p.kind === 'frail') { p.gone = 0.001; for (let i = 0; i < 5; i++) run.fx.add('puff', p.x + rand(-40, 40), this.sy(p.y) + rand(-6, 14), { life: 0.6, s: rand(10, 20), vy: 30 }); } break; }
     }
-    for (const q of this.yuzus) if (!q.gone && Math.hypot(q.x - this.x, q.y - this.y - 62) < 58) { q.gone = true; run.bonus++; play('coin'); buzz('tap'); run.fx.stars(q.x, this.sy(q.y), 5, 80); run.fx.word('+1 Münze', clamp(q.x, -120, 120), this.sy(q.y) - 26, { size: 25, col: '#ffd23f', life: 0.7, rot: 0 }); }
+    for (const q of this.yuzus) if (!q.gone && Math.hypot(q.x - this.x, q.y - this.y - 62) < 58) { q.gone = true; run.bonus++; play('coin'); buzz('tap'); run.fx.stars(q.x, this.sy(q.y), 5, 80); run.fx.word(`+${GAME_FACTOR} Münzen`, clamp(q.x, -120, 120), this.sy(q.y) - 26, { size: 25, col: '#ffd23f', life: 0.7, rot: 0 }); }
     this.cam = Math.max(this.cam, this.y - run.h * 0.4); if (this.y > this.max) { this.max = this.y; run.set(Math.floor(this.max / METER)); }
     while (this.top < this.cam + run.h + 260) this.grow(); this.plats = this.plats.filter(p => p.y > this.cam - 160 && !(p.gone > 0.4)); this.yuzus = this.yuzus.filter(q => !q.gone && q.y > this.cam - 160);
     for (const d of this.drift) { d.x += d.v * dt; if (d.x > run.w / 2 + 90) d.x = -run.w / 2 - 90; }

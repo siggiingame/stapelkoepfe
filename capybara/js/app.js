@@ -12,7 +12,12 @@ import * as T from './thumbs.js';
 import { play, voice, wakeAudio, setSound, setMusic, setVoice, audioSleep, musicMode } from './sound.js';
 import { load, write, soon, wipe, alsoSave } from './save.js';
 import { setBuzz, buzz, canBuzz, iosVersion, isIOS, tapPad } from './haptic.js';
-import { askNotify, notifyState, badge as setBadge } from './notify.js';
+import { badge as setBadge } from './notify.js';
+import { Center } from './center.js';
+import { push } from './push.js';
+import { upcoming } from './needs.js';
+import { MODES } from './mp/view.js';
+import { THUMB } from './mp/art.js';
 import { GAMES, GAME_LEVEL, GROUPS, startGame, gameOpen, pauseGame } from './games.js';
 import { cloud, handover } from './cloud.js';
 import { traitData } from './personality.js';
@@ -43,8 +48,26 @@ const TIPS = {
 };
 
 const app = {
-  s: null, stage: null, nestTick: 0, slot: 'hat', trying: null, shelfKey: '', idle: 0,
+  s: null, stage: null, nestTick: 0, slot: 'hat', dark: 0, trying: null, shelfKey: '', idle: 0,
   get friends() { return friends; }, // für die Fehlersuche
+
+  /* ---------- Mitteilungen ---------- */
+
+  /** Meldet dem eigenen Server, wann welches Bedürfnis fällig wird. Ohne Server passiert nichts. */
+  async plan(now = false) {
+    clearTimeout(this.planning); if (!push.ready || !this.s.capys.length) return; const go = async () => { await push.sync({ plan: upcoming(this.s, Date.now(), S.PER_HOUR, S.ASLEEP), notify: this.s.notify }); friends?.book.setTokens(push.tokens); };
+    if (now) return go(); this.planning = setTimeout(go, 20000);
+  },
+  /** Klopft beim Gerät eines Freundes an, falls seine App geschlossen ist. */
+  poke(m, kind, game) { const h = friends.party.arena.here.get(m.pk); if (h && h.st !== 'weg' && Date.now() - h.at < 70e3) return; push.poke(m.push, kind, friends.name, game); },
+  installGuide: () => installGuide(),
+  /** Führt zu dem Bereich, um den es in einer Mitteilung geht, zum Beispiel „kueche:abc“ oder „freunde:…“. */
+  async open(go) {
+    const [what, id] = String(go || '').split(':'); if (!this.s.capys.length || gameOpen()) return; if (friends?.visiting) friends.view.guest.end(); close(true);
+    if (what === 'glocke') return this.center.open(); if (what === 'freunde') { const f = await loadFriends(); if (!f) return openFriends(); return id && f.book.mate(id) ? f.view.chat(id, () => f.view.list()) : openFriends(); }
+    if (what === 'spiele' && !id) { this.gameTab = 'freunde'; if (this.stage.room === 'spiele') this.gameList(); else this.go('spiele'); loadFriends(); return; }
+    if (!Object.hasOwn(ROOMS, what)) return; if (id && id !== this.s.active && this.s.capys.some(c => c.id === id)) this.choose(id); if (this.stage.room !== what) this.go(what);
+  },
 
   /* ---------- Rückmeldungen aus Bühne und Spielen ---------- */
 
@@ -57,7 +80,7 @@ const app = {
     for (const u of r?.ups || []) banner(`Stufe ${u.level}!`, `Du bekommst ${u.coins} Münzen.`, 'star', () => { play('level'); this.party(); this.pay(); });
     for (const id of r?.quests || []) { toast(`Aufgabe geschafft: ${E.QUESTS[id].text}`, 'quest', 2600); play('star'); }
     if (r?.quests?.length) this.news();
-    this.refresh(); this.save();
+    this.center.check(); this.plan(); this.refresh(); this.save();
   },
   party() { const v = this.stage?.v; if (v && !gameOpen()) this.stage.fx.confetti(v.l, v.r, v.t + 60, 46); },
   pay() { bump($('coins')); },
@@ -71,6 +94,7 @@ const app = {
     $('top').append(
       h('button', { class: 'pill who', id: 'who', 'aria-label': 'Deine Bande', onclick: () => { play('tap'); bandSheet(); } }, h('canvas', { id: 'face' }), h('span', {}, h('b', { id: 'name' }), h('span', { class: 'level' }, h('span', { id: 'lvl' }), h('span', { class: 'xp' }, h('i', { id: 'xp' }))))),
       h('button', { class: 'pill coins', id: 'coins', onclick: () => { this.go('spiele'); toast('Münzen verdienst du mit den Minispielen.', 'coin'); } }, ico('coin'), h('span', { id: 'cash' })),
+      h('button', { class: 'round', id: 'bell', 'aria-label': 'Mitteilungen', onclick: () => { play('tap'); this.center.open(); } }, ico('bell'), h('span', { class: 'badge new', hidden: true })),
       h('button', { class: 'round', 'aria-label': 'Einstellungen', icon: 'gear', onclick: () => { play('tap'); settings(); } }),
       h('div', { class: 'gauges' }, S.STATS.map(k => h('button', { class: 'gauge', id: `g-${k}`, onclick: () => this.go(STAT_ROOM[k]) }, ico(GAUGE[k][0]), h('span', {}, h('i', {}))))),
     );
@@ -254,7 +278,7 @@ const app = {
   parcel() { return friends?.parcel() || ''; },
   /** Zeigt an, wie viel Neues bei den Freunden wartet. */
   news() {
-    const n = friends?.count || 0; setBadge(n); const b = $('friendsbtn'), qn = this.s?.capys.length ? E.ready(this.s) : 0, qb = $('questbtn'); $('t-wiese')?.classList.toggle('post', n + qn > 0);
+    const n = friends?.count || 0, un = this.center.count, bell = $('bell')?.querySelector('.badge'); setBadge(Math.max(n, un)); if (bell) { bell.textContent = un > 9 ? '9+' : un; bell.hidden = !un; $('bell').setAttribute('aria-label', un ? `Mitteilungen, ${un} neu` : 'Mitteilungen'); } const b = $('friendsbtn'), qn = this.s?.capys.length ? E.ready(this.s) : 0, qb = $('questbtn'); $('t-wiese')?.classList.toggle('post', n + qn > 0);
     const tb = $('tripbtn'); if (tb) { const back = (this.s?.trips || []).some(t => t.end <= Date.now()); tb.hidden = !this.s?.trips?.length; tb.querySelector('.badge').hidden = !back; tb.setAttribute('aria-label', back ? 'Reisen, jemand ist zurück' : 'Reisen'); }
     const nb = $('nestbtn'); if (nb) { const ready = !!this.s?.nest && !nestLeft(this.s, Date.now()); nb.hidden = !this.s?.nest; nb.querySelector('.badge').hidden = !ready; nb.setAttribute('aria-label', ready ? 'Nest, das Baby ist da' : 'Nest'); }
     if (qb) { const g = qb.querySelector('.badge'); g.textContent = qn; g.hidden = !qn; qb.setAttribute('aria-label', qn ? `Aufgaben und Laden, ${qn} zum Abholen` : 'Aufgaben und Laden'); }
@@ -276,19 +300,24 @@ const app = {
       return h('button', { class: `card${lock || boss ? ' locked' : ''}`, 'aria-disabled': lock || boss ? 'true' : null, 'aria-label': `${g.name}, ${note}`, onclick: () => { if (lock) { play('no'); return toast(`${g.name} kommt ab Stufe ${need}.`, 'lock'); } if (boss) { play('no'); return toast('Die Socke ist sauber. Nächste Woche kommt eine neue.', 'star'); } this.playGame(id); } },
         T.canvas(180, 104, g.thumb), h('span', {}, h('b', { text: g.name }), h('small', {}, lock ? ico('lock') : null, note)), fresh(id) ? h('i', { class: 'new', text: 'Neu' }) : daily && !lock ? h('i', { class: 'new', text: 'Tagesrätsel' }) : null);
     };
-    const tabs = [...GROUPS, { id: 'alle', name: 'Alle Spiele', games: [] }];
+    const tabs = [{ id: 'freunde', name: 'Mit Freunden', games: [] }, ...GROUPS, { id: 'alle', name: 'Alle Spiele', games: [] }];
+    const chips = () => h('div', { class: 'chips', role: 'group', 'aria-label': 'Spiele' }, tabs.map(g => h('button', { class: `chip${g.id === 'freunde' ? ' mates' : ''}`, 'aria-pressed': g.id === this.gameTab ? 'true' : 'false', onclick: () => { play('tap'); this.gameTab = g.id; this.gameList(); if (g.id === 'freunde') loadFriends(); } }, g.name, g.games.some(fresh) ? h('i', { class: 'dot' }) : null)));
+    if (this.gameTab === 'freunde') {
+      const wins = id => { const w = s.mp.wins[id]; return w ? `${w[0]} gewonnen, ${w[0] + w[1] + w[2]} gespielt` : MODES[id].who; };
+      return el.replaceChildren(chips(), h('p', { class: 'mphint' }, ico('friends'), h('span', { text: 'Mit Freunden spielen: Spiel aussuchen, Freund einladen, los!' })), h('div', { class: 'games two' }, Object.entries(MODES).map(([id, m]) => h('button', { class: 'card', 'aria-label': `${m.name}, ${wins(id)}`, onclick: () => playTogether(id) }, T.canvas(180, 104, THUMB[id]), h('span', {}, h('b', { text: m.name }), h('small', { text: wins(id) }))))));
+    }
     if (this.gameTab === 'alle') {
       // Übersicht: alle Spiele mit Rekord und dem Capy, das ihn geholt hat
       const row = id => { const g = GAMES[id], need = GAME_LEVEL[id], lock = s.level < need, by = s.bestBy[id], rec = s.best[id] ? (g.puzzle ? `Stufe ${s.best[id]}` : `${s.best[id]} ${g.unit}`) : '';
         return h('button', { class: `gamerow${lock ? ' locked' : ''}`, 'aria-label': `${g.name}. ${lock ? `Ab Stufe ${need}` : rec ? `Rekord ${rec}${by ? ` von ${by}` : ''}` : 'Noch kein Rekord'}`, onclick: () => { if (lock) { play('no'); return toast(`${g.name} kommt ab Stufe ${need}.`, 'lock'); } this.playGame(id); } },
           T.canvas(64, 38, g.thumb), h('span', { class: 'gname' }, h('b', { text: g.name }), h('small', { text: GROUPS.find(x => x.games.includes(id)).name })),
           h('span', { class: 'grec' }, lock ? h('small', {}, ico('lock'), `Ab Stufe ${need}`) : rec ? [h('b', { text: rec }), h('small', { text: by ? `von ${by}` : 'Rekord' })] : h('small', { text: 'Noch kein Rekord' }))); };
-      el.replaceChildren(h('div', { class: 'chips', role: 'group', 'aria-label': 'Spiele' }, tabs.map(g => h('button', { class: 'chip', 'aria-pressed': g.id === this.gameTab ? 'true' : 'false', onclick: () => { play('tap'); this.gameTab = g.id; this.gameList(); } }, g.name, g.games.some(fresh) ? h('i', { class: 'dot' }) : null))),
+      el.replaceChildren(chips(),
         h('div', { class: 'allgames' }, h('button', { class: 'player', onclick: () => playerSheet(() => this.gameList()) }, ico('paw'), h('span', {}, h('small', { text: 'Spielername' }), h('b', { text: s.player })), ico('pencil')),
           ...GROUPS.flatMap(g => g.games).map(row)));
       return;
     }
-    el.replaceChildren(h('div', { class: 'chips', role: 'group', 'aria-label': 'Spiele' }, tabs.map(g => h('button', { class: 'chip', 'aria-pressed': g.id === this.gameTab ? 'true' : 'false', onclick: () => { play('tap'); this.gameTab = g.id; this.gameList(); } }, g.name, g.games.some(fresh) ? h('i', { class: 'dot' }) : null))),
+    el.replaceChildren(chips(),
       h('div', { class: 'games' }, group.games.map(card)));
     el.querySelector('.games').scrollLeft = x;
   },
@@ -316,18 +345,6 @@ const app = {
 
 /** Der Freunde-Bereich wird erst geladen, wenn er gebraucht wird. In Claude gibt es keine Verbindung nach draußen. */
 let friends = null, loading = null, invite = '';
-/** Einmal fragen, ob Nachrichten von Freunden als Mitteilung kommen sollen. Die Erlaubnis selbst holt erst das Tippen auf „Ja“. */
-function askMessages(force = false) {
-  const s = app.s; if (!force && (s.notifyAsked || !s.capys.length || notifyState() !== 'default' || !canFriends() || gameOpen())) return;
-  s.notifyAsked = true; app.save();
-  pop('Mitteilungen', [h('h2', { text: 'Mitteilung bei Nachrichten?' }), h('p', { text: 'Wenn dir ein Freund schreibt oder etwas schenkt, kann dein Handy Bescheid sagen, auch wenn Capybande gerade im Hintergrund ist.' }),
-    h('div', { class: 'row' }, h('button', { class: 'btn pale', onclick: () => { play('tap'); close(); } }, 'Nein danke'), h('button', { class: 'btn green', onclick: async () => { play('tap'); const r = await askNotify(); close(); toast(r === 'granted' ? 'Alles klar, du bekommst eine Mitteilung, wenn Post kommt.' : 'Keine Mitteilungen. Du kannst sie in den Einstellungen wieder einschalten.', 'chat', 3200); } }, 'Ja, gern'))]);
-}
-function notifyOpt() {
-  const st = notifyState(); if (!st) return h('button', { class: 'opt', onclick: () => pop('Mitteilungen', [h('h2', { text: 'Mitteilungen' }), h('p', { text: isIOS ? 'Auf dem iPhone gehen Mitteilungen nur, wenn Capybande als App auf dem Home-Bildschirm liegt (ab iOS 16.4).' : 'Dieses Gerät kann hier keine Mitteilungen zeigen.' }), h('button', { class: 'btn green', onclick: () => close() }, 'Verstanden')]) }, ico('chat'), h('span', { text: 'Mitteilungen gehen hier nicht' }));
-  const text = st === 'granted' ? 'Mitteilungen bei Nachrichten: an' : st === 'denied' ? 'Mitteilungen sind gesperrt' : 'Mitteilungen bei Nachrichten einschalten';
-  return h('button', { class: 'opt', onclick: () => { if (st === 'default') return askMessages(true); pop('Mitteilungen', [h('h2', { text: 'Mitteilungen' }), h('p', { text: st === 'granted' ? 'Du bekommst eine Mitteilung, wenn ein Freund schreibt oder schenkt. Ausschalten geht in den Einstellungen des Handys unter Mitteilungen, Capybande.' : 'Du hast Mitteilungen für Capybande abgelehnt. Erlauben kannst du sie in den Einstellungen des Handys unter Mitteilungen, Capybande.' }), h('button', { class: 'btn green', onclick: () => close() }, 'Verstanden')]); } }, ico('chat'), h('span', { text }));
-}
 const canFriends = () => !window.claude && typeof WebSocket === 'function' && !!window.crypto?.subtle;
 function loadFriends() {
   if (!canFriends()) return Promise.resolve(null);
@@ -338,13 +355,21 @@ async function openFriends(name) {
   if (!canFriends()) return pop('Freunde', [h('h2', { text: 'Freunde gibt es in der App' }), h('p', { text: 'Hier in Claude kann Capybande keine Verbindung zu anderen aufbauen. Öffne Capybande als App auf deinem Handy, dort findest du die Freunde auf der Wiese.' }), h('button', { class: 'btn green', onclick: () => close() }, 'Okay')]);
   const f = await loadFriends(); if (!f) return toast('Freunde klappt auf diesem Gerät gerade nicht.', 'friends', 3000); if (!gameOpen()) f.open(name);
 }
+/** Mit Freunden spielen: öffnet die Auswahl, wen man einladen möchte. */
+async function playTogether(id) {
+  if (!canFriends()) return openFriends(); play('tap'); const f = await loadFriends(); if (!f) return toast('Freunde klappt auf diesem Gerät gerade nicht.', 'friends', 3000); if (!gameOpen()) f.party.open(id);
+}
 /** Ein geteilter Link wie …/capybara/#freund=mochi führt direkt zu diesem Freund. */
+let going = '';
 function readInvite() {
+  const g = location.hash.match(/geh=([^&]+)/); if (g) { try { going = decodeURIComponent(g[1]); } catch { going = ''; } history.replaceState(null, '', location.pathname + location.search); return; }
   const m = location.hash.match(/freund=([^&]+)/); if (!m) return; try { invite = decodeURIComponent(m[1]); } catch { invite = m[1]; }
   history.replaceState(null, '', location.pathname + location.search);
 }
-function useInvite() { if (!invite || !app.s.capys.length || gameOpen()) return; const name = invite; invite = ''; openFriends(name); }
+function useInvite() { if (going && app.s.capys.length) { const g = going; going = ''; app.open(g); return; } if (!invite || !app.s.capys.length || gameOpen()) return; const name = invite; invite = ''; openFriends(name); }
 addEventListener('hashchange', () => { readInvite(); useInvite(); });
+// Tipp auf eine Mitteilung, während die App schon offen ist
+navigator.serviceWorker?.addEventListener('message', e => { if (typeof e.data?.go === 'string' && app.stage) app.open(e.data.go); });
 
 const broke = r => { play('no'); toast(`Dir fehlen noch ${r.missing} Münzen. Spiel ein Minispiel!`, 'coin'); };
 
@@ -483,7 +508,7 @@ function settings() {
   const s = app.s, opt = (sym, text, key, set) => h('button', { class: 'opt', role: 'switch', 'aria-checked': String(s[key]), onclick: e => { s[key] = !s[key]; set(s[key]); e.currentTarget.setAttribute('aria-checked', String(s[key])); wakeAudio(); play('tap'); app.save(); } }, ico(sym), h('span', { text }), h('i', { class: 'switch' }));
   sheet('Einstellungen', h('div', { class: 'opts' }, opt('speaker', 'Töne', 'sound', setSound), opt('note', 'Musik', 'music', setMusic), opt('heart', 'Capy-Stimmen', 'voice', setVoice), opt('hand', 'Vibration', 'buzz', setBuzz),
     testBuzz(() => { buzz('combo'); if (!s.buzz) toast('Die Vibration ist ausgeschaltet.', 'hand'); else if (!canBuzz()) pop('Vibration', [h('h2', { text: 'Vibration' }), h('p', { text: iosVersion() ? `Auf dem iPhone geht Vibration in einer Webseite erst ab iOS 18. Dein iPhone hat iOS ${iosVersion()}.` : 'Dieses Gerät kann aus einer Webseite heraus nicht vibrieren.' }), h('button', { class: 'btn green', onclick: () => close() }, 'Verstanden')]); else if (iosVersion()) toast('Gespürt? Sonst: Einstellungen, Töne & Haptik, System-Haptik einschalten.', 'hand'); }),
-    notifyOpt(),
+    h('button', { class: 'opt', onclick: () => { play('tap'); app.center.settings(settings); } }, ico('bell'), h('span', { text: 'Benachrichtigungen' })),
     h('button', { class: 'opt', onclick: () => moveSheet() }, ico('share'), h('span', { text: 'Spielstand übertragen' })),
     h('button', { class: 'opt', onclick: () => playerSheet(settings) }, ico('paw'), h('span', { text: `Spielername: ${s.player}` })),
     h('button', { class: 'opt', onclick: () => installGuide() }, ico('addbox'), h('span', { text: standalone() ? 'Capybande ist schon als App da' : 'Als App auf den Home-Bildschirm' })),
@@ -504,7 +529,8 @@ function begin(fresh) {
   if (fresh) { app.party(); st.fx.word('Hallo!', 0, -400, { size: 56, life: 1.6 }); }
   // Wurde beim Öffnen einer Box neu geladen, kommt dasselbe Ergebnis noch einmal, ohne neue Kosten.
   if (app.s.unbox) { const kind = app.s.unbox.kind; setTimeout(() => reveal(app, () => boxSheet(app, kind)), 700); }
-  if (invite || localStorage.getItem('capybande-freunde')) loadFriends().then(() => setTimeout(useInvite, fresh ? 1400 : 500));
+  if (invite || localStorage.getItem('capybande-freunde')) loadFriends().then(() => setTimeout(useInvite, fresh ? 1400 : 500)); else if (going) setTimeout(useInvite, 500);
+  app.center.check(); app.plan(); setTimeout(() => app.center.sync(friends?.book), 4000);
   if (!app.s.seen.offline) whenOffline(() => setTimeout(() => { if (app.s.seen.offline) return; app.seen('offline'); toast('Läuft jetzt auch ohne Internet!', 'heart', 3200); }, 5000));
 }
 
@@ -514,17 +540,17 @@ async function boot() {
   readInvite(); const now = Date.now(), saved = load(now), kept = await handover(() => app.s);
   app.s = [saved, kept].filter(Boolean).sort((a, b) => b.savedAt - a.savedAt)[0] || S.newGame(now); S.tick(app.s, now); setSound(app.s.sound); setMusic(app.s.music); setVoice(app.s.voice); setBuzz(app.s.buzz); setBuzz(app.s.buzz);
   await Promise.race([Promise.all(['400 30px "Lilita One"', '900 16px "Nunito"', '700 16px "Nunito"'].map(f => document.fonts.load(f))).catch(() => {}), new Promise(r => setTimeout(r, 2500))]);
-  app.build(); app.stage = new Stage(app, $('bga'), $('bgb'), $('fg')); app.stage.resize();
+  app.center = new Center(app); app.build(); app.stage = new Stage(app, $('bga'), $('bgb'), $('fg')); app.stage.resize();
   for (const e of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, wakeAudio, { capture: true, passive: true });
   for (const e of ['gesturestart', 'contextmenu']) document.addEventListener(e, q => { if (q.target?.tagName !== 'INPUT') q.preventDefault(); });
   new ResizeObserver(() => measureAll()).observe($('app')); addEventListener('orientationchange', () => setTimeout(measureAll, 250));
-  document.addEventListener('visibilitychange', () => { const off = document.hidden; audioSleep(off); if (off) { S.tick(app.s, Date.now()); write(app.s); app.stage.stop(); pauseGame(true); friends?.hide(); } else { S.tick(app.s, Date.now()); app.refresh(); if (!$('ui').hidden) app.stage.start(); pauseGame(false); friends?.show(); } });
+  document.addEventListener('visibilitychange', () => { const off = document.hidden; audioSleep(off); if (off) { S.tick(app.s, Date.now()); write(app.s); app.stage.stop(); pauseGame(true); friends?.hide(); app.plan(true); } else { S.tick(app.s, Date.now()); app.refresh(); if (!$('ui').hidden) app.stage.start(); pauseGame(false); friends?.show(); app.center.check(); app.center.draw?.(); } });
   addEventListener('pagehide', () => write(app.s));
-  setInterval(() => { arrive(); if (document.hidden || !app.s.capys.length) return; S.tick(app.s, Date.now()); if (!gameOpen()) app.refresh(); if ((app.s.nest || app.s.trips?.length) && ++app.nestTick % 20 === 0) app.news(); }, 1000); setInterval(() => { if (!document.hidden) app.save(); }, 15000);
+  setInterval(() => { arrive(); if (!app.s.capys.length) return; if (document.hidden) { if (++app.dark % 30 === 0) { S.tick(app.s, Date.now()); app.center.check(); } return; } if (++app.dark % 5 === 0) app.center.check(); S.tick(app.s, Date.now()); if (!gameOpen()) app.refresh(); if ((app.s.nest || app.s.trips?.length) && ++app.nestTick % 20 === 0) app.news(); }, 1000); setInterval(() => { if (!document.hidden) app.save(); }, 15000);
   registerWorker(() => !gameOpen() && !dialogOpen() && !friends?.visiting); navigator.storage?.persist?.().catch(() => {});
   const other = await cloud.start(app.s, s => { late = s; }); if (other) { app.s = other; S.tick(app.s, Date.now()); setSound(app.s.sound); setMusic(app.s.music); setVoice(app.s.voice); setBuzz(app.s.buzz); } alsoSave(s => cloud.push(s));
   // Kurz nach dem Start einmal nach Mitteilungen fragen, sobald kein anderes Fenster offen ist.
-  if (app.s.capys.length) setTimeout(function later(n = 0) { if (dialogOpen() || gameOpen()) { if (n < 20) setTimeout(() => later(n + 1), 4000); return; } askMessages(); }, 3000);
+  if (app.s.capys.length) setTimeout(function later(n = 0) { if (dialogOpen() || gameOpen()) { if (n < 20) setTimeout(() => later(n + 1), 4000); return; } app.center.ask(); }, 3000);
   if (app.s.capys.length) begin(false); else if (installHint() && !standalone() && matchMedia('(pointer: coarse)').matches) welcome(); else adoptBox(true);
   $('splash').classList.add('bye'); setTimeout(() => $('splash').remove(), 500);
 }

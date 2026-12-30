@@ -61,8 +61,10 @@ export function guestState(p, now) {
 /** Prüft ein Profil. `name` ist der Name, unter dem es gefunden wurde. */
 function cleanProfile(p, name, now) {
   const n = tidy(p?.n), s = guestState(p, now); if (!s || wrong(n) || plain(n) !== plain(name)) return null;
-  return { ...profileOf(s, n), s: whole(p.s) };
+  return { ...profileOf(s, n), s: whole(p.s), ...(token(p.kn) ? { kn: p.kn } : {}) };
 }
+/** Klopfzeichen für Mitteilungen bei geschlossener App. Nur mit eigenem Server, sonst leer. */
+const token = v => typeof v === 'string' && /^[\w.-]{16,200}$/.test(v);
 const giftId = v => typeof v === 'string' && /^[a-z0-9]{1,20}$/i.test(v) ? v : '';
 /** Ein Eintrag im Brief: x Text, g Essen, w Kleidung, v Besuch. Die Nummer i ist zugleich die Uhrzeit. */
 function cleanEntry(e) {
@@ -72,19 +74,19 @@ function cleanEntry(e) {
 }
 function cleanLetter(m) {
   if (!m || typeof m !== 'object' || !['ask', 'ok', 'bye'].includes(m.s)) return null; const n = tidy(m.n); if (wrong(n)) return null;
-  return { s: m.s, n, a: whole(m.a), m: (Array.isArray(m.m) ? m.m : []).slice(0, LIMIT.pending * 2).map(cleanEntry).filter(Boolean).sort((a, b) => a.i - b.i) };
+  return { s: m.s, n, a: whole(m.a), ...(token(m.u) ? { u: m.u } : {}), m: (Array.isArray(m.m) ? m.m : []).slice(0, LIMIT.pending * 2).map(cleanEntry).filter(Boolean).sort((a, b) => a.i - b.i) };
 }
-const tag = (e, name) => { const t = e.tags.find(q => Array.isArray(q) && q[0] === name); return typeof t?.[1] === 'string' ? t[1] : ''; };
-const isHex = (v, n) => typeof v === 'string' && v.length === n && HEX.test(v);
+export const tag = (e, name) => { const t = e.tags.find(q => Array.isArray(q) && q[0] === name); return typeof t?.[1] === 'string' ? t[1] : ''; };
+export const isHex = (v, n) => typeof v === 'string' && v.length === n && HEX.test(v);
 /** Sieht der Zettel überhaupt richtig aus? Erst danach lohnt es sich, die Unterschrift zu prüfen. */
-const sane = (e, now) => isHex(e.id, 64) && isHex(e.pubkey, 64) && isHex(e.sig, 128) && e.kind === KIND && Number.isSafeInteger(e.created_at) && e.created_at < now + DAY && Array.isArray(e.tags) && e.tags.length < 20 && typeof e.content === 'string' && e.content.length < 64000 && !(Number(tag(e, 'expiration') || Infinity) < now);
+export const sane = (e, now) => isHex(e.id, 64) && isHex(e.pubkey, 64) && isHex(e.sig, 128) && e.kind === KIND && Number.isSafeInteger(e.created_at) && e.created_at < now + DAY && Array.isArray(e.tags) && e.tags.length < 20 && typeof e.content === 'string' && e.content.length < 64000 && !(Number(tag(e, 'expiration') || Infinity) < now);
 
 /* ---------- Das Buch ---------- */
 
-const blank = () => ({ v: 1, sk: '', pk: '', box: '', name: '', since: 0, addr: '', key: '', mates: [], asks: [], no: [], seen: {}, post: {}, looked: {}, listed: false, listAsked: false });
+const blank = () => ({ v: 1, sk: '', pk: '', box: '', name: '', since: 0, addr: '', key: '', mates: [], asks: [], no: [], seen: {}, post: {}, looked: {}, listed: false, listAsked: false, tokens: null });
 function revive(raw) {
   const b = blank(); if (!raw || typeof raw !== 'object' || !isHex(raw.sk, 64) || !isHex(raw.pk, 64) || !isHex(raw.box, 32) || raw.name && wrong(raw.name)) return b;
-  for (const k of Object.keys(b)) if (raw[k] !== undefined && raw[k] !== null && typeof raw[k] === typeof b[k] && Array.isArray(raw[k]) === Array.isArray(b[k])) b[k] = raw[k];
+  for (const k of Object.keys(b)) if (raw[k] !== undefined && raw[k] !== null && typeof raw[k] === typeof b[k] && Array.isArray(raw[k]) === Array.isArray(b[k])) b[k] = raw[k]; b.tokens = raw.tokens && token(raw.tokens.poke) && token(raw.tokens.knock) ? { poke: raw.tokens.poke, knock: raw.tokens.knock } : null;
   b.mates = b.mates.filter(m => isHex(m?.pk, 64) && isHex(m.key, 64)).map(m => ({ ...newMate(m), ...m })); b.asks = b.asks.filter(a => isHex(a?.pk, 64) && a.prof); return b;
 }
 const newMate = ({ pk, name, addr, key, prof, at }, seen) => ({ pk, name, addr, key, prof, profAt: at || 0, st: 'ask', inAt: 0, inN: seen || 0, out: [], outN: 0, ack: 0, chat: [], fresh: 0, day: '', given: 0, visit: '', gotDay: '', got: 0 });
@@ -173,9 +175,12 @@ export class Book {
   tags(d) { return [['d', d], ['expiration', String(this.secs + KEEP)]]; }
 
   async profileNote({ name, addr, key, since }, at) {
-    const data = { ...this.snapshot(name), s: since }, content = await this.crypt.seal(await this.crypt.profileKey(key), data);
+    const data = this.shown(name, since), content = await this.crypt.seal(await this.crypt.profileKey(key), data);
     return { sum: sum(JSON.stringify(data)), ok: [], ev: await this.crypt.sign(this.b, { kind: KIND, at, tags: this.tags(addr), content }) };
   }
+  shown(name, since) { return { ...this.snapshot(name), ...(this.tokens?.knock ? { kn: this.tokens.knock } : {}), s: since }; }
+  /** Neue Klopfzeichen gehen an alle Freunde. */
+  setTokens(t) { if (JSON.stringify(t) === JSON.stringify(this.tokens || null)) return; const was = this.b.tokens; this.tokens = t; if (!this.name || JSON.stringify(was) === JSON.stringify(t)) return; this.b.tokens = t; for (const m of this.b.mates) if (m.st !== 'weg') this.stale.add(m.pk); this.stale.add('ich'); this.save(); this.work(); }
   /** Eintrag in der Spielerliste: nur Name und Stufe, für alle lesbar. */
   listData() { return { v: 1, n: this.name, l: this.snapshot(this.name).l || 1 }; }
   async listNote(at) {
@@ -183,7 +188,7 @@ export class Book {
     return { sum: sum(JSON.stringify(data)), ok: [], ev: await this.crypt.sign(this.b, { kind: KIND, at, tags: this.tags(LIST), content: JSON.stringify(data) }) };
   }
   async letterNote(m, at) {
-    const bye = m.st === 'weg' || m.st === 'bye', data = { v: 1, n: this.name, s: bye ? 'bye' : m.st, a: m.inN, m: bye ? [] : m.out.map(q => ({ ...q })) }, top = m.outN;
+    const bye = m.st === 'weg' || m.st === 'bye', data = { v: 1, n: this.name, s: bye ? 'bye' : m.st, a: m.inN, m: bye ? [] : m.out.map(q => ({ ...q })), ...(!bye && this.tokens?.poke ? { u: this.tokens.poke } : {}) }, top = m.outN;
     const content = await this.crypt.seal(await this.pair(m.pk, false), data);
     return { a: data.a, top, ok: [], ev: await this.crypt.sign(this.b, { kind: KIND, at, tags: this.tags(await this.crypt.boxOf(m.pk)), content }) };
   }
@@ -212,7 +217,7 @@ export class Book {
 
   /** Meldet, dass sich am Spiel etwas geändert haben könnte. Nur echte Änderungen gehen raus, und nicht zu oft. */
   peek(now = false) {
-    if (!this.name || !this.b.post.ich) return; const fresh = () => sum(JSON.stringify({ ...this.snapshot(this.name), s: this.b.since })) !== this.b.post.ich.sum;
+    if (!this.name || !this.b.post.ich) return; const fresh = () => sum(JSON.stringify(this.shown(this.name, this.b.since))) !== this.b.post.ich.sum;
     if (now) { if (fresh()) this.touch('ich'); return; }
     if (this.timed || !fresh()) return; this.timed = true; const age = this.now() - this.b.post.ich.ev.created_at * 1000; this.after(Math.max(12000, 45000 - Math.max(0, age)), () => { this.timed = false; if (fresh()) this.touch('ich'); });
   }
@@ -253,7 +258,7 @@ export class Book {
   async leave() {
     if (!await this.reach()) throw new Trouble('netz'); const jobs = [];
     for (const m of this.b.mates) jobs.push(this.publish((await this.letterNote({ ...m, st: 'weg' }, this.stamp(m.pk))).ev, 3));
-    jobs.push(this.publish(await this.erase([this.b.addr, ...(this.b.listed ? [LIST] : [])]), 3)); const got = await Promise.all(jobs); if (got[got.length - 1].length < 1) throw new Trouble('netz');
+    jobs.push(this.publish(await this.erase([this.b.addr, ...(this.b.listed ? [LIST] : []), ...(this.places?.() || [])]), 3)); const got = await Promise.all(jobs); if (got[got.length - 1].length < 1) throw new Trouble('netz');
     const back = this.b.mates.flatMap(loose); this.stop(); this.b = blank(); this.stale.clear(); this.pairs.clear(); this.known.clear(); this.net.filters = null; this.save(); this.tell('change'); return back;
   }
   /** Wartet kurz, bis Leitungen stehen. */
@@ -349,7 +354,7 @@ export class Book {
   async letter(e) {
     const pk = e.pubkey, data = cleanLetter(await this.crypt.unseal(await this.pair(pk, true), e.content)); if (!data || !this.name || this.b.no.includes(pk)) return; const m = this.mate(pk);
     if (!m) { if (data.s === 'ask') this.side = this.side.then(() => this.asked(pk, data, e)).catch(() => {}); else if (this.b.asks.some(a => a.pk === pk)) { this.b.asks = this.b.asks.filter(a => a.pk !== pk); this.save(); this.tell('change'); } return; }
-    if (e.created_at <= m.inAt) return; m.inAt = e.created_at;
+    if (e.created_at <= m.inAt) return; m.inAt = e.created_at; if ((data.u || '') !== (m.push || '')) m.push = data.u || '';
     // Abschied: Was noch nicht angekommen ist, kommt zurück. Bei einer offenen Anfrage ist es nur ein alter Brief.
     if (data.s === 'bye') { if (m.st === 'ok') { const back = m.out.filter(q => (q.g || q.w) && q.i > data.a); m.st = 'bye'; m.out = []; this.touch(pk); this.tell('bye', m, back); } this.save(); return; }
     if (m.st !== 'ok') { m.st = 'ok'; this.touch(pk); this.tell('friend', m); }

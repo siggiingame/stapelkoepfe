@@ -41,7 +41,8 @@ Safari und die App auf dem Home-Bildschirm haben getrennte Speicher. Zum Umziehe
 | Quelle | einseifen und abduschen |
 | Bett | Licht aus, dann wird geschlafen, auch wenn die App zu ist |
 | Schrank | Hüte, Brillen, Schals, Kleidung, Flügel, Fellfarben und ganze Kostüm-Sets anprobieren |
-| Spiele | 18 Minispiele in drei Fächern. Sie bringen Münzen |
+| Spiele | 18 Minispiele in drei Fächern und zwei Spiele mit Freunden über das Internet. Sie bringen Münzen |
+| Glocke | Mitteilungen: was die Capys brauchen, Spielanfragen, Freundschaftsanfragen und Post |
 
 Zu Hause wohnen bis zu sechs Capybaras, auf der großen Weide bis zu 60 weitere. Sie werden hungrig, müde und schmutzig, aber es kann keins sterben oder weglaufen.
 
@@ -86,7 +87,7 @@ Dazu kommen 20 Sets zu Popkultur-Themen mit je fünf Teilen (Kopf, Brille oder G
 
 Das Fach „Alle Spiele“ zeigt alle Spiele untereinander, mit Rekord und dem Namen des Capys, das ihn geholt hat. Ganz oben steht dein Spielername. Jeder bekommt am Anfang einen, etwa „Flauschbohne 27“, und kann ihn dort oder in den Einstellungen ändern.
 
-Neue Spiele kommen mit den Stufen dazu. Die Knobelspiele haben Stufen, die schwerer werden, und jeden Tag ein Tagesrätsel. Jede Stufe wird so gebaut, dass sie sicher lösbar ist, die Tests spielen die Lösungen durch. Jedes Spiel merkt sich den Rekord, hat eine kurze Erklärung und eine Pause. Wie viele Münzen es gibt, ist pro Tag begrenzt, damit sich stundenlanges Spielen nicht lohnt.
+Neue Spiele kommen mit den Stufen dazu. Die Knobelspiele haben Stufen, die schwerer werden, und jeden Tag ein Tagesrätsel. Jede Stufe wird so gebaut, dass sie sicher lösbar ist, die Tests spielen die Lösungen durch. Jedes Spiel merkt sich den Rekord, hat eine kurze Erklärung und eine Pause. Wie viele Münzen es gibt, ist pro Tag begrenzt, damit sich stundenlanges Spielen nicht lohnt. Seit Ende Dezember 2026 gibt es für jede Runde doppelt so viel wie vorher.
 
 ![Alle Spiele](docs/spiele.jpg)
 
@@ -127,6 +128,12 @@ Der Knopf mit der Kamera auf der Wiese öffnet den Fotomodus: Pose, Rahmen und O
 
 ![Verwandlungsclip als Fotostreifen](docs/clip.jpg)
 
+### Mitteilungen
+
+Die Glocke oben sammelt alles Neue, die rote Zahl zeigt, wie viel ungelesen ist. Sinkt ein Wert unter 30 oder unter 10, meldet sich das Capybara einmal und dann erst wieder, wenn der Wert sich erholt hat. Nach der Pflege verschwindet die Meldung. Unter „Benachrichtigungen“ in den Einstellungen lässt sich jede Art einzeln abschalten und die Ruhezeit ändern, am Anfang gilt 22 bis 8 Uhr. Das Gerät fragt erst nach der Erlaubnis, wenn man dort auf den Knopf tippt.
+
+Ist die App offen oder erst kurz im Hintergrund, kommen Mitteilungen ohne weiteres Zutun. Für die ganz geschlossene App braucht es den eigenen Server aus `server/`, siehe [server/README.md](server/README.md). Solange in `js/config.js` keine Adresse steht, ist dieser Teil aus.
+
 ### Stimmen
 
 Die Capybaras quieken beim Antippen, schnurren beim Streicheln, jubeln über ihr Lieblingsessen und gähnen vor dem Schlafen. Babys klingen höher. In den Einstellungen lassen sich die Stimmen getrennt von den anderen Tönen ausschalten.
@@ -135,7 +142,18 @@ Die Capybaras quieken beim Antippen, schnurren beim Streicheln, jubeln über ihr
 
 Auf der Wiese führt der runde Knopf mit den zwei Capybaras zu den Freunden. Dort suchst du dir einen Freundesnamen aus. Wer deinen Namen kennt, findet dich, kann deine Bande auf seiner Wiese besuchen und streicheln und dir eine Freundschaftsanfrage schicken. Freunde können sich Nachrichten schreiben und Essen oder Kleidung schenken. Ein Geschenk steht als blaues Päckchen auf der Wiese. Mit „Einladen“ schickst du einen Link, der gleich nach dir sucht. Unter „Alle Spieler“ stehen alle, die sich in die Spielerliste eingetragen haben, mit Freundesname und Stufe. Ein Tipp auf einen Namen zeigt die Bande. Beim Aussuchen des Namens ist das Häkchen dafür gesetzt, abschalten geht jederzeit unter „Alle Spieler“.
 
-Für Freunde braucht es Internet, das restliche Spiel läuft weiter ohne. Es gibt kein Konto und nichts kostet etwas. Die Daten liegen verschlüsselt auf sieben freien, öffentlichen Servern des Nostr-Netzes, die andere Leute betreiben. Sie können Daten verlieren oder abschalten, darauf gibt es keine Garantie. Wer einen Freundesnamen kennt, kann die Bande dahinter sehen. Die Spielerliste ist für alle lesbar. Nachrichten können nur die beiden Freunde lesen. Was nicht mehr gebraucht wird, löschen die Server nach 180 Tagen. Neue Post zeigt ein Punkt am Knopf und eine Zahl am App-Symbol. Beim Start fragt die App einmal, ob Nachrichten und Geschenke von Freunden als Mitteilung kommen sollen (in den Einstellungen änderbar). Das klappt, solange die App offen ist oder erst kurz im Hintergrund liegt, auf dem iPhone nur als App auf dem Home-Bildschirm. Ist die App ganz zu, kommt keine Mitteilung, weil es dafür einen eigenen Server bräuchte. Die Post wartet dann beim nächsten Öffnen.
+Für Freunde braucht es Internet, das restliche Spiel läuft weiter ohne. Es gibt kein Konto und nichts kostet etwas. Die Daten liegen verschlüsselt auf sieben freien, öffentlichen Servern des Nostr-Netzes, die andere Leute betreiben. Sie können Daten verlieren oder abschalten, darauf gibt es keine Garantie. Wer einen Freundesnamen kennt, kann die Bande dahinter sehen. Die Spielerliste ist für alle lesbar. Nachrichten können nur die beiden Freunde lesen. Was nicht mehr gebraucht wird, löschen die Server nach 180 Tagen. Neue Post zeigt ein Punkt am Knopf und eine Zahl am App-Symbol. Wann das Gerät Bescheid sagt, steht oben unter „Mitteilungen“. Die Post wartet sonst beim nächsten Öffnen.
+
+### Mit Freunden spielen
+
+Unter „Spiele“ gibt es das Fach „Mit Freunden“. Spiel aussuchen, Freund einladen, und sobald er annimmt, geht das Spiel bei beiden auf. Eine Anfrage gilt 60 Sekunden.
+
+- **Capy ärgere dich nicht:** zu zweit bis zu viert, vier Capys pro Person, einmal um den Teich und ins warme Bad. Zu viert gibt es 300, 150, 100 und 50 Münzen, zu dritt 300, 150 und 100, zu zweit 300 und 100.
+- **Capy Tic-Tac-Toe:** zu zweit, Orange gegen Quietscheente. Gewonnen 50, unentschieden 25 für beide, verloren 10 Münzen.
+
+Fällt die Verbindung aus oder wird die Seite neu geladen, geht die Partie an derselben Stelle weiter. Wer aufgibt, bekommt nichts, und eine Partie, die nach ein paar Zügen abgebrochen wird, bringt niemandem Münzen. Jede Partie zahlt nur einmal aus. Pro Tag bringen 12 Partien „Capy ärgere dich nicht“ und 40 Partien Tic-Tac-Toe Münzen, spielen kann man danach weiter.
+
+**So wird geprüft:** Einen zentralen Schiedsrichter gibt es nicht. Jeder Zug ist unterschrieben, und jedes Gerät rechnet alle Züge selbst nach. Ein ungültiger Zug beendet die Partie ohne Münzen. Der Würfel entsteht aus Geheimzahlen aller Mitspieler, die jeder vorher als Prüfsumme festlegt. So kann niemand eine Zahl aussuchen oder vorhersehen. Nur Eingeladene haben den Schlüssel zur Partie. Die Münzen selbst liegen wie der ganze Spielstand auf dem eigenen Gerät. Wer dort den Speicher von Hand ändert, kann sich weiterhin Münzen geben.
 
 Auf dem iPhone haben Safari und die App auf dem Home-Bildschirm getrennte Speicher. Den Freundesnamen also am besten erst in der App aussuchen. In der Claude-App gibt es keine Freunde, weil Seiten dort nicht ins Internet dürfen.
 
@@ -163,13 +181,17 @@ npm test
 | `js/travel.js`, `js/tripdata.js`, `js/tripview.js` | Reisen, Postkarten und Fundstücke |
 | `js/photo.js` | Fotomodus und Verwandlungsclip |
 | `js/econ.js` | Münzen, Aufgaben, Tagesladen und Feste |
+| `js/rewards.js` | alle Belohnungen aus Spielen an einer Stelle |
 | `js/boxes.js`, `js/boxview.js`, `js/market.js` | Boxen, Chancen und Laden-Fenster |
 | `js/personality.js`, `js/quatsch.js`, `js/eggs.js`, `js/trends.js`, `js/share.js` | Wesen, Quatsch-Besuch, Eier, Trend-Regal, Teilen |
 | `js/save.js`, `js/cloud.js` | speichern auf dem Gerät und, in der Claude-App, zusätzlich im eigenen Konto |
 | `js/install.js`, `sw.js` | Betrieb ohne Internet und neue Versionen |
-| `js/notify.js` | Mitteilungen und die Zahl am App-Symbol |
+| `js/needs.js`, `js/center.js` | Bedürfnisse, Ruhezeiten, Glocke und ihre Einstellungen |
+| `js/notify.js`, `js/push.js`, `js/config.js` | Mitteilungen des Geräts, Zahl am App-Symbol, Verbindung zum eigenen Server und seine Adresse |
+| `js/mp/` | Spiele mit Freunden: `rules.js` Regeln, `table.js` Züge, Würfel und Prüfung, `arena.js` Anfragen und Verbindung, `board.js`, `art.js` und `view.js` was man sieht |
+| `server/` | der eigene Server für Mitteilungen bei geschlossener App, freiwillig |
 | `js/transfer.js` | Spielstand als Code sichern und wieder einfügen |
-| `js/sound.js`, `audio/` | berechnet Töne und Musik und spielt die drei Capy-Laute ab |
+| `js/sound.js`, `audio/` | berechnet Töne und Musik und spielt die drei Capy-Laute und den Würfel ab |
 | `js/friends/` | Freunde: `crypt.js` verschlüsselt und unterschreibt, `net.js` spricht mit den Servern, `book.js` enthält die Regeln, `view.js` und `visit.js` die Fenster und den Besuch |
 | `js/lib/secp256k1.js` | Unterschriften, aus `@noble/secp256k1` 3.3.0, unverändert (MIT, siehe `js/lib/LIZENZ-secp256k1.txt`) |
 | `js/app.js` | verbindet alles |
@@ -182,6 +204,6 @@ Die Tests der Freunde laufen ohne Internet gegen nachgebaute Server (`tests/rela
 
 Die Schriften „Lilita One“ und „Nunito“ stehen unter der SIL Open Font License, siehe `fonts/LIZENZEN.txt`.
 
-Die drei Capy-Laute in `audio/` wurden mit ElevenLabs (Soundeffekte, kostenloser Plan) erzeugt und für die App gekürzt. Alle anderen Töne berechnet `js/sound.js` im Gerät.
+Die drei Capy-Laute und der Würfel in `audio/` wurden mit ElevenLabs (Soundeffekte, kostenloser Plan) erzeugt und für die App gekürzt. Alle anderen Töne berechnet `js/sound.js` im Gerät.
 
 Die Bilder in `docs/` sind Bildschirmfotos aus der App. Sie gehören nicht zur App und werden nicht mit ausgeliefert.

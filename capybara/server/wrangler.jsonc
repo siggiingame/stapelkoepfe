@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "capybande-server",
+  "main": "src/index.js",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // Keine Protokolle: Der Server soll nichts über seine Besucher sammeln.
+  "observability": { "enabled": false },
+  "vars": {
+    // Von diesen Adressen aus darf die App den Server benutzen. Mehrere mit Komma trennen. „:*“ heißt: jeder Port.
+    "ALLOWED_ORIGINS": "https://siggiingame.github.io, http://localhost:*",
+    // Steht in jeder Mitteilung als Absender, damit die Mitteilungsdienste wissen, wozu sie gehört.
+    "APP_URL": "https://siggiingame.github.io/stapelkoepfe/capybara/"
+  },
+  "durable_objects": {
+    "bindings": [
+      { "name": "GERAET", "class_name": "Geraet" },
+      { "name": "TRESOR", "class_name": "Tresor" },
+      { "name": "RELAY", "class_name": "Relay" }
+    ]
+  },
+  // Kommt eine neue Klasse dazu (zum Beispiel der Schiedsrichter), bekommt sie einen eigenen Eintrag „v2“. „v1“ bleibt, wie es ist.
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Geraet", "Tresor", "Relay"] }
+  ]
+}

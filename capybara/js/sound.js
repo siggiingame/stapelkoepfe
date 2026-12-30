@@ -1,4 +1,4 @@
-// Töne und Musik. Fast alles wird im Gerät erzeugt. Nur drei kurze Capy-Laute liegen als Dateien in audio/
+// Töne und Musik. Fast alles wird im Gerät erzeugt. Nur drei kurze Capy-Laute und der Würfel liegen als Dateien in audio/
 // (erzeugt mit ElevenLabs). Fehlen sie, quiekt das Capy mit erzeugten Tönen.
 
 let ac = null, out, fxBus, musicBus, noiseBuf, timer = 0, shower = null;
@@ -71,6 +71,11 @@ const FX = {
   snore: () => { hiss(0.9, { vol: 0.035, f: 240, to: 160, q: 2, attack: 0.4 }); tone(620, 0.4, { type: 'sine', vol: 0.016, to: 420, at: 1.15, attack: 0.12 }); },
   flip: () => { hiss(0.05, { vol: 0.1, f: 2400 }); tone(480, 0.06, { type: 'sine', vol: 0.09, to: 640 }); },
   click: () => { hiss(0.025, { vol: 0.2, f: 3200, q: 2 }); tone(220, 0.03, { vol: 0.12 }); },
+  /** Ein Würfel kullert über Holz. Fehlt die Datei, klackert es mit erzeugten Tönen. */
+  wurf: () => {
+    const d = clip('wurf'); if (!d) return [0, 0.09, 0.2, 0.28, 0.35].forEach(at => { hiss(0.03, { vol: 0.16, f: 1500, q: 2, at }); tone(r(240, 320), 0.04, { vol: 0.1, at }); });
+    const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = d; s.playbackRate.value = r(0.94, 1.08); g.gain.value = 0.55; s.connect(g).connect(fxBus); s.start();
+  },
   tick: () => tone(700, 0.07, { type: 'sine', vol: 0.12 }),
 };
 /* ---------- Capy-Stimmen ---------- */
@@ -100,7 +105,7 @@ export function voice(kind, pitch = 1) {
   } catch { /* egal */ }
 }
 /** Lädt die Laute vor, damit der erste nicht fehlt. */
-export function loadVoices() { if (!ac) return; for (const l of Object.values(CLIPS)) l.forEach(clip); }
+export function loadVoices() { if (!ac) return; clip('wurf'); for (const l of Object.values(CLIPS)) l.forEach(clip); }
 
 export function play(name) { if (!want.sound || !ac || ac.state === 'suspended') return; try { FX[name]?.(); } catch { /* egal */ } }
 
