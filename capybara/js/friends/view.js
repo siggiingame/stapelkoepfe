@@ -12,7 +12,7 @@ import { gameOpen } from '../games.js';
 import { installHint, standalone } from '../install.js';
 import { guestState, tidy, LIMIT } from './book.js';
 import { visit } from './visit.js';
-import { notify } from '../notify.js';
+import { push } from '../push.js';
 
 const PHRASES = ['Hallo!', 'Danke!', 'So süß!', 'Komm mich besuchen!', 'Bis bald!'];
 const WAY = ['wird verschickt …', 'abgeschickt', 'angekommen'];
@@ -86,6 +86,7 @@ export class View {
       'Stehst du in der Spielerliste, sieht jeder deinen Freundesnamen und deine Stufe. Das kannst du unter „Alle Spieler“ abschalten.',
       'Nachrichten und Geschenke könnt nur ihr beide lesen. Schreiben können dir nur Freunde, die du angenommen hast.',
       'Die Server gehören fremden Leuten. Wie bei jeder Webseite sehen sie deine Internetadresse. Dass alles immer klappt, ist nicht sicher.',
+      'Freunde sehen, ob du gerade online bist oder spielst. Spielanfragen und Spielzüge kann nur lesen, wer am Tisch sitzt.',
       'Dein Name und deine Freunde gehören zu diesem Gerät. Löschst du die App, sind sie weg.',
     ].map(text => h('li', { text }))), h('button', { class: 'btn green', onclick: back }, 'Verstanden')]);
   }
@@ -158,7 +159,7 @@ export class View {
   }
   add(x) {
     const asked = this.book.asks.some(a => a.pk === x.pk);
-    try { this.book.add(x); } catch (e) { play('no'); toast(explain(e)); return false; }
+    try { this.book.add(x); push.knock(x.prof?.kn, this.book.name); } catch (e) { play('no'); toast(explain(e)); return false; }
     play('yay'); toast(asked ? `${x.name} und du seid jetzt Freunde!` : `Anfrage verschickt! Sobald ${x.name} annimmt, könnt ihr euch schreiben.`, 'friends', 3400); return true;
   }
   askRow(x) {
@@ -179,7 +180,7 @@ export class View {
   chat(pk, back) {
     const { book, net } = this; let m = book.mate(pk), state = '', drawing = false, first = true; if (!m) return; hush();
     const talk = h('div', { class: 'talk', role: 'log', 'aria-label': 'Nachrichten', tabindex: '0' }), foot = h('div', { class: 'foot' }), name = h('h2', {}), here = () => this.chat(pk, back);
-    const send = text => { try { if (book.say(pk, text)) play('pop'); return true; } catch (e) { play('no'); toast(explain(e)); return false; } };
+    const send = text => { try { if (book.say(pk, text)) { play('pop'); this.app.poke(book.mate(pk), 'post'); } return true; } catch (e) { play('no'); toast(explain(e)); return false; } };
     const form = () => {
       const input = field({ 'aria-label': `Nachricht an ${m.name}`, placeholder: 'Nachricht', maxlength: LIMIT.text, enterkeyhint: 'send', autocapitalize: 'sentences', autocorrect: 'on', spellcheck: 'true' }), stay = e => e.preventDefault();
       return [h('div', { class: 'phrases' }, PHRASES.map(t => h('button', { class: 'chip', onclick: () => send(t) }, t))), h('form', { class: 'write', novalidate: true, onsubmit: e => { e.preventDefault(); if (input.value.trim() && send(input.value)) input.value = ''; } },
@@ -211,7 +212,7 @@ export class View {
   }
   part(pk, back) {
     const m = this.book.mate(pk);
-    pop('Freund entfernen', [h('h2', { text: `${m.name} entfernen?` }), h('p', { text: 'Ihr könnt euch dann nicht mehr schreiben, und eure Nachrichten sind weg.' }), h('div', { class: 'row' }, h('button', { class: 'btn pale', onclick: back }, 'Lieber nicht'), h('button', { class: 'btn', onclick: () => { this.regain(this.book.remove(pk)); play('pop'); toast(`${m.name} ist nicht mehr auf deiner Liste.`); if (this.guest) close(); else this.list(); } }, 'Entfernen'))]);
+    pop('Freund entfernen', [h('h2', { text: `${m.name} entfernen?` }), h('p', { text: 'Ihr könnt euch dann nicht mehr schreiben, und eure Nachrichten sind weg.' }), h('div', { class: 'row' }, h('button', { class: 'btn pale', onclick: back }, 'Lieber nicht'), h('button', { class: 'btn', onclick: () => { this.regain(this.book.remove(pk)); push.renew().then(() => this.app.plan(true)); play('pop'); toast(`${m.name} ist nicht mehr auf deiner Liste.`); if (this.guest) close(); else this.list(); } }, 'Entfernen'))]);
   }
 
   /* ---------- Geschenke ---------- */
@@ -228,7 +229,7 @@ export class View {
       if (kind === 'food' && !(app.s.pantry[id] > 0)) return again();
       const paid = kind === 'wear' ? S.payGift(app.s, id, Date.now()) : null;
       if (paid && !paid.ok) { play('no'); return toast(paid.why === 'münzen' ? `Dir fehlen noch ${paid.missing} Münzen.` : 'Das gibt es heute nicht mehr im Laden.', 'coin', 2600); }
-      try { book.give(pk, kind, id); } catch (e) { if (paid) app.s.coins += paid.price; play('no'); toast(explain(e), null, 3200); return; }
+      try { book.give(pk, kind, id); this.app.poke(book.mate(pk), 'post'); } catch (e) { if (paid) app.s.coins += paid.price; play('no'); toast(explain(e), null, 3200); return; }
       if (kind === 'food') S.giveAway(app.s, kind, id); write(app.s); app.refresh(); play('whoosh'); toast(`${t.name} ist unterwegs zu ${m.name}!`, 'gift', 2600); (back || close)();
     };
     pop('Verschenken', [h('h2', { text: `${t.name} verschenken?` }), h('div', { class: 'row' }, t.art(104)), h('p', { text: kind === 'food' ? `${m.name} findet das Päckchen auf der eigenen Wiese.` : `Das kostet ${S.giftShop(Date.now()).find(o => o.id === id)?.price ?? ''} Münzen und geht direkt an ${m.name}.` }), h('div', { class: 'row' }, h('button', { class: 'btn pale', onclick: again }, 'Zurück'), h('button', { class: 'btn green', onclick: go }, ico('gift'), 'Schenken'))]);
@@ -260,18 +261,20 @@ export class View {
 
   news(kind, m, list = []) {
     if (kind === 'profile' && this.guest?.pk === m.pk) this.guest.update(m.prof); this.refresh(); this.app.news();
-    if (kind === 'ask') this.shout(`${m.name} möchte dein Freund sein`, 'Schau auf der Wiese unter „Freunde“ nach.', 'friends', 'star');
-    if (kind === 'friend') this.shout(`${m.name} ist jetzt dein Freund!`, 'Ihr könnt euch schreiben und beschenken.', 'friends', 'yay');
+    if (kind === 'ask') this.shout(`${m.name} möchte dein Freund sein`, 'Nimm die Anfrage an, dann könnt ihr euch schreiben und zusammen spielen.', 'friends', 'star', { id: `anfrage:${m.pk}`, kind: 'freund', go: 'freunde', pk: m.pk, emoji: '💛' });
+    if (kind === 'friend') this.shout(`${m.name} ist jetzt dein Freund!`, 'Ihr könnt euch schreiben, beschenken und zusammen spielen.', 'friends', 'yay', { id: `freund:${m.pk}`, kind: 'freund', go: `freunde:${m.pk}`, pk: m.pk, emoji: '💛' });
     if (kind === 'bye') { const n = this.regain(list); this.shout(`${m.name} ist nicht mehr dein Freund`, n ? 'Dein Geschenk ist wieder bei dir.' : 'Eure Nachrichten kannst du noch lesen.', 'friends', 'no'); }
     if (kind === 'clock' && !this.warned) { this.warned = true; toast('Die Uhr auf deinem Gerät geht falsch. Stell sie richtig, sonst kommt deine Post nicht an.', null, 5000); }
     if (kind === 'post' && !(this.at?.id === 'chat' && this.at.pk === m.pk)) { if (!this.fresh.size) setTimeout(() => this.deliver(), 500); this.fresh.set(m, [...(this.fresh.get(m) || []), ...list]); }
   }
   /** Meldung oben in der App. Ist die App gerade im Hintergrund, kommt sie zusätzlich als Mitteilung aufs Handy. */
-  shout(title, text, sym, sound) { if (document.hidden) notify(title, text, title); if (!gameOpen()) banner(title, text, sym, () => play(sound)); }
+  /** Meldet etwas. Mit `note` kommt es auch in die Mitteilungszentrale. */
+  shout(title, text, sym, sound, note) { if (note) return this.app.center.notice({ title, text, ...note }, { sym, sound }); if (!gameOpen()) banner(title, text, sym, () => play(sound)); }
   /** Meldet Post gesammelt, damit nach einer langen Pause nicht eine Meldung nach der anderen kommt. */
   deliver() {
     const all = [...this.fresh]; this.fresh.clear(); const post = all.filter(([, l]) => l.some(q => !q.v)); for (const [m, l] of all) if (!l.some(q => !q.v) && !gameOpen()) toast(`${m.name} hat ${l[l.length - 1].v} gestreichelt.`, 'heart', 2800);
-    if (!post.length) return; if (post.length > 1) return this.shout('Du hast Post!', `Von ${post.slice(0, 2).map(([m]) => m.name).join(', ')}${post.length > 2 ? ' und anderen' : ''}`, 'chat', 'star');
-    const [[m, l]] = post, gift = l.some(q => q.g || q.w), text = [...l].reverse().find(q => q.x)?.x || ''; this.shout(gift ? `Geschenk von ${m.name}!` : `Post von ${m.name}`, gift ? 'Es steht auf deiner Wiese.' : [...text].length > 60 ? `${[...text].slice(0, 58).join('')} …` : text, gift ? 'gift' : 'chat', 'star');
+    if (!post.length) return; if (post.length > 1) { for (const [m, l] of post.slice(1)) this.app.center.notice({ id: `post:${m.pk}`, kind: 'post', title: `Post von ${m.name}`, text: l.some(q => q.g || q.w) ? 'Ein Geschenk steht auf deiner Wiese.' : [...l].reverse().find(q => q.x)?.x || '', go: `freunde:${m.pk}`, pk: m.pk, emoji: '💌' }, { quiet: true }); }
+    if (post.length > 1) return this.shout('Du hast Post!', `Von ${post.slice(0, 2).map(([m]) => m.name).join(', ')}${post.length > 2 ? ' und anderen' : ''}`, 'chat', 'star', { id: `post:${post[0][0].pk}`, kind: 'post', go: `freunde:${post[0][0].pk}`, pk: post[0][0].pk, emoji: '💌' });
+    const [[m, l]] = post, gift = l.some(q => q.g || q.w), text = [...l].reverse().find(q => q.x)?.x || ''; this.shout(gift ? `Geschenk von ${m.name}!` : `Post von ${m.name}`, gift ? 'Es steht auf deiner Wiese.' : [...text].length > 60 ? `${[...text].slice(0, 58).join('')} …` : text, gift ? 'gift' : 'chat', 'star', { id: `post:${m.pk}`, kind: 'post', go: `freunde:${m.pk}`, pk: m.pk, emoji: gift ? '🎁' : '💌' });
   }
 }

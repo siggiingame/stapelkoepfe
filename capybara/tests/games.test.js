@@ -75,8 +75,8 @@ test('alle 18 Spiele zahlen fair und lassen sich nicht ausnutzen', () => {
   // Seit den Trends 18 statt 14 Spiele: Eierklau, Endlos-Therme, Pose nachmachen, Nacht im Wald
   const { PAY } = S; assert.equal(Object.keys(PAY).length, 18);
   const s = S.newGame(T0); S.adopt(s, { name: 'Pip', fur: 'klassisch' }, T0); const c = S.active(s); s.t = T0;
-  for (const g of Object.keys(PAY)) { assert.ok(PAY[g](100000) >= 0); const r = S.finishGame(s, c, g, 99999, 9999); assert.ok(r.coins <= 200 + 40 + S.BOSS_COINS, g); }
-  let total = 0; for (let i = 0; i < 200; i++) total += S.finishGame(s, c, 'kroko', 5000, 40).coins; assert.ok(total < 2600, `an einem Tag höchstens ein paar Tausend: ${total}`);
+  for (const g of Object.keys(PAY)) { assert.ok(PAY[g](100000) >= 0); const r = S.finishGame(s, c, g, 99999, 9999); assert.ok(r.coins <= (200 + 40) * 2 + S.BOSS_COINS, g); }
+  let total = 0; for (let i = 0; i < 200; i++) total += S.finishGame(s, c, 'kroko', 5000, 40).coins; assert.ok(total < 5200, `an einem Tag höchstens ein paar Tausend: ${total}`);
 });
 
 test('Modenschau: jedes Motto hat passende Teile in jedem Platz', () => {

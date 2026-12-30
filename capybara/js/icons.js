@@ -37,6 +37,7 @@ const ART = {
   share: '<path d="M11 12.5H7V27.5H25V12.5H21" fill="none" stroke="#1d7ff2"/><path d="M16 19V4M11 8.5L16 3.5L21 8.5" stroke="#1d7ff2"/>',
   addbox: '<rect x="4.5" y="4.5" width="23" height="23" rx="6" fill="#fff"/><path d="M16 10.5V21.5M10.5 16H21.5" stroke-width="3"/>',
   dots: '<circle cx="16" cy="6" r="1.8" fill="#3b2317"/><circle cx="16" cy="16" r="1.8" fill="#3b2317"/><circle cx="16" cy="26" r="1.8" fill="#3b2317"/>',
+  bell: '<path d="M16 4C10.5 4 8 8 8 12.5C8 18 6.5 20 4.5 22.5H27.5C25.5 20 24 18 24 12.5C24 8 21.5 4 16 4Z" fill="#ffd23f"/><path d="M16 4V2.2"/><path d="M12.5 25.5C13 28 14.3 29 16 29S19 28 19.5 25.5Z" fill="#ffb02e"/><path d="M12 11C12.4 9 13.3 8 14.8 7.6" stroke="#fff" stroke-width="2"/>',
   sun: '<path d="M16 2.5V6M16 26V29.5M2.5 16H6M26 16H29.5M6.5 6.5L9 9M23 23L25.5 25.5M25.5 6.5L23 9M9 23L6.5 25.5"/><circle cx="16" cy="16" r="6.8" fill="#ffd23f"/>',
   hand: '<path d="M12.5 28C9 25 6 20.5 5 17.5C4.3 15.3 7 14 8.5 16L11 19V6.5C11 3.5 15.5 3.5 15.5 6.5V14C15.5 11.8 19.5 11.8 19.5 14.3V15.5C19.5 13.5 23.2 13.5 23.2 16V17C23.2 15.2 26.5 15.3 26.5 18C26.5 22 25.5 25.5 23.5 28Z" fill="#fff6e5"/>',
   paw: '<ellipse cx="16" cy="20.5" rx="7.5" ry="6.5" fill="#d39a62"/><ellipse cx="6.8" cy="14" rx="3" ry="3.9" fill="#d39a62"/><ellipse cx="25.2" cy="14" rx="3" ry="3.9" fill="#d39a62"/><ellipse cx="12.3" cy="8" rx="3" ry="4" fill="#d39a62"/><ellipse cx="19.7" cy="8" rx="3" ry="4" fill="#d39a62"/>',

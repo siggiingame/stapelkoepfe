@@ -29,6 +29,11 @@ export async function nameKey(name) {
 /** Adresse des Briefkastens von jemandem. */
 export const boxOf = async pk => hex((await sha(`capybande/briefkasten/1|${pk}`)).slice(0, 16));
 
+/** Weitere Adressen, damit alles an einem eigenen Platz liegt: Anwesenheit, Einladungen, Partien. */
+export const placeOf = async (what, id) => hex((await sha(`capybande/${what}/1|${id}`)).slice(0, 16));
+export const digest = async text => hex(await sha(text));
+export const random = (n = 16) => hex(crypto.getRandomValues(new Uint8Array(n)));
+
 export const profileKey = key => crypto.subtle.importKey('raw', unhex(key), 'AES-GCM', false, ['encrypt', 'decrypt']);
 
 /** Schlüssel für Briefe von einem zum anderen. Beide Seiten kommen auf denselben. */

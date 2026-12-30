@@ -224,3 +224,10 @@ test('Spielerliste: nur wer mitmacht, steht drin, mit Name und Stufe; abschalten
   await a.book.claim('anna2'); for (let i = 0; i < 50 && !(await c.book.players()).some(x => x.name === 'anna2'); i++) await new Promise(r => setTimeout(r, 20));
   assert.deepEqual((await c.book.players()).map(x => x.name), ['anna2'], 'neuer Name steht in der Liste');
 });
+
+test('Klopfzeichen für Mitteilungen erreichen Freunde, und eine alte Version stört sich nicht daran', async t => {
+  const { a, b } = await pair(t), poke = 'a'.repeat(96), knock = 'b'.repeat(96); a.book.setTokens({ poke, knock });
+  await until(() => b.with(a).push === poke, 'Klopfzeichen kommt nicht an'); assert.ok(!a.with(b).push, 'b hat keins, und das ist in Ordnung');
+  b.book.say(a.book.b.pk, 'hallo'); await until(() => texts(a, b).some(x => x.includes('hallo')), 'Nachricht fehlt'); await until(async () => (await b.book.find('anna'))[0]?.prof?.kn === knock, 'öffentliches Zeichen fehlt');
+  a.book.setTokens(null); await until(() => !b.with(a).push, 'abgeschaltet bleibt es stehen');
+});

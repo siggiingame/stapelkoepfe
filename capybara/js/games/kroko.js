@@ -1,5 +1,6 @@
 // Kroko-Ritt: Das Capy reitet auf einem gemütlichen Krokodil den Fluss hinab. Tippen lässt beide über Baumstämme springen.
 
+import { GAME_FACTOR } from '../rewards.js';
 import { INK, P, E, R, ink, line, flat, inside, at, cel, clamp, lerp, rand, pick, sprite, say } from './kit.js';
 import { drawCapy } from '../capy.js';
 import { FOOD } from '../food.js';
@@ -42,7 +43,7 @@ class Play {
     this.v -= G * dt; this.y = Math.max(0, this.y + this.v * dt); if (this.y === 0) { this.v = 0; this.jumps = 0; } this.safe = Math.max(0, this.safe - dt);
     for (const q of this.things) {
       q.x -= dx; if (q.gone) continue; const d = Math.abs(q.x - (this.cx + 14));
-      if (q.kind === 'yuzu') { if (Math.abs(q.x - this.cx) < 70 && Math.abs(q.y - (this.y + 110)) < 70) { q.gone = true; run.bonus++; play('coin'); run.fx.word('+1 Münze', q.x, this.water - q.y - 40, { size: 26 }); } continue; }
+      if (q.kind === 'yuzu') { if (Math.abs(q.x - this.cx) < 70 && Math.abs(q.y - (this.y + 110)) < 70) { q.gone = true; run.bonus++; play('coin'); run.fx.word(`+${GAME_FACTOR} Münzen`, q.x, this.water - q.y - 40, { size: 26 }); } continue; }
       if (d < q.w / 2 + 70 && this.y < (q.kind === 'rock' ? 44 : 30) && !this.safe) { q.gone = true; this.safe = 1.4; play('no'); run.shake(8); run.hurt(); }
     }
     this.things = this.things.filter(q => q.x > -run.w / 2 - 120); run.set(Math.floor(this.dist / METER));

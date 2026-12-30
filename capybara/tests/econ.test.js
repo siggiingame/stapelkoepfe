@@ -74,12 +74,13 @@ test('Wochenaufgabe nach zwölf Tagesaufgaben', () => {
   assert.equal(E.weekKey(Date.UTC(2026, 11, 28, 12)), E.weekKey(Date.UTC(2027, 0, 3, 12)), 'Montag bis Sonntag ist eine Woche');
 });
 
+// Regel absichtlich geändert: alle Spielbelohnungen und die Tagesgrenzen sind verdoppelt.
 test('Minispiele lohnen sich nicht als Münzfarm', () => {
   const s = start(), c = s.capys[0]; let total = 0;
   for (let i = 0; i < 40; i++) { c.energy = 100; total += S.finishGame(s, c, 'memo', 100).coins; }
-  assert.ok(total < 1600, `${total} Münzen an einem Tag`);
-  const k = S.finishGame(s, c, 'memo', 100).coins; assert.ok(k <= 10, `Runde 41 bringt noch ${k}`);
-  const s2 = start(); s2.t = T0 + DAY; const c2 = s2.capys[0]; assert.equal(S.finishGame(s2, c2, 'memo', 100).coins, 200, 'am nächsten Tag wieder voll');
+  assert.ok(total < 3200, `${total} Münzen an einem Tag`);
+  const k = S.finishGame(s, c, 'memo', 100).coins; assert.ok(k <= 20, `Runde 41 bringt noch ${k}`);
+  const s2 = start(); s2.t = T0 + DAY; const c2 = s2.capys[0]; assert.equal(S.finishGame(s2, c2, 'memo', 100).coins, 400, 'am nächsten Tag wieder voll');
 });
 
 test('Feste nach Datum, auch über den Jahreswechsel', () => {

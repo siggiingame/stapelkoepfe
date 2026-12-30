@@ -35,8 +35,12 @@ export const GROUPS = [
   { id: 'bande', name: 'Mit der Bande', games: ['modenschau', 'socke', 'posen'] },
 ];
 
-let run = null;
-export const gameOpen = () => !!run;
+let run = null, held = false;
+export const gameOpen = () => !!run || held;
+/** Eine Partie mit Freunden belegt den Bildschirm genau wie ein Minispiel. */
+export function holdGame(on) { held = on; }
+/** Beendet ein laufendes Minispiel, weil eine Partie mit Freunden anfängt. Die Punkte bis dahin zählen. */
+export function stopGame() { if (!run) return; if (run.going && run.score > 0 && !run.spec.puzzle) run.results.push(run.ctx.finish(run.score, run.bonus, run.extra || {})); close(true); run.quit(); }
 /** Die App verschwindet in den Hintergrund: laufende Spiele warten. */
 export function pauseGame(hidden) { if (hidden) run?.pause(); }
 export function startGame(id, root, ctx) { run = window.__run = new Run(id, root, ctx); }
