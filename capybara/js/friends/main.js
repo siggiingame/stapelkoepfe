@@ -23,6 +23,8 @@ export function start(app) {
   // Ist das Spiel zweimal offen, übernimmt das andere Fenster, was hier gespeichert wurde.
   addEventListener('storage', e => { if (e.key === KEY) { book.reload(); upd(); view.refresh(); app.news(); } });
   upd(); on();
+  // Hat sich das Gerät angemeldet, bevor die Freunde geladen waren, erfahren sie es jetzt.
+  if (push.ready) book.setTokens(push.tokens);
   return {
     party, get name() { return book.name; }, get count() { return book.count; }, get visiting() { return !!view.guest; }, book, net, view,
     open: invite => view.open(invite), openGift: () => view.unpack(),

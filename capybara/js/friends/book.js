@@ -179,8 +179,8 @@ export class Book {
     return { sum: sum(JSON.stringify(data)), ok: [], ev: await this.crypt.sign(this.b, { kind: KIND, at, tags: this.tags(addr), content }) };
   }
   shown(name, since) { return { ...this.snapshot(name), ...(this.tokens?.knock ? { kn: this.tokens.knock } : {}), s: since }; }
-  /** Neue Klopfzeichen gehen an alle Freunde. */
-  setTokens(t) { if (JSON.stringify(t) === JSON.stringify(this.tokens || null)) return; const was = this.b.tokens; this.tokens = t; if (!this.name || JSON.stringify(was) === JSON.stringify(t)) return; this.b.tokens = t; for (const m of this.b.mates) if (m.st !== 'weg') this.stale.add(m.pk); this.stale.add('ich'); this.save(); this.work(); }
+  /** Neue Klopfzeichen gehen an alle Freunde. Es zählt, was sie zuletzt bekommen haben (b.tokens), nicht was dieses Gerät schon weiß. */
+  setTokens(t) { const was = this.b.tokens; this.tokens = t; if (!this.name || JSON.stringify(was) === JSON.stringify(t)) return; this.b.tokens = t; for (const m of this.b.mates) if (m.st !== 'weg') this.stale.add(m.pk); this.stale.add('ich'); this.save(); this.work(); }
   /** Eintrag in der Spielerliste: nur Name und Stufe, für alle lesbar. */
   listData() { return { v: 1, n: this.name, l: this.snapshot(this.name).l || 1 }; }
   async listNote(at) {

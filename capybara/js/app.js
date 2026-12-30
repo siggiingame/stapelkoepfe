@@ -61,7 +61,12 @@ const app = {
   },
   needs() { return { plan: upcoming(this.s, Date.now(), S.PER_HOUR, S.ASLEEP), notify: this.s.notify }; },
   /** Klopft beim Gerät eines Freundes an, falls seine App geschlossen ist. */
-  poke(m, kind, game) { const h = friends.party.arena.here.get(m.pk); if (h && h.st !== 'weg' && Date.now() - h.at < 70e3) return; push.poke(m.push, kind, friends.name, game); },
+  poke(m, kind, game) {
+    const h = friends.party.arena.here.get(m.pk), go = () => push.poke(m.push, kind, friends.name, game); if (!h || h.st === 'weg' || Date.now() - h.at >= 70e3) return go();
+    // Er scheint da zu sein, kann die App aber gerade geschlossen haben. Bestätigt sein Gerät die Post nicht gleich, wird doch geklopft.
+    if (kind !== 'post') return; clearTimeout(this.doubts.get(m.pk)?.timer); const ask = () => { clearTimeout(this.doubts.get(m.pk)?.timer); this.doubts.delete(m.pk); if (m.out.length) go(); }; this.doubts.set(m.pk, { ask, timer: setTimeout(ask, 6000) });
+  },
+  doubts: new Map(),
   installGuide: () => installGuide(),
   /** Führt zu dem Bereich, um den es in einer Mitteilung geht, zum Beispiel „kueche:abc“ oder „freunde:…“. */
   async open(go) {
@@ -546,7 +551,7 @@ async function boot() {
   for (const e of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, wakeAudio, { capture: true, passive: true });
   for (const e of ['gesturestart', 'contextmenu']) document.addEventListener(e, q => { if (q.target?.tagName !== 'INPUT') q.preventDefault(); });
   new ResizeObserver(() => measureAll()).observe($('app')); addEventListener('orientationchange', () => setTimeout(measureAll, 250));
-  document.addEventListener('visibilitychange', () => { const off = document.hidden; audioSleep(off); if (off) { S.tick(app.s, Date.now()); write(app.s); app.stage.stop(); pauseGame(true); friends?.hide(); app.plan(true); } else { S.tick(app.s, Date.now()); app.refresh(); if (!$('ui').hidden) app.stage.start(); pauseGame(false); friends?.show(); app.center.check(); app.center.draw?.(); } });
+  document.addEventListener('visibilitychange', () => { const off = document.hidden; audioSleep(off); if (off) { S.tick(app.s, Date.now()); write(app.s); app.stage.stop(); pauseGame(true); friends?.hide(); for (const d of [...app.doubts.values()]) d.ask(); app.plan(true); } else { S.tick(app.s, Date.now()); app.refresh(); if (!$('ui').hidden) app.stage.start(); pauseGame(false); friends?.show(); app.center.check(); app.center.draw?.(); } });
   addEventListener('pagehide', () => write(app.s));
   setInterval(() => { arrive(); if (!app.s.capys.length) return; if (document.hidden) { if (++app.dark % 30 === 0) { S.tick(app.s, Date.now()); app.center.check(); } return; } if (++app.dark % 5 === 0) app.center.check(); S.tick(app.s, Date.now()); if (!gameOpen()) app.refresh(); if ((app.s.nest || app.s.trips?.length) && ++app.nestTick % 20 === 0) app.news(); }, 1000); setInterval(() => { if (!document.hidden) app.save(); }, 15000);
   registerWorker(() => !gameOpen() && !dialogOpen() && !friends?.visiting); navigator.storage?.persist?.().catch(() => {});

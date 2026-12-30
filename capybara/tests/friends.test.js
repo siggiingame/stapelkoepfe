@@ -230,4 +230,6 @@ test('Klopfzeichen für Mitteilungen erreichen Freunde, und eine alte Version st
   await until(() => b.with(a).push === poke, 'Klopfzeichen kommt nicht an'); assert.ok(!a.with(b).push, 'b hat keins, und das ist in Ordnung');
   b.book.say(a.book.b.pk, 'hallo'); await until(() => texts(a, b).some(x => x.includes('hallo')), 'Nachricht fehlt'); await until(async () => (await b.book.find('anna'))[0]?.prof?.kn === knock, 'öffentliches Zeichen fehlt');
   a.book.setTokens(null); await until(() => !b.with(a).push, 'abgeschaltet bleibt es stehen');
+  // Nach einem Neustart kennt das Gerät sein Klopfzeichen schon, die Freunde aber noch nicht.
+  a.book.tokens = { poke, knock }; a.book.setTokens({ poke, knock }); await until(() => b.with(a).push === poke, 'nach dem Neustart kommt es nicht an');
 });

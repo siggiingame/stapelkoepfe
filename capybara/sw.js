@@ -2,7 +2,7 @@
 // Nach jeder Änderung an der App einmal `npm run stamp` ausführen, sonst bekommt niemand die neue Version.
 
 /* stamp */
-const VERSION = 's1YkdIYHkw';
+const VERSION = 'JMXdy4XNCr';
 const FILES = {
   './': 'sha256-38vOdKgoUDY1VuL5gQga495eEATkLfjH/awFwyUopPA=',
   'manifest.webmanifest': 'sha256-tMZnUUFcDOXHd61X631XnNqm7HFJXKP5A6/hJ9ZzhsI=',
@@ -19,7 +19,7 @@ const FILES = {
   'icons/icon-512.png': 'sha256-jZ5F8GW4VM2+hmA60EhYp49jXOZpBSKZ2OiGz6PtnyQ=',
   'icons/icon-maskable.png': 'sha256-Z7fPvt+RQlsQmwOueSKU/lNmlCLw7iUGGUMQCrerna4=',
   'js/actor.js': 'sha256-9qahGOeGUuu2thlbYfKjvfTEY08xA+wyhGYwx92Sc00=',
-  'js/app.js': 'sha256-rzhMakcXe/t8FPOnQnbbODtUM4f+2Jc7eDJIcjkXb24=',
+  'js/app.js': 'sha256-VTqqYyurksAz5Gbhbf6e29WqK1naXifD/ho8J42pRQY=',
   'js/boxart.js': 'sha256-iIFBpGS0nmco34W9tOjNSMdw/l76+rZBkvKam7EU7ns=',
   'js/boxes.js': 'sha256-vXcdZ1buz3j9pgTYx5sFomG81vuRLqzwHltP7nlfRE8=',
   'js/boxview.js': 'sha256-ekPK+oMGUwwkwoRsgROLvTTFmT4Vgd/yjnQv4aOp0oE=',
@@ -43,11 +43,11 @@ const FILES = {
   'js/familyview.js': 'sha256-p70y/ovKXHLYwgWzEdVwL6HS4qqj28zybgT/ZuGr0cw=',
   'js/food.js': 'sha256-v04JXH+cahYle+VZBU8ijeoisSQ+tU+MjkNyE5OhxxE=',
   'js/forms.js': 'sha256-lchQVf3yrwYvC7OhT2vg6Cjtt3pj1iViToBVwxYtXMM=',
-  'js/friends/book.js': 'sha256-VWz2FB5EnklUmrLWeenepsxg6wM+ek55vc+XL6P0wHU=',
+  'js/friends/book.js': 'sha256-QeiMaeXN0TB5LncgpkYqVtVX/M1rnNc+eDlwENXp248=',
   'js/friends/crypt.js': 'sha256-Kg3DUH0ZFvSmIWqNcpy+87e8vmm4jBerozFg5s9LGPw=',
-  'js/friends/main.js': 'sha256-5Bf3TYTH7zAblqr3b/zbrYWek1DYbBFCRRoX340qQF4=',
+  'js/friends/main.js': 'sha256-EEeEuE32ADCt9ZEGmRyCIOOQ0HycnWi8FX8/34n4Irc=',
   'js/friends/net.js': 'sha256-3uz5CLRd5xlEJ0SyXweeR4sIHGM9jgjP3xpZx9LMUBE=',
-  'js/friends/view.js': 'sha256-HUWsv7RW2F/3mKVzasLYBcpwznihdYmmMFWZgfG4rHM=',
+  'js/friends/view.js': 'sha256-LHazNUP0GhoFTgKsDCt6PxNCmWSbL1cGdkETY7oCCxE=',
   'js/friends/visit.js': 'sha256-FcD5WBVGF1Wxg3Ujtm35CWlhRtjM22YotCqBazGgbTI=',
   'js/fx.js': 'sha256-El/FqOByUzORF74bhA5PnC+S5v5oCZnus7rFM4fm1Xs=',
   'js/games.js': 'sha256-SqCaJsW1nTp7lNFtZGTsuzLEnhSEMKDLH3AZ4pfr4fU=',
