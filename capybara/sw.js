@@ -2,7 +2,7 @@
 // Nach jeder Änderung an der App einmal `npm run stamp` ausführen, sonst bekommt niemand die neue Version.
 
 /* stamp */
-const VERSION = 'EiwpdAeeWU';
+const VERSION = 's1YkdIYHkw';
 const FILES = {
   './': 'sha256-38vOdKgoUDY1VuL5gQga495eEATkLfjH/awFwyUopPA=',
   'manifest.webmanifest': 'sha256-tMZnUUFcDOXHd61X631XnNqm7HFJXKP5A6/hJ9ZzhsI=',
@@ -19,12 +19,12 @@ const FILES = {
   'icons/icon-512.png': 'sha256-jZ5F8GW4VM2+hmA60EhYp49jXOZpBSKZ2OiGz6PtnyQ=',
   'icons/icon-maskable.png': 'sha256-Z7fPvt+RQlsQmwOueSKU/lNmlCLw7iUGGUMQCrerna4=',
   'js/actor.js': 'sha256-9qahGOeGUuu2thlbYfKjvfTEY08xA+wyhGYwx92Sc00=',
-  'js/app.js': 'sha256-m0WBhjlCUkkio6yEMxvy0zFi8KRir7CbyTvhXLmSsU8=',
+  'js/app.js': 'sha256-rzhMakcXe/t8FPOnQnbbODtUM4f+2Jc7eDJIcjkXb24=',
   'js/boxart.js': 'sha256-iIFBpGS0nmco34W9tOjNSMdw/l76+rZBkvKam7EU7ns=',
   'js/boxes.js': 'sha256-vXcdZ1buz3j9pgTYx5sFomG81vuRLqzwHltP7nlfRE8=',
   'js/boxview.js': 'sha256-ekPK+oMGUwwkwoRsgROLvTTFmT4Vgd/yjnQv4aOp0oE=',
   'js/capy.js': 'sha256-OmL35NGjApO2xjoN9HcU7yzAn6DaXSV3Ksi0fOT1pec=',
-  'js/center.js': 'sha256-17d8YUS/GY6fsICdTUKbAr6Ld7PzFW1XJqnUAux4qmo=',
+  'js/center.js': 'sha256-mrzX8XXmgEq7zx1X0FZmMJAVkXy2p49e6vTxbGgZBhc=',
   'js/cloud.js': 'sha256-jmdfmMaYC84iazvA61ptF0e+cbrfC0X0lJx3Yfa7+L8=',
   'js/coat.js': 'sha256-Dy0oquvyCb1GMjlfmubEFGQqwG7KniyR6FlF/ajlDc8=',
   'js/config.js': 'sha256-a3Qa6CjKNR7j1ye8L4SCCO/J5zv09o9AVMDrR9UnrgE=',
@@ -91,7 +91,7 @@ const FILES = {
   'js/personality.js': 'sha256-cI+ma6KFC75y6xjyXQmSX2Jk5lh99T1iAG5MMB3vcWA=',
   'js/photo.js': 'sha256-+E0fscDHvP4xhCpM3Fp7K9zcroyROckzQYvQeZAhiTA=',
   'js/props.js': 'sha256-3094cBxEpQy1qYkrGXa5Mwf3Rn78fEd1fXk6NLJnjKQ=',
-  'js/push.js': 'sha256-BeN7l4/b5/SQYHrdD+qcjFBSgbL2LezS5RgyCzzca4k=',
+  'js/push.js': 'sha256-LgDk9WppJIWSdrHYvJZGuH/o/tcVYY1esnvf+s9HUTk=',
   'js/quatsch.js': 'sha256-YY3tcVRGeTKozthwssOPVFEfJ3olnJjDgS9+2l1t5j8=',
   'js/rewards.js': 'sha256-h2UIstlGp8TOReoB99+YCJmSE41ftda8wvTc+eGo0pI=',
   'js/rooms.js': 'sha256-rbXaqPsnw6w6lYZJv+2g27RAiGwqYqa6WNDsGDuQekc=',

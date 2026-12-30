@@ -55,9 +55,11 @@ const app = {
 
   /** Meldet dem eigenen Server, wann welches Bedürfnis fällig wird. Ohne Server passiert nichts. */
   async plan(now = false) {
-    clearTimeout(this.planning); if (!push.ready || !this.s.capys.length) return; const go = async () => { await push.sync({ plan: upcoming(this.s, Date.now(), S.PER_HOUR, S.ASLEEP), notify: this.s.notify }); friends?.book.setTokens(push.tokens); };
-    if (now) return go(); this.planning = setTimeout(go, 20000);
+    clearTimeout(this.planning); if (!push.ready || !this.s.capys.length) return; const go = async () => { const ok = await push.sync(this.needs()); friends?.book.setTokens(push.tokens); return ok; };
+    // Ist das Gerät noch nicht angemeldet, geht es gleich los. Sonst werden mehrere Änderungen gesammelt.
+    if (now) return go(); this.planning = setTimeout(go, push.on || push.why ? 20000 : 1500);
   },
+  needs() { return { plan: upcoming(this.s, Date.now(), S.PER_HOUR, S.ASLEEP), notify: this.s.notify }; },
   /** Klopft beim Gerät eines Freundes an, falls seine App geschlossen ist. */
   poke(m, kind, game) { const h = friends.party.arena.here.get(m.pk); if (h && h.st !== 'weg' && Date.now() - h.at < 70e3) return; push.poke(m.push, kind, friends.name, game); },
   installGuide: () => installGuide(),
