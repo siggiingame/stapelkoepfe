@@ -3,6 +3,7 @@
 // Wer einen Tag auslässt, verliert nichts.
 
 import { WEAR } from './wear.js';
+import { GAME_SOFT } from './rewards.js';
 
 const p2 = n => String(n).padStart(2, '0');
 export const dayKey = now => { const d = new Date(now); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`; };
@@ -130,8 +131,6 @@ export function ready(s, now = Date.now()) { const q = questsFor(s, now); return
 
 /* ---------- Münzen aus Spielen ---------- */
 
-/** Spiele bringen pro Tag bis 500 Münzen voll, danach die Hälfte, ab 900 ein Fünftel und ab 1200 fast nichts mehr. */
-export const GAME_SOFT = [[1200, 0.05], [900, 0.2], [500, 0.5], [0, 1]];
 export function gameCoins(s, coins, now = Date.now()) {
   const day = dayKey(now); if (s.earn?.day !== day) s.earn = { day, coins: 0 };
   let left = coins, got = 0;

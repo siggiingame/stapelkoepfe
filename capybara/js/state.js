@@ -16,6 +16,8 @@ import { TRAIT_IDS, traitOf } from './personality.js';
 import { QUATSCH, QUATSCH_IDS } from './quatsch.js';
 import { EGGS } from './eggs.js';
 import { cleanTrends } from './trends.js';
+import { PAY, DAILY_COINS, BOSS_COINS, BONUS_MAX, GAME_FACTOR, roundPay, MP_PAY, MP_LEAST, MP_DAY } from './rewards.js';
+import { cleanInbox, cleanNotify, blankNotify, cleanTold } from './needs.js';
 export { FREE_FURS };
 export { track };
 
@@ -31,9 +33,10 @@ export const ADOPT_PRICE = [0, 25, 75, 150, 250, 400, 500, 600, 700, 800];
 export const STATS = ['food', 'fun', 'clean', 'energy'];
 
 /** So viel sinkt ein Wert pro Stunde. Es passiert nie etwas Schlimmes, die Capybaras werden nur unzufrieden. */
-const PER_HOUR = { food: 7, fun: 8, clean: 5, energy: 6 };
+export const PER_HOUR = { food: 7, fun: 8, clean: 5, energy: 6 };
 /** Im Schlaf sinkt alles langsamer, und die Energie ist nach einer halben Stunde voll. */
-const ASLEEP = 0.35, SLEEP_PER_HOUR = 200;
+export const ASLEEP = 0.35;
+const SLEEP_PER_HOUR = 200;
 const HOUR = 3600e3, LONGEST = 24 * 14;
 /** So viele Streicheleinheiten zählen am Stück für Freundschaft und Erfahrung. Alle drei Minuten kommt eine dazu. */
 const CUDDLES = 24, CUDDLES_PER_HOUR = 20;
@@ -75,7 +78,7 @@ export function newCapy({ name, fur, genes }, now, rnd = Math.random) {
     id: `c${Math.floor(now).toString(36)}${Math.floor(rnd() * 1e6).toString(36)}`,
     name: cleanName(name), fur: known(FUR, fur) || (fur === 'eigen' && g) ? fur : 'klassisch', ...(g ? { genes: g } : {}), born: now, love: 0,
     fav: pick(Object.keys(FOOD).filter(id => !FOOD[id].drink), rnd), favKnown: false, trait: pick(TRAIT_IDS, rnd),
-    food: 55, fun: 60, clean: 48, energy: 85, sleeping: false, cuddle: CUDDLES,
+    food: 55, fun: 60, clean: 48, energy: 85, sleeping: false, cuddle: CUDDLES, told: {},
     outfit: {},
   };
 }
@@ -94,6 +97,7 @@ export function newGame(now) {
     stats: blankStats(), sets: {}, boxes: blankBoxes(), unbox: null, q: null, w: null, earn: null, deals: {}, daily: null, boss: null, trips: [], finds: {}, cards: {},
     herd: [], bonds: {}, fed: null, nest: null, album: { v: Object.fromEntries(FREE_FURS.map(f => [f, true])), m: {} },
     quatsch: { got: {}, cur: null, next: now + 10 * 60e3 }, eggs: {}, trends: {},
+    mp: { paid: [], day: '', n: {}, wins: {} }, inbox: [], notify: blankNotify(),
   };
 }
 
@@ -326,31 +330,8 @@ export function fromHerd(s, id, swap = null) {
 
 /* ---------- Spiele und Geschenke ---------- */
 
-/** So viele Münzen bringt ein Ergebnis. */
-export const PAY = {
-  regen: n => Math.round(n * 0.5),
-  huepfer: n => Math.round(n / 5),
-  turm: n => n * 2,
-  memo: n => n * 2,
-  plumps: n => Math.round(n / 6),
-  kroko: n => Math.round(n / 5),
-  kiste: n => Math.round(n / 14), // Kombis bringen viele Punkte
-  werkstatt: n => Math.round(n / 10),
-  modenschau: n => n * 3,
-  socke: n => Math.round(n / 10),
-  // Rätsel: Die Zahl ist die geschaffte Stufe. Nicht geschafft bringt nichts.
-  perlen: n => n ? 8 + Math.min(20, Math.floor(n / 2)) : 0,
-  pfeile: n => n ? 8 + Math.min(20, Math.floor(n / 2)) : 0,
-  aufraeumen: n => n ? 8 + Math.min(20, Math.floor(n / 2)) : 0,
-  paare: n => n ? 8 + Math.min(20, Math.floor(n / 2)) : 0,
-  // Seit den Trends
-  eierklau: n => Math.round(n * 0.6),
-  therme: n => Math.round(n / 6),
-  posen: n => n * 3,
-  wald: n => n * 4,
-};
 export const PUZZLES = ['perlen', 'pfeile', 'aufraeumen', 'paare'];
-export const DAILY_COINS = 40, BOSS_COINS = 150;
+export { PAY, DAILY_COINS, BOSS_COINS };
 
 /** Das Tagesrätsel: einmal am Tag je Rätsel ein Extra. */
 export const dailyOpen = (s, game, now = s.t) => PUZZLES.includes(game) && !(s.daily?.day === dayKey(now) && s.daily.done[game]);
@@ -368,20 +349,38 @@ export const TIP_START = 1, TIP_EVERY = 4, TIP_MAX = 99;
 export function useTip(s) { if (!(s.tips > 0)) return false; s.tips--; return true; }
 
 export function finishGame(s, c, game, score, bonus = 0, extra = {}) {
-  score = Math.max(0, Math.floor(score) || 0); bonus = Math.max(0, Math.min(40, Math.floor(bonus) || 0));
+  score = Math.max(0, Math.floor(score) || 0); bonus = Math.max(0, Math.min(BONUS_MAX, Math.floor(bonus) || 0)) * GAME_FACTOR;
   if (PUZZLES.includes(game)) { bonus = 0; if (extra.daily) { bonus = claimDaily(s, game, s.t); score = 0; } }
   if (game === 'perlen' && (score > 0 || extra.daily) && ++s.tipStep >= TIP_EVERY) { s.tipStep = 0; s.tips = Math.min(TIP_MAX, s.tips + 1); extra.tip = true; }
   if (game === 'socke') bonus += bossHit(s, score, s.t);
   // Eierklau: bemalte Eier kommen ins Album, mehr nicht
   const eggs = []; if (game === 'eierklau') for (const id of (Array.isArray(extra.eggs) ? extra.eggs : []).slice(0, 60)) if (known(EGGS, id)) { if (!s.eggs[id]) eggs.push(id); s.eggs[id] = Math.min(999, (s.eggs[id] || 0) + 1); }
-  const raw = Math.min(200, Math.max(score > 0 ? 3 : 0, PAY[game](score))) + bonus, coins = gameCoins(s, raw, s.t), less = coins < raw;
+  const raw = roundPay(game, score) + bonus, coins = gameCoins(s, raw, s.t), less = coins < raw;
   const record = score > (s.best[game] || 0) && score > 0; if (record) { s.best[game] = score; s.bestBy[game] = c.name; }
   s.coins += coins; s.plays++;
   c.fun = clamp(c.fun + 18); c.energy = clamp(c.energy - 6); c.food = clamp(c.food - 3); c.clean = clamp(c.clean - 4);
   care(s, c, careOfGame(game));
   const quests = [...track(s, 'play', 1, s.t), ...track(s, 'gamecoins', coins, s.t), ...(record ? track(s, 'records', 1, s.t) : [])];
-  return { coins, less, record, grew: love(c, 4), ups: addXp(s, 6 + Math.min(14, Math.floor(coins / 4))), quests, tip: !!extra.tip, eggs };
+  return { coins, less, record, grew: love(c, 4), ups: addXp(s, 6 + Math.min(14, Math.floor(coins / GAME_FACTOR / 4))), quests, tip: !!extra.tip, eggs };
 }
+
+/**
+ * Zahlt eine Partie mit Freunden aus, jede nur einmal. `res`: { id, game, n Spieler, place ab 0, draw, moves gespielte Züge,
+ * quit hat selbst aufgegeben, forfeit endete durch Aufgabe }.
+ */
+export function payMatch(s, res, now = s.t) {
+  const { id, game, n, place, draw, moves, quit, forfeit } = res; if (!MP_PAY[game] || typeof id !== 'string' || !id) return { coins: 0, why: 'unbekannt' };
+  if (s.mp.paid.includes(id)) return { coins: 0, why: 'schon' };
+  const day = dayKey(now); if (s.mp.day !== day) { s.mp.day = day; s.mp.n = {}; }
+  s.mp.paid.push(id); if (s.mp.paid.length > MP_KEEP) s.mp.paid.shift();
+  const w = s.mp.wins[game] ||= [0, 0, 0]; w[draw ? 1 : place === 0 ? 0 : 2]++;
+  if (quit) return { coins: 0, why: 'aufgegeben' };
+  if (forfeit && moves < MP_LEAST[game]) return { coins: 0, why: 'kurz' };
+  if ((s.mp.n[game] || 0) >= MP_DAY[game]) return { coins: 0, why: 'genug' };
+  const coins = draw ? MP_PAY[game].draw || 0 : MP_PAY[game][n]?.[place] || 0;
+  s.mp.n[game] = (s.mp.n[game] || 0) + 1; s.coins += coins; return { coins };
+}
+const MP_KEEP = 400;
 
 export const giftReady = (s, now) => s.gift !== today(now);
 
@@ -442,6 +441,11 @@ export function restore(raw, now) {
   s.bestBy = {}; for (const k of Object.keys(s.best)) if (s.best[k] > 0 && typeof raw.bestBy?.[k] === 'string') s.bestBy[k] = cleanName(raw.bestBy[k]);
   s.player = cleanPlayer(raw.player, playerName(s.started));
   s.trends = cleanTrends(raw.trends);
+  // Partien mit Freunden: welche schon ausgezahlt sind, wie viele es heute waren und die Bilanz
+  const mp = raw.mp && typeof raw.mp === 'object' ? raw.mp : {}, count = v => Math.floor(num(v, 0, 0, 1e6));
+  s.mp = { paid: (Array.isArray(mp.paid) ? mp.paid : []).filter(x => typeof x === 'string' && x.length < 80).slice(-MP_KEEP), day: typeof mp.day === 'string' ? mp.day.slice(0, 10) : '', n: {}, wins: {} };
+  for (const g of Object.keys(MP_PAY)) { if (count(mp.n?.[g])) s.mp.n[g] = count(mp.n[g]); if (Array.isArray(mp.wins?.[g])) s.mp.wins[g] = [0, 1, 2].map(i => count(mp.wins[g][i])); }
+  s.inbox = cleanInbox(raw.inbox, now); s.notify = cleanNotify(raw.notify);
   s.eggs = {}; for (const [id, n] of Object.entries(raw.eggs || {})) if (known(EGGS, id) && num(n, 0) >= 1) s.eggs[id] = Math.floor(num(n, 1, 1, 999));
   // Quatsch-Besuch: gesammelte und der gerade da ist
   const rq = raw.quatsch && typeof raw.quatsch === 'object' ? raw.quatsch : {}; s.quatsch = { got: {}, cur: null, next: num(rq.next, now + 5 * 60e3, 0, now + 6 * 3600e3) };
@@ -475,7 +479,7 @@ export function restore(raw, now) {
     n.id = typeof c.id === 'string' && c.id && !ids.has(c.id) ? c.id : `${n.id}${i}`; ids.add(n.id);
     if (c.fur === 'eigen' && !n.genes) n.fur = 'klassisch';
     for (const k of STATS) n[k] = num(c[k], n[k], 0, 100);
-    n.love = num(c.love, 0, 0, 9999); n.cuddle = num(c.cuddle, CUDDLES, 0, CUDDLES); n.sleeping = c.sleeping === true; n.rested = c.rested === true;
+    n.love = num(c.love, 0, 0, 9999); n.cuddle = num(c.cuddle, CUDDLES, 0, CUDDLES); n.sleeping = c.sleeping === true; n.rested = c.rested === true; n.told = cleanTold(c.told);
     if (known(FOOD, c.fav)) n.fav = c.fav; n.favKnown = c.favKnown === true; n.trait = traitOf(c);
     for (const [slot, id] of Object.entries(c.outfit || {})) if (known(WEAR, id) && WEAR[id].slot === slot && s.wear[id]) n.outfit[slot] = id;
     if (c.hero) n.hero = cleanHero(c.hero);

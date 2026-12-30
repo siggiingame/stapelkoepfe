@@ -95,7 +95,7 @@ test('Waschen wird genau einmal belohnt', () => {
 
 test('Spiele bringen Münzen, Rekorde und machen müde', () => {
   const s = start(), c = S.active(s), e = c.energy, m = s.coins;
-  const r = S.finishGame(s, c, 'turm', 10); assert.equal(r.record, true); assert.equal(r.coins, 20); assert.ok(s.coins >= m + 20); assert.equal(c.energy, e - 6);
+  const r = S.finishGame(s, c, 'turm', 10); assert.equal(r.record, true); assert.equal(r.coins, 40, 'doppelt'); assert.ok(s.coins >= m + 40); assert.equal(c.energy, e - 6);
   assert.equal(S.finishGame(s, c, 'turm', 9).record, false); assert.equal(S.finishGame(s, c, 'regen', NaN).coins, 0);
 });
 
