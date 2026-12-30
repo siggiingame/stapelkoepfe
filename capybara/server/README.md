@@ -2,7 +2,7 @@
 
 Capybande läuft auch ohne diesen Server. Mit ihm geht zusätzlich:
 
-- **Mitteilungen, wenn die App zu ist:** „Mochi hat Hunger!“, „Tim möchte mit dir Capy Tic-Tac-Toe spielen!“, „Neue Post von Tim“.
+- **Mitteilungen, wenn die App zu ist:** „Mochi hat Hunger!“, „Kim möchte mit dir Capy Tic-Tac-Toe spielen!“, „Neue Post von Kim“.
 - **Ein eigener Platz für die Post der Freunde.** Die App benutzt weiter auch die freien Server. Der eigene kommt dazu.
 
 Auf dem iPhone kommen Mitteilungen nur an, wenn Capybande auf dem Home-Bildschirm liegt und Mitteilungen erlaubt sind (ab iOS 16.4).

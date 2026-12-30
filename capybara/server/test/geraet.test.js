@@ -44,37 +44,37 @@ test('Falsches Geheimnis und falsche Angaben werden abgelehnt', async () => {
 test('Ein voller Plan mit langen Texten passt', async () => { const { r } = await ready({ plan: Array.from({ length: 60 }, (_, i) => need(T0 + i * HOUR, { title: '🍎'.repeat(40), body: '🍎'.repeat(160) })) }); assert.equal(r.ok, true); });
 
 test('Stupsen: feste Texte, nur der Name kommt vom Absender', async () => {
-  const { w, p, r } = await ready(); const poke = m => w.call('/poke', { to: r.poke, name: 'Tim', ...m });
+  const { w, p, r } = await ready(); const poke = m => w.call('/poke', { to: r.poke, name: 'Kim', ...m });
   assert.deepEqual(await poke({ kind: 'einladung', game: 'ttt', body: 'Böses' }).then(x => [x.status, x.ok, x.sent]), [200, true, true]); await poke({ kind: 'einladung', game: 'aergern' }); await poke({ kind: 'zusage' }); await poke({ kind: 'post' });
   assert.deepEqual(await notes(w, p), [
-    { title: 'Spielanfrage', body: 'Tim möchte mit dir Capy Tic-Tac-Toe spielen!', kind: 'einladung', tag: 'einladung:tim', go: 'spiele' }, { title: 'Spielanfrage', body: 'Tim möchte mit dir Capy ärgere dich nicht spielen!', kind: 'einladung', tag: 'einladung:tim', go: 'spiele' },
-    { title: 'Es geht los!', body: 'Tim ist dabei! Euer Spiel geht los.', kind: 'zusage', tag: 'zusage:tim', go: 'spiele' }, { title: 'Neue Post', body: 'Neue Post von Tim', kind: 'post', tag: 'post:tim', go: 'freunde' }]);
+    { title: 'Spielanfrage', body: 'Kim möchte mit dir Capy Tic-Tac-Toe spielen!', kind: 'einladung', tag: 'einladung:kim', go: 'spiele' }, { title: 'Spielanfrage', body: 'Kim möchte mit dir Capy ärgere dich nicht spielen!', kind: 'einladung', tag: 'einladung:kim', go: 'spiele' },
+    { title: 'Es geht los!', body: 'Kim ist dabei! Euer Spiel geht los.', kind: 'zusage', tag: 'zusage:kim', go: 'spiele' }, { title: 'Neue Post', body: 'Neue Post von Kim', kind: 'post', tag: 'post:kim', go: 'freunde' }]);
   assert.deepEqual([w.mail[0].headers.ttl, w.mail[0].headers.urgency], ['60', 'high']); assert.deepEqual([w.mail[3].headers.ttl, w.mail[3].headers.urgency], ['86400', 'normal']);
-  for (const m of [{ kind: 'einladung' }, { kind: 'einladung', game: 'toString' }, { kind: 'freund' }, { kind: 'x' }, { kind: 'post', name: 'Du bist doof' }, { kind: 'post', name: 'x'.repeat(17) }, { kind: 'post', name: ['Tim'] }, { kind: 'post', name: '' }]) assert.equal((await poke(m)).status, 400, JSON.stringify(m));
+  for (const m of [{ kind: 'einladung' }, { kind: 'einladung', game: 'toString' }, { kind: 'freund' }, { kind: 'x' }, { kind: 'post', name: 'Du bist doof' }, { kind: 'post', name: 'x'.repeat(17) }, { kind: 'post', name: ['Kim'] }, { kind: 'post', name: '' }]) assert.equal((await poke(m)).status, 400, JSON.stringify(m));
 });
 
 test('Stupsen: Kärtchen sind nicht zu erraten und nicht vertauschbar', async () => {
   const { w, p, r } = await ready(); assert.match(r.poke, /^[0-9a-f]{96}$/); for (const t of [r.poke, r.knock]) assert.ok(!t.includes(p.id) && !t.includes(p.secret.slice(0, 32)));
-  for (const to of [r.knock, r.poke.slice(0, 95) + (r.poke.endsWith('0') ? '1' : '0'), 'a'.repeat(96), 'x', null, { length: 96 }]) assert.equal((await w.call('/poke', { to, kind: 'post', name: 'Tim' })).status, 404); assert.equal((await w.call('/knock', { to: r.poke, name: 'Tim' })).status, 404); assert.equal(w.mail.length, 0);
+  for (const to of [r.knock, r.poke.slice(0, 95) + (r.poke.endsWith('0') ? '1' : '0'), 'a'.repeat(96), 'x', null, { length: 96 }]) assert.equal((await w.call('/poke', { to, kind: 'post', name: 'Kim' })).status, 404); assert.equal((await w.call('/knock', { to: r.poke, name: 'Kim' })).status, 404); assert.equal(w.mail.length, 0);
 });
 
 test('Stupsen: nicht zu oft', async () => {
-  const { w, r } = await ready(), poke = () => w.call('/poke', { to: r.poke, kind: 'post', name: 'Tim' }).then(x => x.status), all = []; for (let i = 0; i < 8; i++) all.push(await poke()); assert.deepEqual(all, [200, 200, 200, 200, 200, 200, 429, 429]); w.t += MIN + 1; assert.equal(await poke(), 200);
+  const { w, r } = await ready(), poke = () => w.call('/poke', { to: r.poke, kind: 'post', name: 'Kim' }).then(x => x.status), all = []; for (let i = 0; i < 8; i++) all.push(await poke()); assert.deepEqual(all, [200, 200, 200, 200, 200, 200, 429, 429]); w.t += MIN + 1; assert.equal(await poke(), 200);
 });
 
 test('Freundschaftsanfragen: eine in zehn Minuten, zehn am Tag', async () => {
-  const { w, p, r } = await ready(), knock = () => w.call('/knock', { to: r.knock, name: 'Tim' }).then(x => x.status); assert.equal(await knock(), 200); assert.equal(await knock(), 429); assert.deepEqual(await notes(w, p), [{ title: 'Freundschaftsanfrage', body: 'Tim möchte dein Freund sein!', kind: 'freund', tag: 'freund:tim', go: 'freunde' }]);
+  const { w, p, r } = await ready(), knock = () => w.call('/knock', { to: r.knock, name: 'Kim' }).then(x => x.status); assert.equal(await knock(), 200); assert.equal(await knock(), 429); assert.deepEqual(await notes(w, p), [{ title: 'Freundschaftsanfrage', body: 'Kim möchte dein Freund sein!', kind: 'freund', tag: 'freund:kim', go: 'freunde' }]);
   for (let i = 0; i < 12; i++) { w.t += 11 * MIN; await knock(); } assert.equal(w.mail.length, 10); w.t += DAY; assert.equal(await knock(), 200);
 });
 
 test('Ruhezeit und abgeschaltete Arten gelten auch für Stupser', async () => {
   // T0 ist 13 Uhr in Berlin und 21 Uhr in Tokio.
-  const { w, r, send } = await ready({ quiet: { on: true, from: 20, to: 8, tz: 'Asia/Tokyo' } }), poke = () => w.call('/poke', { to: r.poke, kind: 'post', name: 'Tim' }).then(x => x.sent); assert.equal(await poke(), false); await send({ quiet: { on: true, from: 20, to: 8, tz: 'Europe/Berlin' } }); assert.equal(await poke(), true);
+  const { w, r, send } = await ready({ quiet: { on: true, from: 20, to: 8, tz: 'Asia/Tokyo' } }), poke = () => w.call('/poke', { to: r.poke, kind: 'post', name: 'Kim' }).then(x => x.sent); assert.equal(await poke(), false); await send({ quiet: { on: true, from: 20, to: 8, tz: 'Europe/Berlin' } }); assert.equal(await poke(), true);
   await send({ off: { post: true } }); assert.equal(await poke(), false); await send({ off: {} }); assert.equal(await poke(), true); w.t = T0 + 10 * HOUR; assert.equal(await poke(), false); await send({ quiet: { on: false, from: 20, to: 8, tz: 'Europe/Berlin' } }); assert.equal(await poke(), true);
 });
 
 test('Kennt der Dienst das Gerät nicht mehr, wird die Anmeldung vergessen', async () => {
-  const { w, p, r, send } = await ready({ plan: [need(T0 + HOUR), need(T0 + 2 * HOUR)] }); w.status = 410; await w.until(r.poke, T0 + DAY); assert.equal(w.mail.length, 1); assert.equal((await send({ plan: [] })).sub, false); assert.equal((await w.call('/poke', { to: r.poke, kind: 'post', name: 'Tim' })).sent, false); w.status = 201; const back = await send({ sub: p.sub }); assert.equal(back.sub, true); assert.equal(back.poke, r.poke);
+  const { w, p, r, send } = await ready({ plan: [need(T0 + HOUR), need(T0 + 2 * HOUR)] }); w.status = 410; await w.until(r.poke, T0 + DAY); assert.equal(w.mail.length, 1); assert.equal((await send({ plan: [] })).sub, false); assert.equal((await w.call('/poke', { to: r.poke, kind: 'post', name: 'Kim' })).sent, false); w.status = 201; const back = await send({ sub: p.sub }); assert.equal(back.sub, true); assert.equal(back.poke, r.poke);
 });
 
 test('Löschen und Aufräumen nach 60 Tagen', async () => {

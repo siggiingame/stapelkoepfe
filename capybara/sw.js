@@ -2,7 +2,7 @@
 // Nach jeder Änderung an der App einmal `npm run stamp` ausführen, sonst bekommt niemand die neue Version.
 
 /* stamp */
-const VERSION = 'EiwpdAeeWU';
+const VERSION = '4l5M62zzOI';
 const FILES = {
   './': 'sha256-38vOdKgoUDY1VuL5gQga495eEATkLfjH/awFwyUopPA=',
   'manifest.webmanifest': 'sha256-tMZnUUFcDOXHd61X631XnNqm7HFJXKP5A6/hJ9ZzhsI=',
@@ -27,7 +27,7 @@ const FILES = {
   'js/center.js': 'sha256-17d8YUS/GY6fsICdTUKbAr6Ld7PzFW1XJqnUAux4qmo=',
   'js/cloud.js': 'sha256-jmdfmMaYC84iazvA61ptF0e+cbrfC0X0lJx3Yfa7+L8=',
   'js/coat.js': 'sha256-Dy0oquvyCb1GMjlfmubEFGQqwG7KniyR6FlF/ajlDc8=',
-  'js/config.js': 'sha256-a3Qa6CjKNR7j1ye8L4SCCO/J5zv09o9AVMDrR9UnrgE=',
+  'js/config.js': 'sha256-5J8SFYilbRETYg4GvyUk0JjaK/A7tcYRwVlPPh+dER8=',
   'js/costumes/classics.js': 'sha256-XXmcfssKQmlBTqkfzcJHRAjNggi/YT57BhOSkxp7sSo=',
   'js/costumes/heroes.js': 'sha256-clSC1mEUMfORH1dbSB6sv+GrfvkLFj6h3yH0o6y8fxo=',
   'js/costumes/herokit.js': 'sha256-J/Xspv0Ytxr9TJSDfEp/s8cGm4XC4t4T2n5PhCwUzeY=',
