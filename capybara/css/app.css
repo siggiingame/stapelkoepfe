@@ -725,3 +725,62 @@ dialog::backdrop { background: rgba(45, 24, 40, .5); animation: fade .2s; }
   .mpboard { grid-column: 2; grid-row: 1 / -1; }
 }
 @media (min-width: 900px) and (min-height: 561px) { .mpsay { font-size: 22px; } .mpgame header h2 { font-size: 26px; } .mpgame header, .mpgame .mpfoot { width: 100%; max-width: 760px; margin: 0 auto; } }
+
+/* ---------- Spiele mit Freunden: Anleitung, Münzen, Listen, Statistik ---------- */
+
+.paytable { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; width: 100%; }
+.paytable > div { display: grid; justify-items: center; gap: 3px; padding: 7px 4px 8px; background: #fff; border: 3px solid var(--edge); border-radius: 16px; }
+.paytable .won { background: #fff1a6; border-color: var(--ink); }
+.paytable span { font: 900 13px/1 "Nunito", sans-serif; color: var(--soft); }
+.paytable b { display: flex; align-items: center; gap: 5px; font: 400 20px/1 var(--title); }
+.paytable .ico { width: 21px; height: 21px; }
+.howto { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.howto .lead { font-size: 16px; }
+.howto ol, .howto ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+.howto ol { counter-reset: s; }
+.howto ol li { counter-increment: s; position: relative; display: grid; grid-template-columns: 108px minmax(0, 1fr); align-items: center; gap: 13px; padding: 7px 12px 7px 7px; background: #fff; border: 3px solid var(--edge); border-radius: 18px; }
+.howto ol canvas { background: #fdeccb; border-radius: 12px; }
+.howto ol li::before { content: counter(s); position: absolute; z-index: 1; left: -7px; top: -7px; display: grid; place-items: center; width: 26px; height: 26px; background: var(--yuzu); border: 3px solid var(--ink); border-radius: 50%; font: 400 14px/1 var(--title); }
+.gaits { grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); }
+.gaits li { display: grid; grid-template-columns: 66px minmax(0, 1fr) 66px; align-items: center; gap: 9px; padding: 5px 7px; background: #fff; border: 3px solid var(--edge); border-radius: 18px; }
+.gaits p { font-size: 14px; line-height: 1.25; }
+.gaits b { display: block; font: 400 17px/1.15 var(--title); }
+
+.mpscroll { display: grid; align-content: start; gap: 8px; max-height: 54vh; overflow: hidden auto; scrollbar-width: none; border-radius: 20px; }
+.mpscroll .games { overflow: visible; }
+.mpline { display: flex; align-items: stretch; justify-content: center; gap: 8px; margin: 0 6px; }
+.mpline .mphint { flex: 1; min-width: 0; margin: 0; justify-content: flex-start; font-size: 14px; }
+.mpline .btn { flex: none; }
+.duels { display: grid; gap: 7px; margin: 0 6px; padding: 9px; background: var(--cream); border: 3px solid var(--ink); border-radius: 20px; }
+.duels h3 { font-size: 17px; }
+.duelrow { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; padding: 6px; background: #fff; border: 3px solid var(--edge); border-radius: 16px; }
+.duelrow.due { background: #fff6d1; border-color: var(--ink); }
+.duelrow canvas { border: 2.5px solid var(--ink); border-radius: 11px; box-sizing: border-box; }
+.duelrow > div:not(.acts) { min-width: 0; display: grid; gap: 2px; }
+.duelrow b { font: 400 17px/1.1 var(--title); }
+.duelrow small { font: 900 13px/1.2 "Nunito", sans-serif; color: var(--soft); overflow-wrap: anywhere; }
+.duelrow.due small { color: var(--ink); }
+.duelrow .acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }
+.duelrow .acts:has(.btn + .btn) { grid-column: 1 / -1; }
+.picks { display: flex; gap: 8px; }
+.picks .chip { flex: 1; }
+.score { display: inline-flex; gap: 4px; vertical-align: middle; }
+.score b { min-width: 30px; padding: 3px 5px; border: 2.5px solid var(--ink); border-radius: 10px; background: #c9efb0; font: 400 15px/1.15 var(--title); text-align: center; }
+.score .d { background: #fff1a6; }
+.score .l { background: #ffd0dc; }
+.mpstats { display: grid; gap: 8px; }
+.mpstats .legend { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.versus { padding: 6px 9px; background: #fff; border: 3px solid var(--edge); border-radius: 16px; }
+.versus summary { display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; }
+.versus summary::-webkit-details-marker { display: none; }
+.versus summary canvas { flex: none; border: 3px solid var(--ink); border-radius: 50%; background: var(--yuzu); box-sizing: border-box; }
+.versus summary b:first-of-type { flex: 1; min-width: 0; font: 400 18px/1.1 var(--title); overflow: hidden; text-overflow: ellipsis; }
+.versus p { display: flex; align-items: center; justify-content: space-between; margin-top: 7px; font-weight: 900; }
+.feeling { margin: -22px auto -6px; }
+.mpgame.duel .mpact { flex-wrap: wrap; justify-content: center; gap: 8px; }
+.mpgame.duel .mpact .btn { display: inline-flex; align-items: center; gap: 6px; }
+.mpgame.schach { background: #f5dcae radial-gradient(#fbe9c6 14%, transparent 15%) 0 0 / 46px 46px; }
+.mpgame.memory { background: #ffdbe4 radial-gradient(#ffeaf0 14%, transparent 15%) 0 0 / 46px 46px; }
+.mpgame.vier, .mpgame.schiffe { background: #bdeef5 radial-gradient(#d8f7fb 14%, transparent 15%) 0 0 / 46px 46px; }
+@media (max-width: 374px) { .mpgame header h2 { font-size: 16px; } .mpgame header { gap: 6px; } .mpgame header .round { width: 42px; height: 42px; } .mpgame.duel .mpact .btn { padding: 6px 9px; font-size: 14px; } .mpgame.duel .mpact .btn .ico { width: 20px; height: 20px; } }
+@media (orientation: landscape) and (max-height: 560px) { .mpscroll { max-height: none; } .mpgame.duel .mpfoot { align-content: center; } .mpgame header h2 { font-size: 17px; } }

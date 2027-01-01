@@ -4,17 +4,15 @@
 
 import { WEAR } from './wear.js';
 import { GAME_SOFT } from './rewards.js';
+/** Zufall, der für denselben Text immer gleich ausfällt. So hat jeder am selben Tag denselben Laden. */
+import { seeded } from './mp/rng.js';
+export { seeded };
 
 const p2 = n => String(n).padStart(2, '0');
 export const dayKey = now => { const d = new Date(now); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`; };
 /** Montag der Woche, als Schlüssel für die Wochenaufgabe. */
 export const weekKey = now => { const d = new Date(now); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return dayKey(d.getTime()); };
 
-/** Zufall, der für denselben Text immer gleich ausfällt. So hat jeder am selben Tag denselben Laden. */
-export function seeded(text) {
-  let h = 2166136261; for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
-  return () => { h += 0x6d2b79f5; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-}
 const shuffled = (list, rnd) => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 /* ---------- Zähler und Meilensteine ---------- */

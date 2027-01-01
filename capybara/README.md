@@ -41,7 +41,7 @@ Safari und die App auf dem Home-Bildschirm haben getrennte Speicher. Zum Umziehe
 | Quelle | einseifen und abduschen |
 | Bett | Licht aus, dann wird geschlafen, auch wenn die App zu ist |
 | Schrank | Hüte, Brillen, Schals, Kleidung, Flügel, Fellfarben und ganze Kostüm-Sets anprobieren |
-| Spiele | 18 Minispiele in drei Fächern und zwei Spiele mit Freunden über das Internet. Sie bringen Münzen |
+| Spiele | 18 Minispiele in drei Fächern und acht Spiele mit Freunden über das Internet. Sie bringen Münzen |
 | Glocke | Mitteilungen: was die Capys brauchen, Spielanfragen, Freundschaftsanfragen und Post |
 
 Zu Hause wohnen bis zu sechs Capybaras, auf der großen Weide bis zu 60 weitere. Sie werden hungrig, müde und schmutzig, aber es kann keins sterben oder weglaufen.
@@ -146,14 +146,32 @@ Für Freunde braucht es Internet, das restliche Spiel läuft weiter ohne. Es gib
 
 ### Mit Freunden spielen
 
-Unter „Spiele“ gibt es das Fach „Mit Freunden“. Spiel aussuchen, Freund einladen, und sobald er annimmt, geht das Spiel bei beiden auf. Eine Anfrage gilt 60 Sekunden.
+Unter „Spiele“ gibt es das Fach „Mit Freunden“: Spiel aussuchen, Freund einladen, und sobald er annimmt, geht das Spiel bei beiden auf. Vor jedem Spiel und mittendrin gibt es eine kleine bebilderte Anleitung.
 
-- **Capy ärgere dich nicht:** zu zweit bis zu viert, vier Capys pro Person, einmal um den Teich und ins warme Bad. Zu viert gibt es 300, 150, 100 und 50 Münzen, zu dritt 300, 150 und 100, zu zweit 300 und 100.
-- **Capy Tic-Tac-Toe:** zu zweit, Orange gegen Quietscheente. Gewonnen 50, unentschieden 25 für beide, verloren 10 Münzen.
+| Spiel | Worum es geht | Sieg | Remis | Niederlage |
+|---|---|---|---|---|
+| Capy-Schach | alle offiziellen Regeln, mit Rochade, En passant, Umwandlung und allen Arten von Remis | 300 | 150 | 100 |
+| Capy-Memory | 16, 24 oder 36 Karten, wer ein Paar findet, ist noch einmal dran | 150 | 75 | 50 |
+| Capy-Viererreihe | 7 Spalten, 6 Reihen, vier in einer Linie gewinnen | 120 | 60 | 40 |
+| Capy-Schiffe versenken | 10 mal 10 Felder, fünf Schiffe selbst aufstellen, abwechselnd schießen | 250 | 125 | 80 |
+| Capy-Dame | 8 mal 8 Felder, Schlagpflicht, Mehrfachsprünge, fliegende Dame | 200 | 100 | 70 |
+| Capy-Wiesenklau | Zäune zwischen 7 mal 7 Pfosten, wer eine Wiese schließt, bekommt sie und ist noch einmal dran | 150 | 75 | 50 |
+| Capy ärgere dich nicht | zu zweit bis zu viert, vier Capys einmal um den Teich und ins warme Bad | 300 | – | 100 |
+| Capy Tic-Tac-Toe | drei in einer Reihe, Orange gegen Quietscheente | 50 | 25 | 10 |
 
-Fällt die Verbindung aus oder wird die Seite neu geladen, geht die Partie an derselben Stelle weiter. Wer aufgibt, bekommt nichts, und eine Partie, die nach ein paar Zügen abgebrochen wird, bringt niemandem Münzen. Jede Partie zahlt nur einmal aus. Pro Tag bringen 12 Partien „Capy ärgere dich nicht“ und 40 Partien Tic-Tac-Toe Münzen, spielen kann man danach weiter.
+Bei „Capy ärgere dich nicht“ gibt es zu dritt 300, 150 und 100, zu viert 300, 150, 100 und 50 Münzen.
 
-**So wird geprüft:** Einen zentralen Schiedsrichter gibt es nicht. Jeder Zug ist unterschrieben, und jedes Gerät rechnet alle Züge selbst nach. Ein ungültiger Zug beendet die Partie ohne Münzen. Der Würfel entsteht aus Geheimzahlen aller Mitspieler, die jeder vorher als Prüfsumme festlegt. So kann niemand eine Zahl aussuchen oder vorhersehen. Nur Eingeladene haben den Schlüssel zur Partie. Die Münzen selbst liegen wie der ganze Spielstand auf dem eigenen Gerät. Wer dort den Speicher von Hand ändert, kann sich weiterhin Münzen geben.
+**Die sechs großen Spiele** (Schach bis Wiesenklau) müssen nicht am Stück gespielt werden. Eine Einladung gilt 24 Stunden, bis zu zehn Partien können gleichzeitig laufen, und jede lässt sich mit „Pause“ weglegen. „Laufende Partien“ zeigt, wo du dran bist. Meldet sich der andere 24 Stunden lang nicht, obwohl er dran ist, kannst du den Sieg beanspruchen. Bei den beiden kleinen Spielen gilt eine Anfrage 60 Sekunden, und Weggehen heißt Aufgeben.
+
+Fällt die Verbindung aus oder wird die Seite neu geladen, geht jede Partie an derselben Stelle weiter.
+
+**Münzen:** Jede Partie zahlt nur einmal aus. Wird nach wenigen Zügen aufgegeben oder Remis vereinbart, bekommt niemand etwas (Schach 20 Züge, Memory 12 Karten, Viererreihe 8 Steine, Schiffe 24 Schüsse, Dame 16 Züge, Wiesenklau 20 Zäune, beide Spieler zusammengezählt). Danach zählt Aufgeben als Niederlage. Pro Tag bringen 10 Partien Schach, Schiffe und Dame, 12 Partien Memory, Wiesenklau und „Capy ärgere dich nicht“, 20 Partien Viererreihe und 40 Partien Tic-Tac-Toe Münzen. Weiterspielen geht immer. Alle Zahlen stehen in `js/rewards.js`.
+
+**So wird geprüft:** Jeder Zug ist unterschrieben, und jedes Gerät rechnet alle Züge selbst nach. Ein ungültiger Zug beendet die Partie ohne Münzen. Würfel und Anfang entstehen aus Geheimzahlen aller Mitspieler, die jeder vorher als Prüfsumme festlegt. So kann niemand etwas aussuchen oder vorhersehen. Nur Eingeladene haben den Schlüssel zur Partie.
+
+**Verdecktes bleibt verdeckt:** Beim Schiffe versenken verlässt die eigene Aufstellung das Gerät nicht. Auf dem Tisch liegt für jedes Feld nur eine Prüfsumme, und nach einem Schuss wird genau dieses eine Feld aufgedeckt. Nach dem Ende zeigt der Gewinner seine Aufstellung, und das andere Gerät prüft, ob jede Antwort ehrlich war. Beim Memory mischen beide Geräte geheim. Welche Karte wo liegt, weiß vor dem Aufdecken niemand, auch kein Server.
+
+**Schiedsrichter:** Der eigene Server aus `server/` rechnet beendete Partien der sechs großen Spiele zusätzlich nach und schreibt Münzen nur einmal gut. Ist er nicht erreichbar oder läuft dort noch eine ältere Fassung, prüfen sich die beiden Geräte gegenseitig. Die Münzen selbst liegen wie der ganze Spielstand auf dem eigenen Gerät. Wer dort den Speicher von Hand ändert, kann sich weiterhin Münzen geben.
 
 Auf dem iPhone haben Safari und die App auf dem Home-Bildschirm getrennte Speicher. Den Freundesnamen also am besten erst in der App aussuchen. In der Claude-App gibt es keine Freunde, weil Seiten dort nicht ins Internet dürfen.
 
@@ -188,8 +206,8 @@ npm test
 | `js/install.js`, `sw.js` | Betrieb ohne Internet und neue Versionen |
 | `js/needs.js`, `js/center.js` | Bedürfnisse, Ruhezeiten, Glocke und ihre Einstellungen |
 | `js/notify.js`, `js/push.js`, `js/config.js` | Mitteilungen des Geräts, Zahl am App-Symbol, Verbindung zum eigenen Server und seine Adresse |
-| `js/mp/` | Spiele mit Freunden: `rules.js` Regeln, `table.js` Züge, Würfel und Prüfung, `arena.js` Anfragen und Verbindung, `board.js`, `art.js` und `view.js` was man sieht |
-| `server/` | der eigene Server für Mitteilungen bei geschlossener App, freiwillig |
+| `js/mp/` | Spiele mit Freunden: `rules.js` und `regeln/` Regeln, `table.js` Züge, Würfel und Prüfung, `arena.js` Anfragen, Partien und Verbindung, `richter.js` fragt den Schiedsrichter, `view.js`, `hilfe.js`, `board.js`, `bretter/` und `art.js` was man sieht |
+| `server/` | der eigene Server: Mitteilungen bei geschlossener App, Zettel der Freunde, Schiedsrichter. `server/src/mp/` sind Kopien der Regeln, `node server/tools/kopie.js` erneuert sie |
 | `js/transfer.js` | Spielstand als Code sichern und wieder einfügen |
 | `js/sound.js`, `audio/` | berechnet Töne und Musik und spielt die drei Capy-Laute und den Würfel ab |
 | `js/friends/` | Freunde: `crypt.js` verschlüsselt und unterschreibt, `net.js` spricht mit den Servern, `book.js` enthält die Regeln, `view.js` und `visit.js` die Fenster und den Besuch |

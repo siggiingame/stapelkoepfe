@@ -17,7 +17,6 @@ import { Center } from './center.js';
 import { push } from './push.js';
 import { upcoming } from './needs.js';
 import { MODES } from './mp/view.js';
-import { THUMB } from './mp/art.js';
 import { GAMES, GAME_LEVEL, GROUPS, startGame, gameOpen, pauseGame } from './games.js';
 import { cloud, handover } from './cloud.js';
 import { traitData } from './personality.js';
@@ -298,6 +297,8 @@ const app = {
   /* ---------- Minispiele ---------- */
 
   /** Die Spieleauswahl: drei Fächer, neue Spiele kommen mit den Stufen dazu. */
+  /** Partien oder Einladungen haben sich geändert. */
+  duels() { if (this.gameTab === 'freunde' && this.stage?.room === 'spiele' && !gameOpen()) this.gameList(); },
   gameList() {
     const el = $('gamebox'); if (!el) return; const s = this.s; this.gameTab ||= 'action'; const group = GROUPS.find(g => g.id === this.gameTab), x = el.querySelector('.games')?.scrollLeft || 0;
     const fresh = id => s.level >= GAME_LEVEL[id] && !s.best[id] && GAME_LEVEL[id] > 0;
@@ -308,10 +309,10 @@ const app = {
         T.canvas(180, 104, g.thumb), h('span', {}, h('b', { text: g.name }), h('small', {}, lock ? ico('lock') : null, note)), fresh(id) ? h('i', { class: 'new', text: 'Neu' }) : daily && !lock ? h('i', { class: 'new', text: 'Tagesrätsel' }) : null);
     };
     const tabs = [{ id: 'freunde', name: 'Mit Freunden', games: [] }, ...GROUPS, { id: 'alle', name: 'Alle Spiele', games: [] }];
-    const chips = () => h('div', { class: 'chips', role: 'group', 'aria-label': 'Spiele' }, tabs.map(g => h('button', { class: `chip${g.id === 'freunde' ? ' mates' : ''}`, 'aria-pressed': g.id === this.gameTab ? 'true' : 'false', onclick: () => { play('tap'); this.gameTab = g.id; this.gameList(); if (g.id === 'freunde') loadFriends(); } }, g.name, g.games.some(fresh) ? h('i', { class: 'dot' }) : null)));
+    const chips = () => h('div', { class: 'chips', role: 'group', 'aria-label': 'Spiele' }, tabs.map(g => h('button', { class: `chip${g.id === 'freunde' ? ' mates' : ''}`, 'aria-pressed': g.id === this.gameTab ? 'true' : 'false', onclick: () => { play('tap'); this.gameTab = g.id; this.gameList(); if (g.id === 'freunde') loadFriends(); } }, g.name, g.games.some(fresh) || g.id === 'freunde' && friends?.party.waiting > 0 ? h('i', { class: 'dot' }) : null)));
     if (this.gameTab === 'freunde') {
-      const wins = id => { const w = s.mp.wins[id]; return w ? `${w[0]} gewonnen, ${w[0] + w[1] + w[2]} gespielt` : MODES[id].who; };
-      return el.replaceChildren(chips(), h('p', { class: 'mphint' }, ico('friends'), h('span', { text: 'Mit Freunden spielen: Spiel aussuchen, Freund einladen, los!' })), h('div', { class: 'games two' }, Object.entries(MODES).map(([id, m]) => h('button', { class: 'card', 'aria-label': `${m.name}, ${wins(id)}`, onclick: () => playTogether(id) }, T.canvas(180, 104, THUMB[id]), h('span', {}, h('b', { text: m.name }), h('small', { text: wins(id) }))))));
+      const wins = id => { const w = s.mp.wins[id]; return w ? `${w[0]} gewonnen, ${w[0] + w[1] + w[2]} gespielt` : MODES[id].tease; };
+      const y = el.querySelector('.mpscroll')?.scrollTop || 0, chip = el.querySelector('.chips')?.scrollLeft || 0; el.replaceChildren(chips(), h('div', { class: 'mpscroll' }, ...[h('div', { class: 'mpline' }, h('p', { class: 'mphint' }, ico('friends'), h('span', { text: 'Spiel aussuchen, Freund einladen, los!' })), h('button', { class: 'btn small pale', onclick: async () => { play('tap'); const f = canFriends() ? await loadFriends() : null; if (f) f.party.stats(); else openFriends(); } }, ico('stats'), 'Statistik')), friends?.party.overview(), h('div', { class: 'games two' }, Object.entries(MODES).map(([id, m]) => h('button', { class: 'card', 'aria-label': `${m.name}, ${wins(id)}`, onclick: () => playTogether(id) }, T.canvas(180, 104, m.thumb), h('span', {}, h('b', { text: m.name }), h('small', { text: wins(id) })))))].filter(Boolean))); el.querySelector('.mpscroll').scrollTop = y; el.querySelector('.chips').scrollLeft = chip; return;
     }
     if (this.gameTab === 'alle') {
       // Übersicht: alle Spiele mit Rekord und dem Capy, das ihn geholt hat

@@ -6,12 +6,12 @@
 
 import { schnorr } from './lib/secp256k1.js';
 import { isHex } from './check.js';
-import { Buckets, json } from './web.js';
+import { Buckets, guard, json, readJson } from './web.js';
 
-const KIND = 34785, DAY = 86400, te = new TextEncoder();
+export const KIND = 34785; const DAY = 86400, te = new TextEncoder();
 export const MAX = { message: 131072, content: 64000, tags: 40, tag: 1024, subs: 20, filters: 10, list: 200, limit: 500, answer: 4e6, perIp: 40, all: 3000, perAuthor: 300, disk: 800e6, attach: 15000, future: 600, keep: 200 * DAY };
-const bytes = hex => Uint8Array.from(hex.match(/../g), x => parseInt(x, 16));
-const tag = (e, name) => e.tags.find(t => t[0] === name)?.[1];
+export const bytes = hex => Uint8Array.from(hex.match(/../g), x => parseInt(x, 16));
+export const tag = (e, name) => e.tags.find(t => t[0] === name)?.[1];
 
 /** Ist das überhaupt ein Zettel? Liefert ihn ohne fremdes Beiwerk oder null. */
 export function shape(e) {
@@ -38,6 +38,14 @@ export function filter(f) {
   return out.ids || out.authors || out['#d'] ? out : 'blocked: filter needs ids, authors or #d';
 }
 export const match = (e, f) => (!f.kinds || f.kinds.includes(e.kind)) && (!f.ids || f.ids.includes(e.id)) && (!f.authors || f.authors.includes(e.pubkey)) && (!f['#d'] || f['#d'].includes(tag(e, 'd') ?? '')) && !(e.created_at < f.since) && !(e.created_at > f.until);
+
+/** Ein Weg nur für den Schiedsrichter. Von außen kommt niemand dorthin, denn der Eingang lässt hier nur Leitungen auf „/“ durch. */
+const SHEETS = '/blaetter';
+/** Die neuesten Zettel dieser Absender unter einer Adresse, null wo keiner liegt. Unterschriften sind schon beim Annehmen geprüft worden. */
+export async function sheetsOf(env, authors, d) {
+  const r = await env.RELAY.get(env.RELAY.idFromName('alle')).fetch(`https://relay${SHEETS}`, { method: 'POST', body: JSON.stringify({ authors, d }) }); if (!r.ok) throw new Error(`Zettel-Speicher: ${r.status}`);
+  const list = await r.json(); return authors.map(pk => list.find(e => e.pubkey === pk) || null);
+}
 
 export class Relay {
   constructor(ctx, env) {
@@ -99,6 +107,7 @@ export class Relay {
 
   /** `ip` kommt vom Eingang. Sie hängt nur an der offenen Leitung und wird nirgends aufgeschrieben. */
   async fetch(request) {
+    if (new URL(request.url).pathname === SHEETS) return guard(async () => { const { authors, d } = await readJson(request); return new Response(`[${[...this.find([{ kinds: [KIND], authors, '#d': [d] }])].join(',')}]`, { headers: { 'content-type': 'application/json' } }); });
     const ip = request.headers.get('x-woher') || 'hier'; if (this.ctx.getWebSockets(ip).length >= MAX.perIp || this.ctx.getWebSockets().length >= MAX.all) return json({ ok: false, error: 'Zu viele Leitungen.' }, 429);
     const { 0: theirs, 1: ours } = new WebSocketPair(); this.ctx.acceptWebSocket(ours, [ip]); return new Response(null, { status: 101, webSocket: theirs });
   }

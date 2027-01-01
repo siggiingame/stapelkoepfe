@@ -5,6 +5,7 @@
 // wenn zwei Anfragen gleichzeitig eintreffen oder der Wecker klingelt, während ein neuer Plan ankommt.
 
 import { DAY, OLD, isHex, same, cleanPlan, cleanQuiet, cleanOff, pokeNote, quietAt } from './check.js';
+import { RULES } from './mp/rules.js';
 import { cleanSub, push } from './push.js';
 import { askTresor } from './tresor.js';
 import { Nope, guard, json, readJson } from './web.js';
@@ -12,8 +13,11 @@ import { Nope, guard, json, readJson } from './web.js';
 const IDLE = 60 * DAY, MIN = 60e3;
 /** Wie oft ein Gerät angestupst werden darf: [so oft, in dieser Zeit]. */
 const LIMITS = { poke: [[6, MIN], [40, 60 * MIN], [150, DAY]], knock: [[1, 10 * MIN], [10, DAY]] };
-/** Wie lange der Mitteilungsdienst es versuchen darf, in Sekunden. Eine Einladung gilt nur eine Minute. */
-const TTL = { einladung: 60, zusage: 60, post: 86400, freund: 86400 }, NEED = 3600;
+/** Wie lange der Mitteilungsdienst es versuchen darf, in Sekunden. Eine Einladung gilt nur eine Minute, außer bei Spielen, die warten können. */
+const TTL = { einladung: 60, zusage: 60, zug: 86400, post: 86400, freund: 86400 }, PARKED = 6 * 3600, NEED = 3600;
+const ttlOf = ({ kind, game }) => (kind === 'einladung' || kind === 'zusage') && game && RULES[game]?.parked ? PARKED : TTL[kind];
+/** Diese kommen sofort an, auch wenn das Gerät gerade Strom spart. */
+const URGENT = ['einladung', 'zusage', 'zug'];
 const hash = async text => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))), b => b.toString(16).padStart(2, '0')).join('');
 const token = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
 
@@ -42,7 +46,7 @@ export class Geraet {
     if (!d || !same(d[way], m.to.slice(64))) throw new Nope(404, 'Dieses Gerät gibt es nicht.');
     if (!d.sub || d.off[note.kind] || quietAt(d.quiet, now)) return { ok: true, sent: false };
     const times = d.times[way].filter(t => t > now - DAY); if (LIMITS[way].some(([n, span]) => times.filter(t => t > now - span).length >= n)) throw new Nope(429, 'Das war zu oft. Bitte später noch einmal.');
-    d.times[way] = [...times, now]; await this.ctx.storage.put('d', d); return { ok: true, sent: await this.tell(d.sub, note, TTL[note.kind], note.kind === 'einladung' || note.kind === 'zusage') };
+    d.times[way] = [...times, now]; await this.ctx.storage.put('d', d); return { ok: true, sent: await this.tell(d.sub, note, ttlOf(note), URGENT.includes(note.kind)) };
   }
 
   /** Schickt eine Mitteilung. Kennt der Dienst das Gerät nicht mehr, wird die Anmeldung vergessen. */

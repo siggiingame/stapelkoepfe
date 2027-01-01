@@ -2,7 +2,7 @@
 
 import { createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-import worker, { Geraet, Relay, Tresor } from '../src/index.js';
+import worker, { Geraet, Relay, Schiedsrichter, Tresor } from '../src/index.js';
 import { b64, unb64 } from '../src/push.js';
 
 export const T0 = Date.UTC(2026, 11, 30, 12, 0), MIN = 60e3, HOUR = 60 * MIN, DAY = 24 * HOUR, APP = 'https://siggiingame.github.io';
@@ -15,11 +15,13 @@ export class Storage {
   }
   async get(k) { return structuredClone(this.map.get(k)); }
   async put(k, v) { this.map.set(k, structuredClone(v)); }
-  async deleteAll() { this.map.clear(); }
+  async deleteAll() { this.map.clear(); for (const { name } of this.sql.exec('SELECT name FROM sqlite_master WHERE type = \'table\'').toArray()) this.sql.exec(`DROP TABLE ${name}`); }
   async setAlarm(t) { this.at = t; } async getAlarm() { return this.at; } async deleteAlarm() { this.at = null; }
 }
 export function context(id = 'a'.repeat(64)) { const socks = new Map(); return { id: { toString: () => id }, storage: new Storage(), blockConcurrencyWhile: f => f(), socks, getWebSockets: t => [...socks.keys()].filter(w => !t || socks.get(w) === t), getTags: w => [socks.get(w)] }; }
 
+/** Jede Anfrage kommt von einem anderen Anschluss, wenn nichts dabeisteht. Sonst bremst der Server die Tests aus. */
+let ip = 0;
 /** Ein ganzer Server mit eigener Uhr. `mail` sammelt alles, was an Mitteilungsdienste geht. */
 export function server() {
   const w = { t: T0, mail: [], status: 201, boxes: new Map() };
@@ -27,11 +29,13 @@ export function server() {
     idFromName: n => createHash('sha256').update(Class.name + n).digest('hex'), idFromString: s => { if (!/^[0-9a-f]{64}$/.test(s)) throw new TypeError('id'); return s; },
     get: id => { if (!w.boxes.has(id)) { const o = new Class(context(id), w.env); o.now = () => w.t; o.post = async (url, init) => { w.mail.push({ url, ...init }); await w.during?.(); return new Response(null, { status: w.status }); }; w.boxes.set(id, o); } return { fetch: (url, init) => w.boxes.get(id).fetch(new Request(url, init)) }; },
   });
-  w.env = { ALLOWED_ORIGINS: `${APP}, http://localhost:*`, APP_URL: `${APP}/stapelkoepfe/capybara/`, GERAET: space(Geraet), TRESOR: space(Tresor), RELAY: space(Relay) }; let ip = 0;
+  w.env = { ALLOWED_ORIGINS: `${APP}, http://localhost:*`, APP_URL: `${APP}/stapelkoepfe/capybara/`, GERAET: space(Geraet), TRESOR: space(Tresor), RELAY: space(Relay), SCHIEDSRICHTER: space(Schiedsrichter) };
   w.call = async (path, data, { origin = APP, method = data === undefined ? 'GET' : 'POST', body = data === undefined ? undefined : JSON.stringify(data), from = `10.0.${++ip >> 8}.${ip & 255}` } = {}) => {
     const r = await worker.fetch(new Request(`https://server.test${path}`, { method, body, headers: { 'cf-connecting-ip': from, ...(origin ? { origin } : {}) } }), w.env); return { status: r.status, headers: r.headers, ...(r.headers.get('content-type')?.includes('json') ? await r.json() : { text: await r.text() }) };
   };
   w.box = token => w.boxes.get(token.slice(0, 64));
+  /** Das Fach eines Spielers beim Schiedsrichter und der Zettel-Speicher. */
+  w.judge = pk => w.boxes.get(w.env.SCHIEDSRICHTER.idFromName(pk)); w.relay = () => { const id = w.env.RELAY.idFromName('alle'); w.env.RELAY.get(id); return w.boxes.get(id); };
   /** Stellt die Uhr vor und lässt unterwegs jeden Wecker klingeln. */
   w.until = async (token, t) => { const o = w.box(token), s = o.ctx.storage; for (let i = 0; i < 100 && s.at !== null && s.at <= t; i++) { w.t = Math.max(w.t, s.at); s.at = null; await o.alarm(); } w.t = t; };
   return w;

@@ -77,6 +77,39 @@ const FX = {
     const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = d; s.playbackRate.value = r(0.94, 1.08); g.gain.value = 0.55; s.connect(g).connect(fxBus); s.start();
   },
   tick: () => tone(700, 0.07, { type: 'sine', vol: 0.12 }),
+
+  // Spiele mit Freunden
+  /** Figur auf dem Holzbrett. */
+  holz: () => { tone(r(290, 330), 0.08, { type: 'sine', vol: 0.2, to: 175 }); hiss(0.03, { vol: 0.12, f: 1400, q: 1.6 }); tone(680, 0.03, { vol: 0.06, to: 500 }); },
+  /** Figur geschlagen: Klopfen, und sie hüpft vom Brett. */
+  schlag: () => { FX.holz(); tone(300, 0.12, { type: 'sine', vol: 0.17, to: 690, at: 0.07 }); tone(760, 0.1, { type: 'sine', vol: 0.07, to: 520, at: 0.17, vib: 20 }); },
+  /** Achtung, Schach! */
+  schach: () => { tone(740, 0.1, { vol: 0.11 }); tone(740, 0.1, { vol: 0.11, at: 0.13 }); tone(988, 0.24, { vol: 0.12, at: 0.26 }); tone(494, 0.24, { type: 'sine', vol: 0.07, at: 0.26 }); },
+  /** Eine Krone wird aufgesetzt. */
+  krone: () => { [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.16, { vol: 0.09, at: i * 0.07 })); [2093, 2637].forEach((f, i) => tone(f, 0.2, { type: 'sine', vol: 0.045, at: 0.3 + i * 0.07 })); },
+  karte: () => { hiss(0.1, { vol: 0.13, f: 1700, to: 3300, q: 0.9, attack: 0.02 }); tone(430, 0.06, { type: 'sine', vol: 0.1, to: 650, at: 0.05 }); },
+  /** Zwei gleiche Karten. */
+  paar: () => { tone(880, 0.12, { vol: 0.1 }); tone(1319, 0.24, { vol: 0.1, at: 0.1 }); tone(1760, 0.22, { type: 'sine', vol: 0.05, at: 0.12 }); },
+  /** Ein Stein rutscht durch den Schacht … */
+  fallen: () => { tone(560, 0.28, { type: 'sine', vol: 0.11, to: 210 }); hiss(0.24, { vol: 0.05, f: 1100, to: 420, attack: 0.02 }); },
+  /** … und kommt unten an, mit einem kleinen Nachhüpfer. */
+  klack: () => { for (const [at, k] of [[0, 1], [0.09, 0.45]]) { tone(360, 0.06, { type: 'sine', vol: 0.22 * k, to: 205, at }); hiss(0.025, { vol: 0.16 * k, f: 2100, q: 2, at }); } },
+  /** Der Hammer klopft einen Pfosten in die Erde. */
+  zaun: () => { for (const [at, f] of [[0, 300], [0.12, 345]]) { tone(f, 0.06, { vol: 0.17, to: f * 0.6, at }); hiss(0.035, { vol: 0.14, f: 1000, q: 1.8, at }); } },
+  /** Eine Wiese gehört jetzt dir. */
+  wiese: () => { [523, 659, 880].forEach((f, i) => tone(f, 0.17, { vol: 0.1, at: i * 0.07 })); hiss(0.3, { vol: 0.045, f: 2900, to: 5000, q: 0.7, attack: 0.08 }); },
+  /** Plopp! Es fliegt nur eine Wasserbombe. */
+  kanone: () => { tone(220, 0.16, { type: 'sine', vol: 0.23, to: 520 }); hiss(0.12, { vol: 0.1, f: 520, to: 1000, q: 0.9 }); tone(1180, 0.34, { type: 'sine', vol: 0.035, to: 640, at: 0.12, attack: 0.05 }); },
+  /** Holz knackt, und es federt nach. */
+  treffer: () => { hiss(0.05, { vol: 0.22, f: 900, q: 1.2 }); hiss(0.045, { vol: 0.17, f: 1700, at: 0.055, q: 1.6 }); tone(230, 0.13, { type: 'sine', vol: 0.2, to: 120 }); tone(390, 0.22, { type: 'sine', vol: 0.1, to: 235, at: 0.1, vib: 24 }); },
+  /** Ein Schiff geht blubbernd unter. */
+  blubb: () => { for (let i = 0; i < 7; i++) { const f = r(0.94, 1.06) * (560 - i * 52); tone(f, 0.09, { type: 'sine', vol: 0.14, to: f * 1.75, at: i * 0.105 }); } hiss(0.7, { vol: 0.07, f: 780, to: 220, q: 0.8, attack: 0.08 }); },
+  /** Zweimal schniefen und leise fiepen. */
+  schnief: () => { hiss(0.11, { vol: 0.09, f: 2300, to: 3300, q: 1.4, attack: 0.05 }); hiss(0.13, { vol: 0.1, f: 2100, to: 3500, at: 0.18, q: 1.4, attack: 0.06 }); tone(780, 0.46, { type: 'sine', vol: 0.1, to: 470, at: 0.36, vib: 14, attack: 0.06 }); },
+  /** Kurze Fanfare für den Gewinner. */
+  jubel: () => [[523, 0, 0.12], [523, 0.13, 0.1], [784, 0.25, 0.2], [659, 0.45, 0.12], [1047, 0.58, 0.42]].forEach(([f, at, d]) => { tone(f, d, { vol: 0.12, at }); tone(f / 2, d, { type: 'sine', vol: 0.08, at }); tone(f * 1.5, d, { type: 'sine', vol: 0.035, at }); }),
+  /** Leiser Hinweis: Du bist dran. */
+  dran: () => { tone(659, 0.14, { type: 'sine', vol: 0.1 }); tone(880, 0.22, { type: 'sine', vol: 0.09, at: 0.12 }); },
 };
 /* ---------- Capy-Stimmen ---------- */
 const CLIPS = { freude: ['happy1', 'happy2'], jubel: ['chirp'] };

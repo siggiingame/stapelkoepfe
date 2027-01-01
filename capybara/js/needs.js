@@ -8,7 +8,8 @@ export const KINDS = {
   spass: { name: 'Langeweile', sym: 'ball' },
   einladung: { name: 'Spielanfragen', sym: 'spiele' },
   zusage: { name: 'Angenommene Spielanfragen', sym: 'check' },
-  freund: { name: 'Freundschaftsanfragen', sym: 'friends' },
+  zug: { name: 'Partien mit Freunden: du bist dran', sym: 'dice' },
+  freund: { name: 'Freundschafts\u00adanfragen', sym: 'friends' },
   post: { name: 'Nachrichten und Geschenke', sym: 'chat' },
 };
 /** Unter LOW kommt die erste Meldung, unter VERY die zweite. */

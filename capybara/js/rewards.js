@@ -41,7 +41,41 @@ export const MP_PAY = {
   aergern: { 2: [300, 100], 3: [300, 150, 100], 4: [300, 150, 100, 50] },
   ttt: { 2: [50, 10], draw: 25 },
 };
-/** Ab so vielen Zügen zählt eine Partie, wenn jemand aufgibt. Vorher gibt es für niemanden etwas. */
-export const MP_LEAST = { aergern: 40, ttt: 4 };
+/** Die sechs Spiele für zwei: Sieg, Niederlage, Remis. Auch das sind Endbeträge. */
+export const DUEL_PAY = {
+  schach: [300, 100, 150],
+  memory: [150, 50, 75],
+  vier: [120, 40, 60],
+  schiffe: [250, 80, 125],
+  dame: [200, 70, 100],
+  wiese: [150, 50, 75],
+};
+const has = (list, id) => typeof id === 'string' && Object.hasOwn(list, id);
+/** Alle Spiele mit Freunden, und ob eins davon zu den Spielen für zwei gehört. */
+export const MP_GAMES = [...Object.keys(MP_PAY), ...Object.keys(DUEL_PAY)];
+export const isDuel = game => has(DUEL_PAY, game);
+/**
+ * Ab so vielen Zügen zählt eine Partie, wenn jemand aufgibt. Vorher gibt es für niemanden etwas.
+ * Bei den Spielen für zwei sind es die echten Züge beider zusammen, und auch ein Remis davor bringt nichts.
+ */
+export const MP_LEAST = { aergern: 40, ttt: 4, schach: 20, memory: 12, vier: 8, schiffe: 24, dame: 16, wiese: 20 };
 /** So viele Partien am Tag bringen Münzen. Weiterspielen geht immer. */
-export const MP_DAY = { aergern: 12, ttt: 40 };
+export const MP_DAY = { aergern: 12, ttt: 40, schach: 10, memory: 12, vier: 20, schiffe: 10, dame: 10, wiese: 12 };
+
+/** Der Betrag für einen Platz (ab 0) bei n Spielern, so wie er in der Tabelle steht. */
+export function mpPay(game, n, place, draw = false) {
+  if (isDuel(game)) return DUEL_PAY[game][draw ? 2 : place === 0 ? 0 : 1]; if (!has(MP_PAY, game)) return 0;
+  return (draw ? MP_PAY[game].draw : MP_PAY[game][n]?.[place]) || 0;
+}
+/**
+ * Was bringt eine beendete Partie einem Spieler? Der Server rechnet mit derselben Funktion. Ob sie schon ausgezahlt ist
+ * und wie viele es heute waren, prüft, wer auszahlt. `res`: { game, n Spieler, place ab 0, draw, moves gespielte Züge,
+ * quit hat selbst aufgegeben oder war zu lange weg, forfeit endete dadurch }. `why` ist leer, wenn es Münzen gibt.
+ */
+export function mpCoins({ game, n, place, draw, moves, quit, forfeit }) {
+  if (!MP_GAMES.includes(game)) return { coins: 0, why: 'unbekannt' };
+  // Nur ein echter Sieg zählt auch in einer kurzen Partie. So lohnt es sich nicht, sich abzusprechen und gleich aufzugeben.
+  if (isDuel(game)) { if ((forfeit || quit || draw) && !(moves >= MP_LEAST[game])) return { coins: 0, why: 'kurz' }; }
+  else { if (quit) return { coins: 0, why: 'aufgegeben' }; if (forfeit && moves < MP_LEAST[game]) return { coins: 0, why: 'kurz' }; }
+  return { coins: mpPay(game, n, place, draw), why: '' };
+}

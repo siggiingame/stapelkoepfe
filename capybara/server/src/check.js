@@ -35,12 +35,16 @@ export function cleanOff(raw) {
   return Object.fromEntries(Object.entries(raw).filter(([, v]) => v === true).map(([k]) => [word(k, 'Die Art'), true]));
 }
 
-const GAMES = { ttt: 'Capy Tic-Tac-Toe', aergern: 'Capy ärgere dich nicht' };
+/** Die Spiele mit Freunden, so wie sie in einer Mitteilung heißen. */
+export const GAMES = { ttt: 'Capy Tic-Tac-Toe', aergern: 'Capy ärgere dich nicht', schach: 'Capy-Schach', memory: 'Capy-Memory', vier: 'Capy-Viererreihe', schiffe: 'Capy-Schiffe versenken', dame: 'Capy-Dame', wiese: 'Capy-Wiesenklau' };
 /** Baut den Text für einen Stups. Der Absender liefert nur seinen Namen, nie eigene Worte. */
 export function pokeNote({ kind, name, game }) {
   if (!goodName(name)) throw new Nope(400, 'Der Name geht nicht.'); const tag = `${kind}:${name.toLowerCase()}`;
-  if (kind === 'einladung') { if (typeof game !== 'string' || !Object.hasOwn(GAMES, game)) throw new Nope(400, 'Dieses Spiel gibt es nicht.'); return { title: 'Spielanfrage', body: `${name} möchte mit dir ${GAMES[game]} spielen!`, kind, tag, go: 'spiele' }; }
-  if (kind === 'zusage') return { title: 'Es geht los!', body: `${name} ist dabei! Euer Spiel geht los.`, kind, tag, go: 'spiele' };
+  const known = typeof game === 'string' && Object.hasOwn(GAMES, game); if ((kind === 'einladung' || kind === 'zug') && !known) throw new Nope(400, 'Dieses Spiel gibt es nicht.');
+  if (kind === 'einladung') return { title: 'Spielanfrage', body: `${name} möchte mit dir ${GAMES[game]} spielen!`, kind, tag, go: 'spiele', game };
+  if (kind === 'zusage') return { title: 'Es geht los!', body: `${name} ist dabei! Euer Spiel geht los.`, kind, tag, go: 'spiele', ...(known ? { game } : {}) };
+  // Je Gegner und Spiel eine Mitteilung. Eine neue ersetzt die alte, statt sich darüber zu stapeln.
+  if (kind === 'zug') return { title: 'Du bist dran!', body: `${name} hat gezogen. Du bist dran bei ${GAMES[game]}!`, kind, tag: `${tag}:${game}`, go: 'spiele', game };
   if (kind === 'post') return { title: 'Neue Post', body: `Neue Post von ${name}`, kind, tag, go: 'freunde' };
   if (kind === 'freund') return { title: 'Freundschaftsanfrage', body: `${name} möchte dein Freund sein!`, kind, tag, go: 'freunde' };
   throw new Nope(400, 'Diese Art gibt es nicht.');

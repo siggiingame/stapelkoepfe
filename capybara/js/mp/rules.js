@@ -3,6 +3,21 @@
 //
 // Jedes Spiel hat start(n, first) → Stand, moves(st, die) → erlaubte Züge, apply(st, seat, move, dice) → true oder false.
 // Der Stand kennt: n Spieler, turn wer dran ist, ply Zugnummer, over vorbei, out wer aufgegeben hat, ev was gerade geschah.
+//
+// Die sechs Spiele für zwei liegen in regeln/. Sie können zusätzlich:
+//   start(n, first, opt)      eine Auswahl vor dem Spiel, zum Beispiel wie viele Karten (opts)
+//   ok(m)                     hat ein Zug von draußen die richtige Form?
+//   early(st, seat)           Zugnummer, die ein Platz schon beschreiben darf, wenn beide gleichzeitig etwas vorbereiten
+//   auto(st, seat, priv)      was das Gerät von selbst antwortet, zum Beispiel eine Karte aufdecken. priv bleibt auf dem Gerät
+//   reveal(priv), honest(st, seat, h)   was nach dem Ende aufgedeckt wird und ob damit alles ehrlich war
+//   parked: true              die Partie darf Pause machen und später weitergehen
+
+import { schach } from './regeln/schach.js';
+import { memory } from './regeln/memory.js';
+import { vier } from './regeln/vier.js';
+import { schiffe } from './regeln/schiffe.js';
+import { dame } from './regeln/dame.js';
+import { wiese } from './regeln/wiese.js';
 
 const base = (n, first) => ({ n, turn: first % n, ply: 0, over: false, draw: false, out: [], ev: [] });
 /** Der nächste Platz, der noch mitspielt. */
@@ -72,4 +87,7 @@ const aergern = {
   },
 };
 
-export const RULES = { aergern, ttt };
+export const RULES = { aergern, ttt, schach, memory, vier, schiffe, dame, wiese };
+/** Seit dieser Fassung der App kennt ein Gerät das Spiel. Steht im Lebenszeichen, damit man Freunde mit einer älteren App erkennt. */
+export const LEVEL = 2;
+export const since = t => RULES[t].parked ? 2 : 1;

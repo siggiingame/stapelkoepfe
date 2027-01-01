@@ -37,6 +37,8 @@ export class Center {
   }
   /** Eine Spielanfrage ist erledigt. Mit `title` bleibt sie als verpasst stehen. */
   settle(pk, title = '') { const id = `spiel:${pk}`, m = this.s.inbox.find(q => q.id === id); unnotify(this.tag({ id, kind: 'einladung', pk })); if (!m) return; if (title) { m.title = title; m.ex = 0; } else N.drop(this.s, id); this.changed(); }
+  /** Eine Mitteilung stimmt nicht mehr, zum Beispiel weil der Zug schon gemacht ist: aus der Glocke und vom Sperrbildschirm nehmen. */
+  take(id, kind, pk) { unnotify(this.tag({ id, kind, pk })); if (N.drop(this.s, id)) this.changed(); }
   /** Post gelesen oder Anfrage beantwortet: passt die Liste an das Freundebuch an. */
   sync(book) { if (!book) return; let n = 0; for (const m of this.s.inbox) { if (m.read || !m.pk) continue; if (m.kind === 'post' && !book.mate(m.pk)?.fresh || m.kind === 'freund' && m.go === 'freunde' && !book.asks.some(a => a.pk === m.pk)) { m.read = true; n++; } } if (n) this.changed(false); }
   changed(news = true) { this.app.save(); this.draw?.(); if (news) this.app.news(); }
@@ -51,7 +53,7 @@ export class Center {
       const party = app.friends?.party, book = app.friends?.book;
       if (m.kind === 'einladung') return party?.arena.asked.has(m.pk) ? [h('button', { class: 'btn small pale', onclick: () => party.refuse(m.pk) }, 'Ablehnen'), h('button', { class: 'btn small green', onclick: () => { this.draw = null; close(); party.join(m.pk); } }, 'Annehmen')] : [];
       if (m.kind === 'freund' && book?.asks.some(a => a.pk === m.pk)) return [h('button', { class: 'btn small pale', onclick: () => { play('tap'); book.decline(m.pk); m.read = true; this.changed(); } }, 'Ablehnen'), h('button', { class: 'btn small green', onclick: () => { play('yay'); try { book.accept(m.pk); } catch { toast('Deine Freundesliste ist voll.'); } m.read = true; this.changed(); } }, 'Annehmen')];
-      if (m.stat) return [h('button', { class: 'btn small green', onclick: () => go(m) }, N.NEEDS[m.stat].act)]; return m.go ? [h('button', { class: 'btn small', onclick: () => go(m) }, m.kind === 'post' ? 'Lesen' : 'Ansehen')] : [];
+      if (m.stat) return [h('button', { class: 'btn small green', onclick: () => go(m) }, N.NEEDS[m.stat].act)]; return m.go ? [h('button', { class: 'btn small', onclick: () => go(m) }, { post: 'Lesen', zug: 'Weiterspielen' }[m.kind] || 'Ansehen')] : [];
     };
     const row = m => { const c = m.capy && s.capys.find(q => q.id === m.capy); return h('article', { class: `noterow${m.read ? '' : ' new'}` }, c ? T.portrait(h('canvas', { 'aria-hidden': 'true' }), c, 48, { mouth: 'sad', brow: -1 }) : h('span', { class: 'sym' }, ico(N.KINDS[m.kind].sym)),
       h('div', {}, h('h3', { text: m.title }), h('p', { text: m.text }), h('small', { text: ago(m.t) })), h('button', { class: 'round', 'aria-label': 'Mitteilung löschen', icon: 'close', onclick: () => { play('pop'); N.drop(s, m.id); this.changed(); } }),

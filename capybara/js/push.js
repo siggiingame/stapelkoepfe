@@ -8,8 +8,10 @@ const KEY = 'capybande-geraet', url = OWN_SERVER && `https://${OWN_SERVER}`;
 const hex = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, '0')).join('');
 const bytes = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 async function call(path, body) {
-  const r = await fetch(url + path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), keepalive: document.hidden } : {}); if (!r.ok) throw new Error(`Server: ${r.status}`); return r.json();
+  const r = await fetch(url + path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), keepalive: document.hidden } : {}); if (!r.ok) throw Object.assign(new Error(`Server: ${r.status}`), { status: r.status }); return r.json();
 }
+/** Kennt der Server dieses Spiel? Ein älterer nennt gar keine. Antwortet er nicht, bringt auch ein zweiter Versuch nichts. */
+const knows = game => call('/health').then(r => Array.isArray(r.spiele) && r.spiele.includes(game), () => true);
 
 export const push = {
   /** Gibt es einen Server, und kann das Gerät es? */
@@ -44,7 +46,13 @@ export const push = {
   },
   /** Neue Klopfzeichen, damit ein entfernter Freund nicht weiter anklopfen kann. */
   async renew() { if (!this.tokens) return; const me = this.me(); try { await call('/device/delete', { id: me.id, secret: me.secret }); } catch { return; } delete me.poke; delete me.knock; localStorage.setItem(KEY, JSON.stringify(me)); this.last = ''; },
-  /** Klopft beim Gerät eines Freundes an. Den Text dazu schreibt der Server selbst. */
-  poke(to, kind, name, game) { if (url && to) call('/poke', { to, kind, name, ...(game ? { game } : {}) }).catch(() => {}); },
+  /**
+   * Klopft beim Gerät eines Freundes an. Den Text dazu schreibt der Server selbst. Kennt ein älterer Server das Spiel noch nicht,
+   * klopft es ein einziges Mal mit einem alten an. Beim Freund steht dann kein Spiel in der Mitteilung (siehe sw.js).
+   */
+  async poke(to, kind, name, game) {
+    if (!url || !to) return; const m = { to, kind, name, ...(game ? { game } : {}) };
+    try { await call('/poke', m); } catch (e) { if (e.status === 400 && kind === 'einladung' && game && !await knows(game)) await call('/poke', { ...m, game: 'ttt' }).catch(() => {}); }
+  },
   knock(to, name) { if (url && to) call('/knock', { to, name }).catch(() => {}); },
 };

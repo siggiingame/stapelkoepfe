@@ -4,6 +4,7 @@ Capybande läuft auch ohne diesen Server. Mit ihm geht zusätzlich:
 
 - **Mitteilungen, wenn die App zu ist:** „Mochi hat Hunger!“, „Kim möchte mit dir Capy Tic-Tac-Toe spielen!“, „Neue Post von Kim“.
 - **Ein eigener Platz für die Post der Freunde.** Die App benutzt weiter auch die freien Server. Der eigene kommt dazu.
+- **Ein Schiedsrichter für die Spiele mit Freunden.** Er rechnet jede beendete Partie Zug für Zug nach und bestätigt Ergebnis und Münzen, für jede Partie nur einmal. Ohne ihn prüfen die beiden Geräte sich gegenseitig.
 
 Auf dem iPhone kommen Mitteilungen nur an, wenn Capybande auf dem Home-Bildschirm liegt und Mitteilungen erlaubt sind (ab iOS 16.4).
 
@@ -37,6 +38,7 @@ Im kostenlosen Plan nichts. Dort gelten Grenzen pro Tag, zum Beispiel 100.000 An
 | Der Plan der nächsten Meldungen mit Text, darin auch der Name des Capybaras | bis zur Meldung oder zum nächsten Plan, höchstens 14 Tage |
 | Die Post der Freunde, verschlüsselt. Der Server kann sie nicht lesen. Nur die öffentliche Spielerliste ist offen: Name und Stufe | bis zum Ablaufdatum, höchstens 200 Tage |
 | Von gelöschter Post nur ein Vermerk, dass sie gelöscht ist | 200 Tage |
+| Je gewerteter Partie: ihre Kennung, das Spiel, der Platz, die Münzen und der Tag. Keine Namen und keine Züge | 60 Tage |
 | Das Schlüsselpaar des Servers | solange es den Server gibt |
 
 Der Server führt kein Protokoll und speichert keine Internet-Adressen. Er merkt sie sich nur kurz im Arbeitsspeicher, um Dauerfeuer zu bremsen. In Mitteilungen über Freunde steht nie freier Text, sondern nur ihr Name in einem festen Satz.
@@ -57,6 +59,8 @@ Nicht zum Ausprobieren löschen: Ein neuer Server hat einen neuen Schlüssel, un
 | `src/geraet.js` | ein Fach je Gerät: Anmeldung, Plan, Wecker, Stupser |
 | `src/push.js` | Mitteilungen verschlüsseln und abschicken (RFC 8291, RFC 8292) |
 | `src/relay.js` | der Nostr-Server für die Post |
+| `src/richter.js`, `src/urteil.js` | der Schiedsrichter: Partien nachrechnen und Münzen nur einmal gutheißen (`/partie/ergebnis`) |
+| `src/mp/` | Spielregeln und Münzen, Kopien aus der App. Nach Änderungen dort `node server/tools/kopie.js` im Ordner `capybara` starten |
 | `src/tresor.js` | Schlüsselpaar des Servers |
 | `src/check.js`, `src/web.js`, `src/seite.js` | Prüfen, Antworten, Startseite |
 

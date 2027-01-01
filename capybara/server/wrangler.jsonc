@@ -17,11 +17,13 @@
     "bindings": [
       { "name": "GERAET", "class_name": "Geraet" },
       { "name": "TRESOR", "class_name": "Tresor" },
-      { "name": "RELAY", "class_name": "Relay" }
+      { "name": "RELAY", "class_name": "Relay" },
+      { "name": "SCHIEDSRICHTER", "class_name": "Schiedsrichter" }
     ]
   },
-  // Kommt eine neue Klasse dazu (zum Beispiel der Schiedsrichter), bekommt sie einen eigenen Eintrag „v2“. „v1“ bleibt, wie es ist.
+  // Kommt eine neue Klasse dazu, bekommt sie einen eigenen Eintrag „v3“. Die alten bleiben, wie sie sind: Cloudflare holt beim Einspielen nur nach, was fehlt.
   "migrations": [
-    { "tag": "v1", "new_sqlite_classes": ["Geraet", "Tresor", "Relay"] }
+    { "tag": "v1", "new_sqlite_classes": ["Geraet", "Tresor", "Relay"] },
+    { "tag": "v2", "new_sqlite_classes": ["Schiedsrichter"] }
   ]
 }

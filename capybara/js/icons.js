@@ -53,6 +53,16 @@ const ART = {
   set: '<path d="M16 3l3 6.5 7 1-5 4.8 1.2 7L16 19l-6.2 3.3 1.2-7-5-4.8 7-1Z" fill="#b67cff"/><path d="M6 27h20"/><circle cx="8" cy="27" r="2" fill="#4fb3ff"/><circle cx="16" cy="27" r="2" fill="#8fd16a"/><circle cx="24" cy="27" r="2" fill="#ffb020"/>',
   nest: '<ellipse cx="16" cy="13.5" rx="7.5" ry="9.5" fill="#fff6e5"/><circle cx="13.5" cy="11" r="1.6" fill="#ff8fab" stroke="none"/><circle cx="18.5" cy="15" r="1.4" fill="#ff8fab" stroke="none"/><path d="M3.5 18.5C3.5 25 9 28.5 16 28.5S28.5 25 28.5 18.5C24 20.5 20 21 16 21S8 20.5 3.5 18.5Z" fill="#c98a4a"/><path d="M7 22.5L13 25M19 25L25 22.5" stroke="#8a5528" stroke-width="2"/>',
   naked: '<path d="M16 9.5C16 6.5 20 7 20 4.8C20 2.6 16 2.3 15 4.8M16 9.5L29 20.5C30.5 22 29.5 24 27.5 24H4.5C2.5 24 1.5 22 3 20.5Z" fill="#ffd0dc"/>',
+  // Für die Spiele mit Freunden
+  help: '<path d="M10 11.5C10 7.8 12.5 5.5 16.2 5.5C20 5.5 22.5 7.8 22.5 11C22.5 15.5 16.2 15.5 16.2 20.3" stroke-width="5"/><circle cx="16.2" cy="27" r="1.5" fill="#3b2317" stroke-width="3"/>',
+  flag: '<path d="M8 5C12 2.6 15 7 19 5.4C22 4.4 24 4 26.5 5V17C23 15.6 21 17.4 18 18.2C14.5 19 12 15.4 8 17.6Z" fill="#fff"/><path d="M7.5 3.5V29" stroke-width="3.2"/>',
+  pause: '<rect x="7" y="5.5" width="7" height="21" rx="2.6" fill="#5cc8f2"/><rect x="18" y="5.5" width="7" height="21" rx="2.6" fill="#5cc8f2"/>',
+  remis: '<path d="M2.5 12.5L8.5 7.5L15 10.5L22.5 7L29.5 12.5L26 21L17.5 27C16 28 14.5 27.6 13.4 26.4L5.5 20Z" fill="#ffd9a8"/><path d="M15 10.5L10.8 15.2C10.4 17.4 12.6 18.4 14.4 17L18 14.6L25.6 21M17.6 26.8L15 24.2M21.2 24.4L18 21.2"/>',
+  stats: '<rect x="4" y="17" width="6.6" height="11" rx="2" fill="#5cc8f2"/><rect x="12.7" y="5" width="6.6" height="23" rx="2" fill="#ffd23f"/><rect x="21.4" y="11.5" width="6.6" height="16.5" rx="2" fill="#7fd06b"/>',
+  cup: '<path d="M8.5 7H4C4 13 6.5 15.5 10.5 16M23.5 7H28C28 13 25.5 15.5 21.5 16"/><path d="M8 4H24V11C24 16.5 20.5 20 16 20C11.5 20 8 16.5 8 11Z" fill="#ffd23f"/><path d="M16 20V24.5M10 28.5C10 25.5 12.5 24.5 16 24.5S22 25.5 22 28.5Z" fill="#ffb02e"/><path d="M12 8V11.5" stroke="#fff" stroke-width="2.4"/>',
+  flame: '<path d="M16 3C17.5 8 25 11 25 19.5C25 25 21 29 16 29S7 25 7 19.5C7 15.5 9 13.5 10.5 11C12 13 12.5 14 13 15.5C15 12 16.5 8.5 16 3Z" fill="#ff8a1f"/><path d="M16 17.5C17 20 20 21 20 24C20 26.5 18.4 28 16 28S12 26.5 12 24C12 21.5 14.8 20.5 16 17.5Z" fill="#ffd23f" stroke-width="1.8"/>',
+  again: '<path d="M26 12.5A11 11 0 1 0 27 17.5" stroke-width="4"/><path d="M27.5 4.5V13H19Z" fill="#3b2317"/>',
+  turn: '<rect x="4" y="13" width="13" height="15" rx="3" fill="#5cc8f2"/><path d="M12 4.5C20 4.5 26 9.5 26 18" stroke-width="3.4"/><path d="M20.5 16.5L26 23.5L31 16.5Z" fill="#3b2317" stroke-width="1.6"/>',
 };
 
 export const icon = (name, cls = '') => `<svg class="ico ${cls}" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="${K}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">${ART[name] || ''}</svg>`;

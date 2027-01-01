@@ -47,10 +47,24 @@ test('Stupsen: feste Texte, nur der Name kommt vom Absender', async () => {
   const { w, p, r } = await ready(); const poke = m => w.call('/poke', { to: r.poke, name: 'Kim', ...m });
   assert.deepEqual(await poke({ kind: 'einladung', game: 'ttt', body: 'Böses' }).then(x => [x.status, x.ok, x.sent]), [200, true, true]); await poke({ kind: 'einladung', game: 'aergern' }); await poke({ kind: 'zusage' }); await poke({ kind: 'post' });
   assert.deepEqual(await notes(w, p), [
-    { title: 'Spielanfrage', body: 'Kim möchte mit dir Capy Tic-Tac-Toe spielen!', kind: 'einladung', tag: 'einladung:kim', go: 'spiele' }, { title: 'Spielanfrage', body: 'Kim möchte mit dir Capy ärgere dich nicht spielen!', kind: 'einladung', tag: 'einladung:kim', go: 'spiele' },
+    { title: 'Spielanfrage', body: 'Kim möchte mit dir Capy Tic-Tac-Toe spielen!', kind: 'einladung', tag: 'einladung:kim', go: 'spiele', game: 'ttt' }, { title: 'Spielanfrage', body: 'Kim möchte mit dir Capy ärgere dich nicht spielen!', kind: 'einladung', tag: 'einladung:kim', go: 'spiele', game: 'aergern' },
     { title: 'Es geht los!', body: 'Kim ist dabei! Euer Spiel geht los.', kind: 'zusage', tag: 'zusage:kim', go: 'spiele' }, { title: 'Neue Post', body: 'Neue Post von Kim', kind: 'post', tag: 'post:kim', go: 'freunde' }]);
   assert.deepEqual([w.mail[0].headers.ttl, w.mail[0].headers.urgency], ['60', 'high']); assert.deepEqual([w.mail[3].headers.ttl, w.mail[3].headers.urgency], ['86400', 'normal']);
   for (const m of [{ kind: 'einladung' }, { kind: 'einladung', game: 'toString' }, { kind: 'freund' }, { kind: 'x' }, { kind: 'post', name: 'Du bist doof' }, { kind: 'post', name: 'x'.repeat(17) }, { kind: 'post', name: ['Kim'] }, { kind: 'post', name: '' }]) assert.equal((await poke(m)).status, 400, JSON.stringify(m));
+});
+
+test('Jedes Spiel mit Freunden hat seinen Namen in der Einladung', async () => {
+  const { spiele } = await server().call('/health'); assert.deepEqual(spiele, ['ttt', 'aergern', 'schach', 'memory', 'vier', 'schiffe', 'dame', 'wiese']);
+  for (const [i, game] of spiele.entries()) { const { w, p, r } = await ready(); assert.equal((await w.call('/poke', { to: r.poke, name: 'Kim', kind: 'einladung', game })).sent, true); assert.equal((await notes(w, p))[0].body, `Kim möchte mit dir ${['Capy Tic-Tac-Toe', 'Capy ärgere dich nicht', 'Capy-Schach', 'Capy-Memory', 'Capy-Viererreihe', 'Capy-Schiffe versenken', 'Capy-Dame', 'Capy-Wiesenklau'][i]} spielen!`); }
+});
+
+test('Spiele, die warten können: „Du bist dran“, und die Einladung bleibt länger gültig', async () => {
+  const { w, p, r, send } = await ready(), poke = m => w.call('/poke', { to: r.poke, name: 'Kim', ...m }), send4 = async (...list) => { for (const [kind, game] of list) assert.equal((await poke({ kind, game })).sent, true); };
+  await send4(['zug', 'schach'], ['zug', 'dame'], ['einladung', 'schach'], ['zusage', 'schach'], ['einladung', 'ttt']); const all = await notes(w, p);
+  assert.deepEqual(all.slice(0, 2), [{ title: 'Du bist dran!', body: 'Kim hat gezogen. Du bist dran bei Capy-Schach!', kind: 'zug', tag: 'zug:kim:schach', go: 'spiele', game: 'schach' }, { title: 'Du bist dran!', body: 'Kim hat gezogen. Du bist dran bei Capy-Dame!', kind: 'zug', tag: 'zug:kim:dame', go: 'spiele', game: 'dame' }]);
+  assert.deepEqual(all.slice(2).map(n => [n.kind, n.game]), [['einladung', 'schach'], ['zusage', 'schach'], ['einladung', 'ttt']]); assert.deepEqual(w.mail.map(m => [m.headers.ttl, m.headers.urgency]), [['86400', 'high'], ['86400', 'high'], ['21600', 'high'], ['21600', 'high'], ['60', 'high']]);
+  for (const m of [{ kind: 'zug' }, { kind: 'zug', game: 'x' }, { kind: 'zug', game: ['schach'] }, { kind: 'zug', game: 'schach', name: 'x' }]) assert.equal((await poke(m)).status, 400, JSON.stringify(m)); assert.equal((await w.call('/knock', { to: r.knock, name: 'Kim', kind: 'zug', game: 'schach' })).sent, true); assert.equal((await notes(w, p)).at(-1).kind, 'freund');
+  w.t += MIN + 1; await send({ off: { zug: true } }); assert.equal((await poke({ kind: 'zug', game: 'schach' })).sent, false); await send({ off: {}, quiet: { on: true, from: 12, to: 15, tz: 'Europe/Berlin' } }); assert.equal((await poke({ kind: 'zug', game: 'schach' })).sent, false); w.t += 3 * HOUR; assert.equal((await poke({ kind: 'zug', game: 'schach' })).sent, true);
 });
 
 test('Stupsen: Kärtchen sind nicht zu erraten und nicht vertauschbar', async () => {
@@ -83,7 +97,7 @@ test('Löschen und Aufräumen nach 60 Tagen', async () => {
 });
 
 test('Nur erlaubte Seiten, Startseite, Lebenszeichen, Bremse', async () => {
-  const w = server(); assert.deepEqual(await w.call('/health').then(r => [r.ok, r.v, r.headers.get('access-control-allow-origin')]), [true, 1, APP]); const pre = await w.call('/device', undefined, { method: 'OPTIONS', origin: 'http://localhost:8080' }); assert.deepEqual([pre.status, pre.headers.get('access-control-allow-origin'), pre.headers.get('access-control-allow-headers')], [204, 'http://localhost:8080', 'content-type']);
+  const w = server(); assert.deepEqual(await w.call('/health').then(r => [r.ok, r.v, r.headers.get('access-control-allow-origin'), r.richter, r.regeln]), [true, 2, APP, true, 2]); const pre = await w.call('/device', undefined, { method: 'OPTIONS', origin: 'http://localhost:8080' }); assert.deepEqual([pre.status, pre.headers.get('access-control-allow-origin'), pre.headers.get('access-control-allow-headers')], [204, 'http://localhost:8080', 'content-type']);
   for (const origin of ['https://evil.de', 'https://siggiingame.github.io.evil.de', 'http://localhost:80.evil.de', 'http://localhost', 'null']) { const r = await w.call('/key', undefined, { origin }); assert.equal(r.status, 403, origin); assert.equal(r.headers.get('access-control-allow-origin'), null); }
   const page = await w.call('/', undefined, { origin: null }); assert.match(page.text, /Der Server läuft!/); assert.match(page.text, /<code>server\.test<\/code>/); assert.equal((await w.call('/toString')).status, 404); assert.equal((await w.call('/device')).status, 404);
   const all = []; for (let i = 0; i < 130; i++) all.push((await w.call('/health', undefined, { from: '1.2.3.4' })).status); assert.ok(all.slice(0, 120).every(s => s === 200)); assert.equal(all.at(-1), 429);

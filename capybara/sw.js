@@ -2,7 +2,7 @@
 // Nach jeder Änderung an der App einmal `npm run stamp` ausführen, sonst bekommt niemand die neue Version.
 
 /* stamp */
-const VERSION = 'JMXdy4XNCr';
+const VERSION = '6bXTI70TH3';
 const FILES = {
   './': 'sha256-38vOdKgoUDY1VuL5gQga495eEATkLfjH/awFwyUopPA=',
   'manifest.webmanifest': 'sha256-tMZnUUFcDOXHd61X631XnNqm7HFJXKP5A6/hJ9ZzhsI=',
@@ -10,7 +10,7 @@ const FILES = {
   'audio/happy1.mp3': 'sha256-wV+c0h7rHfxis3FADWmgqqncnPuWFar3i3Mr9vAWL2Q=',
   'audio/happy2.mp3': 'sha256-Vf+uT6QPMxoEQVJwioHN3fqFMy4Eo1EJZ2L6rbfXoMc=',
   'audio/wurf.mp3': 'sha256-aEec9ninOKpfARYd0kns93ossMmawFhkQbfFjAvIm0Y=',
-  'css/app.css': 'sha256-uEADGf16o98rZpN4AYvWeOVhY71ded5S2QkYkgCl6jA=',
+  'css/app.css': 'sha256-krbua5j06Wei91Luy7e8wye8YzAy1Pocm7geFR6IxNM=',
   'fonts/lilita-one.woff2': 'sha256-JQ/75na8jPWqdfd/f9KIVP1YxJWaG+bwZQK2ToqswCA=',
   'fonts/nunito-700.woff2': 'sha256-rw3xy6l5LVMF0BGwVZ8MIrD6HvOwOUG3CzKpRrmwRx8=',
   'fonts/nunito-900.woff2': 'sha256-b/5590aBovsu6iAeP76/rHAcPg9ik6Z6HPzZcXEVQ7g=',
@@ -19,12 +19,12 @@ const FILES = {
   'icons/icon-512.png': 'sha256-jZ5F8GW4VM2+hmA60EhYp49jXOZpBSKZ2OiGz6PtnyQ=',
   'icons/icon-maskable.png': 'sha256-Z7fPvt+RQlsQmwOueSKU/lNmlCLw7iUGGUMQCrerna4=',
   'js/actor.js': 'sha256-9qahGOeGUuu2thlbYfKjvfTEY08xA+wyhGYwx92Sc00=',
-  'js/app.js': 'sha256-VTqqYyurksAz5Gbhbf6e29WqK1naXifD/ho8J42pRQY=',
+  'js/app.js': 'sha256-RFAAaYjosNZB+wSJpI/6KXmnb8AWR05Z0OS988PVFZQ=',
   'js/boxart.js': 'sha256-iIFBpGS0nmco34W9tOjNSMdw/l76+rZBkvKam7EU7ns=',
   'js/boxes.js': 'sha256-vXcdZ1buz3j9pgTYx5sFomG81vuRLqzwHltP7nlfRE8=',
   'js/boxview.js': 'sha256-ekPK+oMGUwwkwoRsgROLvTTFmT4Vgd/yjnQv4aOp0oE=',
   'js/capy.js': 'sha256-OmL35NGjApO2xjoN9HcU7yzAn6DaXSV3Ksi0fOT1pec=',
-  'js/center.js': 'sha256-mrzX8XXmgEq7zx1X0FZmMJAVkXy2p49e6vTxbGgZBhc=',
+  'js/center.js': 'sha256-s81/hfbt87WBdKqV/uKiw3JJQ+pRbR0rhk16wEZwW+8=',
   'js/cloud.js': 'sha256-jmdfmMaYC84iazvA61ptF0e+cbrfC0X0lJx3Yfa7+L8=',
   'js/coat.js': 'sha256-Dy0oquvyCb1GMjlfmubEFGQqwG7KniyR6FlF/ajlDc8=',
   'js/config.js': 'sha256-a3Qa6CjKNR7j1ye8L4SCCO/J5zv09o9AVMDrR9UnrgE=',
@@ -37,7 +37,7 @@ const FILES = {
   'js/costumes/popnormal.js': 'sha256-RjSINScLPcgeNUdUiJk+RZtd73ehapwcCa93ud9uDU8=',
   'js/costumes/popselten.js': 'sha256-I8TUAfs/jM9uYK0K3rMTu9POaYMcQObCLNG0j+2qj9k=',
   'js/costumes/wonders.js': 'sha256-RNB5ax89dVWUAkuQsvJnDp5fG2O8F+Z6cfduNoDgOhY=',
-  'js/econ.js': 'sha256-i/syh/te5rL8axD8DdSmHZprBvFXmNL4BQ5TxmYkSAM=',
+  'js/econ.js': 'sha256-uqV727AcUrHN/8IXwu+D5+2DLFWOiMLNltxHj0SGav8=',
   'js/eggs.js': 'sha256-mUKcQYw4f1mQ2lQ5m4tumtoc4/mdc+/ytXIRPoZtaHA=',
   'js/family.js': 'sha256-3opzKB5k3MQTcORsdlsLu11sK8YAUuARxBMJlPXOxoQ=',
   'js/familyview.js': 'sha256-p70y/ovKXHLYwgWzEdVwL6HS4qqj28zybgT/ZuGr0cw=',
@@ -74,33 +74,52 @@ const FILES = {
   'js/games/werkstatt.js': 'sha256-siS8BfJkRo+jNmnnKtVogMHqcw1wKWqaJyzie66sDUU=',
   'js/genes.js': 'sha256-cfU/EfzzXLNSF88Kt9DR8n/t2tKpW+KVHyPC8W7UtIo=',
   'js/haptic.js': 'sha256-hbC3zz6anInh5NfMhK2Xv71N519424BPLf9Fc7bwTlc=',
-  'js/icons.js': 'sha256-Aods9st4WIg8ZmeON6nY/YBH/zeUHhAO1sgX6arCUeU=',
+  'js/icons.js': 'sha256-rodeVE6J/m2b+lFJUQYNSieNczns3zCHfDS5+NjmbBY=',
   'js/install.js': 'sha256-cAk+6Iegfm2D6+wul830ced+Tc8wm0vlOxuiWTVB1h4=',
   'js/lib/secp256k1.js': 'sha256-PGNPEqzxCMaxG5UBCDu529Dur92YVcmhEG1I4366M3I=',
   'js/market.js': 'sha256-PT3vtonpDtlkUxSp8wM3HW+eFP7GW99WRyaTddutpa0=',
-  'js/mp/arena.js': 'sha256-ZpaYK2mNrBsA0w9TrAm847KvHtaZ5+lwkZMQWdW62K4=',
+  'js/mp/arena.js': 'sha256-dbGre7EoJvRT0hUDC0nUtkXm71w54kAoYRoW3Ivw2jw=',
   'js/mp/art.js': 'sha256-Wf6ANBRe+BotGUbDYuUv3JTuO1rdfkOop/eABTXgoIY=',
   'js/mp/board.js': 'sha256-HQt5rEuzjzj84k+c42j0vTzavE4qXZ0mzXlRA82ZuA0=',
-  'js/mp/rules.js': 'sha256-pt0bVT2yQ5M7SbekzKsSe4jnGb0qPJjO6S66VzRvrIo=',
-  'js/mp/table.js': 'sha256-27UF31IiB9f7YGs4oyPl/3E3YLnY2nho+GrOapIVuhk=',
-  'js/mp/view.js': 'sha256-RmJzCIEWHgmOel6WgjmEJFpSgIZHpofKY3iAMI9MSmE=',
-  'js/needs.js': 'sha256-xPxnrez+8p/4qGMouXxcaZZOVgLprfZskolxhgROw/Y=',
+  'js/mp/bretter/basis.js': 'sha256-prZIBKcXjUlRAkPAKbrZica47r6fx/E7vjGZ0OS9g3k=',
+  'js/mp/bretter/dame.js': 'sha256-dh9TPRBIw8PeLzqRzpKFWstgaHOFL0xuCb/XvuhsbA4=',
+  'js/mp/bretter/memory.js': 'sha256-LjMDpqgKbPqMi2P8ING4E/ZLoUti4WFzCqseQvwW7gI=',
+  'js/mp/bretter/schach.js': 'sha256-OSpkOgENJqy9+RLjNOZTuTC8doVd6yK9JnxQPsZwsy4=',
+  'js/mp/bretter/schiffe.js': 'sha256-SByr4vnP8VwsWvSLRDV1uFH5c1ejwK20VM6XtjgBjEQ=',
+  'js/mp/bretter/vier.js': 'sha256-cuxgPj9lgF3sH4lld0jSX7aGXFi7o7y7i0iazpjd1B8=',
+  'js/mp/bretter/wiese.js': 'sha256-JIxFBiE3UF2wLh0tAghyl1d78dAk+f9ZaLeIyB+dU2Q=',
+  'js/mp/hilfe.js': 'sha256-7FjRsSdK1nKOhRrMmkG5kzta6tcRuMy6t/56DB5B44g=',
+  'js/mp/regeln/basis.js': 'sha256-tZl0vc0UcvF6WRKgWdy4qYPoXjzu/jK6dHXSWqqb0so=',
+  'js/mp/regeln/dame.js': 'sha256-6Ydx2hMArjo62cLWmagOrVpf2oFLc3BduyL3Jv5D8JY=',
+  'js/mp/regeln/memory.js': 'sha256-MGLr8vGwpjNyW2tF41kAa8GVeaqCcQcmh/q50DVz5N4=',
+  'js/mp/regeln/schach.js': 'sha256-7pTWSNtkc10ohdJoINgxUTcJ/Bwxh3+omxrvM9RNyuk=',
+  'js/mp/regeln/schiffe.js': 'sha256-YSm+NLdV28d+CXxbQBLVYMJCkrFRhQYo6Cu6XfhqZ0Y=',
+  'js/mp/regeln/siegel.js': 'sha256-5UITR8eJOKvcJScxq6seqzIx33XP5XTJatM4IwqVtF8=',
+  'js/mp/regeln/vier.js': 'sha256-3/A/kS19NCNmI96i7iz8tU10Bj18rGLqdvsJ+FwAJ7w=',
+  'js/mp/regeln/wiese.js': 'sha256-J3+6iD73dMjTBD1HxZS1AYhOe3Zs+H8nobEa7xY+lQw=',
+  'js/mp/richter.js': 'sha256-G6pE86eb8FdEoFp5e+x/5Zx6e4KO/UyyeJRrcJZ+b1k=',
+  'js/mp/rng.js': 'sha256-9jT2gogqCSFUibxnDsNyZhpPEmB1c8efH2tUbUIip94=',
+  'js/mp/rules.js': 'sha256-yOojpxBbCKUbTTEjUCZIaLNF+JrfxcWN4p0H1VRwT1I=',
+  'js/mp/sha.js': 'sha256-4r4/bNjIAQailg9G/W7NHvtixEPYjQQisdI9dXTP2ME=',
+  'js/mp/table.js': 'sha256-FuvafgvWqIPz4wHa2Xn2ZMcdTwk5YgFq4N77vOtTlm0=',
+  'js/mp/view.js': 'sha256-ueVK+wXbVWsLvuFBj27SYkWL/BviiC3OJMprcmux9nk=',
+  'js/needs.js': 'sha256-06fOE+87OOCDyKnknlzrrNuQOcoRNWEJ4p/xO374UWw=',
   'js/notify.js': 'sha256-liLEl3ok8sAuE8sT+6b5O3a1yNUH/AH7TFRMzpQMzxE=',
   'js/pace.js': 'sha256-HX3Q1+tMs0guEji4SB2WOjkfFO2oETuBc/gDTwHmHSw=',
   'js/pen.js': 'sha256-jmk9bUPxGq/qRQVRuq6QH5lGm9+CVt5wVDx427kVHJU=',
   'js/personality.js': 'sha256-cI+ma6KFC75y6xjyXQmSX2Jk5lh99T1iAG5MMB3vcWA=',
   'js/photo.js': 'sha256-+E0fscDHvP4xhCpM3Fp7K9zcroyROckzQYvQeZAhiTA=',
   'js/props.js': 'sha256-3094cBxEpQy1qYkrGXa5Mwf3Rn78fEd1fXk6NLJnjKQ=',
-  'js/push.js': 'sha256-LgDk9WppJIWSdrHYvJZGuH/o/tcVYY1esnvf+s9HUTk=',
+  'js/push.js': 'sha256-yUIXNyBj131VaZ54CCbWCnuZc2u4/4NK2cHba+2pkoo=',
   'js/quatsch.js': 'sha256-YY3tcVRGeTKozthwssOPVFEfJ3olnJjDgS9+2l1t5j8=',
-  'js/rewards.js': 'sha256-h2UIstlGp8TOReoB99+YCJmSE41ftda8wvTc+eGo0pI=',
+  'js/rewards.js': 'sha256-kz42IQDS+tW4TQpFFrpf9JE9MoQJSQwcctylAbC1+a0=',
   'js/rooms.js': 'sha256-rbXaqPsnw6w6lYZJv+2g27RAiGwqYqa6WNDsGDuQekc=',
   'js/save.js': 'sha256-JbZ2aBeAy1dtysL/KYysQ2JP7YDaArgeBYSC1Yj+iwE=',
   'js/sets.js': 'sha256-2cR/uVAMPmHprvTlFc+nUe8kyse8GULgEBqz9bJPrUM=',
   'js/share.js': 'sha256-otXP39jy1DMOoSOvXbevEHID47gGRYshiGP7wZSVNhQ=',
-  'js/sound.js': 'sha256-a3/s2MrCaFCYOKDwV6M07Py2BOkarxXxoP06z6O/vUM=',
+  'js/sound.js': 'sha256-r7wSziLjizhkLXkGjPISrJtfdHjrJS3X7sUe90RJhS4=',
   'js/stage.js': 'sha256-F0/gHRa3u1zjrTOsh/HH75AO7meVyKW7EMiFrHbHngs=',
-  'js/state.js': 'sha256-H7KszTrh/iYuKqx8HL+sUEiYURgxEdVtTo58uF1GPZU=',
+  'js/state.js': 'sha256-0gEOakC+qSnVxjWXZ9M7E4f3wza+7A0Z8rwLg+8M6BM=',
   'js/thumbs.js': 'sha256-DVlVFLtDbY1SQVjxgWsi3mxy/eu9U34g2rs/JvYjwYc=',
   'js/transfer.js': 'sha256-sjFTsE+cG0HgOlOxdZ7w33PVmYecmh5OPIP0WOEMXiM=',
   'js/travel.js': 'sha256-/l9W4Q20i8ifV+xMWdPzHw/RNiLrNZo62c0ro00cjsw=',
@@ -123,9 +142,14 @@ self.addEventListener('notificationclick', event => {
 });
 // Mitteilung vom eigenen Server, auch wenn die App geschlossen ist. Das iPhone verlangt, dass jede auch gezeigt wird.
 self.addEventListener('push', event => {
-  let m = {}; try { m = event.data.json(); } catch { /* leer */ }
-  event.waitUntil(self.registration.showNotification(String(m.title || 'Capybande'), { body: String(m.body || 'Deine Capybaras warten auf dich.'), tag: String(m.tag || 'capybande'), renotify: true, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { go: String(m.go || '') } }));
+  let m; try { m = event.data.json(); } catch { /* leer */ } m ||= {};
+  event.waitUntil(self.registration.showNotification(String(m.title || 'Capybande'), { body: wording(m), tag: String(m.tag || 'capybande'), renotify: true, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { go: String(m.go || '') } }));
 });
+/** Ein älterer Server kennt die neuen Spiele nicht und nennt bei einer Einladung vielleicht ein falsches. Nur mit dem Feld `game` stimmt der Text sicher, sonst steht kein Spiel da. */
+function wording({ kind, body, game }) {
+  if (kind !== 'einladung' || game) return String(body || 'Deine Capybaras warten auf dich.');
+  return `${/^(\S{1,40}) möchte mit dir /.exec(body)?.[1] || 'Ein Freund'} möchte mit dir spielen!`;
+}
 self.addEventListener('fetch', event => {
   const { request } = event;
   if (request.method === 'GET' && request.url.startsWith(self.registration.scope)) event.respondWith(answer(request));

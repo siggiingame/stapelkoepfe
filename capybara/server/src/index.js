@@ -1,21 +1,27 @@
 // Der Eingang des Capybande-Servers. Er prüft, wer fragt, und reicht die Anfrage an den richtigen Teil weiter:
-// geraet.js (Mitteilungen), relay.js (Zettel der Freunde), tresor.js (Schlüssel des Servers).
+// geraet.js (Mitteilungen), relay.js (Zettel der Freunde), richter.js (Partien nachrechnen), tresor.js (Schlüssel des Servers).
 //
-// Ein neuer Teil, etwa der Schiedsrichter, bekommt eine eigene Datei mit seiner Klasse und seinen Wegen. Hier kommen nur
-// der Export der Klasse und eine Zeile in ROUTES dazu, in wrangler.jsonc das Binding und die Migration „v2“.
+// Ein neuer Teil bekommt eine eigene Datei mit seiner Klasse und seinen Wegen. Hier kommen nur der Export der Klasse und
+// eine Zeile in ROUTES dazu, in wrangler.jsonc das Binding und eine neue Migration.
 
+import { GAMES } from './check.js';
 import { PUSH } from './geraet.js';
+import { LEVEL } from './mp/rules.js';
+import { JUDGE } from './richter.js';
 import { page } from './seite.js';
 import { Buckets, Nope, allowed, cors, guard, json, whence } from './web.js';
 
 export { Geraet } from './geraet.js';
 export { Tresor } from './tresor.js';
 export { Relay } from './relay.js';
+export { Schiedsrichter } from './richter.js';
 
 const ROUTES = {
-  'GET /health': () => json({ ok: true, v: 1 }),
+  /** `regeln`: Die App lässt nur nachrechnen, wenn der Server dieselbe Fassung der Regeln hat wie sie. */
+  'GET /health': (_, env) => json({ ok: true, v: 2, spiele: Object.keys(GAMES), richter: !!env.SCHIEDSRICHTER, regeln: LEVEL }),
   'GET /': request => page(new URL(request.url).host),
   ...PUSH,
+  ...JUDGE,
 };
 /** Je Anschluss höchstens 120 Anfragen auf einmal, danach eine pro Sekunde. */
 const calls = new Buckets(120, 1);

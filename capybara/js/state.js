@@ -16,7 +16,7 @@ import { TRAIT_IDS, traitOf } from './personality.js';
 import { QUATSCH, QUATSCH_IDS } from './quatsch.js';
 import { EGGS } from './eggs.js';
 import { cleanTrends } from './trends.js';
-import { PAY, DAILY_COINS, BOSS_COINS, BONUS_MAX, GAME_FACTOR, roundPay, MP_PAY, MP_LEAST, MP_DAY } from './rewards.js';
+import { PAY, DAILY_COINS, BOSS_COINS, BONUS_MAX, GAME_FACTOR, roundPay, MP_GAMES, MP_DAY, isDuel, mpCoins } from './rewards.js';
 import { cleanInbox, cleanNotify, blankNotify, cleanTold } from './needs.js';
 export { FREE_FURS };
 export { track };
@@ -97,7 +97,7 @@ export function newGame(now) {
     stats: blankStats(), sets: {}, boxes: blankBoxes(), unbox: null, q: null, w: null, earn: null, deals: {}, daily: null, boss: null, trips: [], finds: {}, cards: {},
     herd: [], bonds: {}, fed: null, nest: null, album: { v: Object.fromEntries(FREE_FURS.map(f => [f, true])), m: {} },
     quatsch: { got: {}, cur: null, next: now + 10 * 60e3 }, eggs: {}, trends: {},
-    mp: { paid: [], day: '', n: {}, wins: {} }, inbox: [], notify: blankNotify(),
+    mp: blankMp(), inbox: [], notify: blankNotify(),
   };
 }
 
@@ -364,23 +364,62 @@ export function finishGame(s, c, game, score, bonus = 0, extra = {}) {
   return { coins, less, record, grew: love(c, 4), ups: addXp(s, 6 + Math.min(14, Math.floor(coins / GAME_FACTOR / 4))), quests, tip: !!extra.tip, eggs };
 }
 
+/* ---------- Partien mit Freunden ---------- */
+
+/** So viele Partien merkt sich der Spielstand als ausgezahlt, und so viele Freunde stehen im Vergleich. */
+const MP_KEEP = 400, MP_RIVALS = 60, MP_WHY = ['schon', 'kurz', 'aufgegeben', 'genug'];
+/**
+ * paid: schon ausgezahlte Partien, day und n: wie viele heute Münzen brachten, wins: je Spiel [gewonnen, unentschieden, verloren],
+ * run: je Spiel [Siege in Folge, beste Serie], earned: verdiente Münzen, vs: je Freund (Anfang seines Schlüssels) dasselbe wie wins.
+ */
+const blankMp = () => ({ paid: [], day: '', n: {}, wins: {}, run: {}, earned: {}, vs: {} });
+/** Trägt ein Ergebnis in die Statistik ein. `way`: 0 gewonnen, 1 unentschieden, 2 verloren. */
+function tally(s, game, way, rival) {
+  const { mp } = s; (mp.wins[game] ||= [0, 0, 0])[way]++; const run = mp.run[game] ||= [0, 0]; run[0] = way ? 0 : run[0] + 1; run[1] = Math.max(run[1], run[0]);
+  if (typeof rival !== 'string' || !/^[0-9a-f]{16}/.test(rival)) return; const k = rival.slice(0, 16), own = mp.vs[k] || {}; (own[game] ||= [0, 0, 0])[way]++;
+  // Wer zuletzt gespielt hat, steht hinten. Wird es zu voll, fällt vorn heraus, wer am längsten nicht dabei war.
+  delete mp.vs[k]; mp.vs[k] = own; for (const old of Object.keys(mp.vs).slice(0, -MP_RIVALS)) delete mp.vs[old];
+}
 /**
  * Zahlt eine Partie mit Freunden aus, jede nur einmal. `res`: { id, game, n Spieler, place ab 0, draw, moves gespielte Züge,
- * quit hat selbst aufgegeben, forfeit endete durch Aufgabe }.
+ * quit hat selbst aufgegeben, forfeit endete durch Aufgabe, rival Schlüssel des Gegners, judged Antwort des Servers }.
+ * Liefert { coins, why }. `why` ist leer, wenn es Münzen gab, sonst: schon, kurz, aufgegeben, genug, ungueltig, unbekannt.
  */
 export function payMatch(s, res, now = s.t) {
-  const { id, game, n, place, draw, moves, quit, forfeit } = res; if (!MP_PAY[game] || typeof id !== 'string' || !id) return { coins: 0, why: 'unbekannt' };
-  if (s.mp.paid.includes(id)) return { coins: 0, why: 'schon' };
-  const day = dayKey(now); if (s.mp.day !== day) { s.mp.day = day; s.mp.n = {}; }
-  s.mp.paid.push(id); if (s.mp.paid.length > MP_KEEP) s.mp.paid.shift();
-  const w = s.mp.wins[game] ||= [0, 0, 0]; w[draw ? 1 : place === 0 ? 0 : 2]++;
-  if (quit) return { coins: 0, why: 'aufgegeben' };
-  if (forfeit && moves < MP_LEAST[game]) return { coins: 0, why: 'kurz' };
-  if ((s.mp.n[game] || 0) >= MP_DAY[game]) return { coins: 0, why: 'genug' };
-  const coins = draw ? MP_PAY[game].draw || 0 : MP_PAY[game][n]?.[place] || 0;
-  s.mp.n[game] = (s.mp.n[game] || 0) + 1; s.coins += coins; return { coins };
+  const { id, game, n, place, draw, rival, judged } = res, { mp } = s; if (!MP_GAMES.includes(game) || typeof id !== 'string' || !id) return { coins: 0, why: 'unbekannt' };
+  if (mp.paid.includes(id)) return { coins: 0, why: 'schon' };
+  const day = dayKey(now); if (mp.day !== day) { mp.day = day; mp.n = {}; }
+  mp.paid.push(id); if (mp.paid.length > MP_KEEP) mp.paid.shift();
+  // Der Server hat nachgerechnet und Falsches gefunden: Diese Partie zählt gar nicht.
+  if (judged?.ok === false && judged.why === 'geschummelt') return { coins: 0, why: 'ungueltig' };
+  const { coins, why } = mpCoins(res);
+  // Ein Spiel für zwei, das gleich wieder abgebrochen wurde, zählt auch nicht für die Statistik.
+  if (!(isDuel(game) && why === 'kurz')) tally(s, game, draw ? 1 : place === 0 ? 0 : 2, n === 2 ? rival : null);
+  if (why) return { coins: 0, why }; if ((mp.n[game] || 0) >= MP_DAY[game]) return { coins: 0, why: 'genug' };
+  // Hat der Server entschieden, gilt sein Betrag, aber nie mehr als der eigene.
+  const said = judged?.ok === true && Number.isFinite(judged.coins) ? Math.max(0, Math.min(coins, Math.floor(judged.coins))) : coins;
+  if (!said) return { coins: 0, why: MP_WHY.includes(judged?.why) ? judged.why : '' };
+  mp.n[game] = (mp.n[game] || 0) + 1; mp.earned[game] = (mp.earned[game] || 0) + said; s.coins += said; return { coins: said, why: '' };
 }
-const MP_KEEP = 400;
+/** Die eigene Statistik für ein Spiel. */
+export function mpStats(s, game) {
+  const [won, drawn, lost] = s.mp.wins[game] || [0, 0, 0], [streak, best] = s.mp.run[game] || [0, 0]; return { won, drawn, lost, played: won + drawn + lost, streak, best, coins: s.mp.earned[game] || 0 };
+}
+/** Der direkte Vergleich mit einem Freund: alle Partien zu zweit zusammen und je Spiel, jeweils [gewonnen, unentschieden, verloren]. */
+export function mpAgainst(s, pk) {
+  const own = s.mp.vs[String(pk).slice(0, 16)] || {}, games = Object.fromEntries(MP_GAMES.filter(g => own[g]).map(g => [g, [...own[g]]])); return { all: [0, 1, 2].map(i => Object.values(games).reduce((a, w) => a + w[i], 0)), games };
+}
+/** Prüft, was von den Partien gespeichert war. Ältere Spielstände kennen Serien, Verdienst und Vergleich noch nicht. */
+function cleanMp(raw) {
+  const mp = raw && typeof raw === 'object' ? raw : {}, s = blankMp(), count = (v, most = 1e6) => Math.floor(num(v, 0, 0, most)), three = v => [0, 1, 2].map(i => count(v[i]));
+  s.paid = (Array.isArray(mp.paid) ? mp.paid : []).filter(x => typeof x === 'string' && x.length < 80).slice(-MP_KEEP); s.day = typeof mp.day === 'string' ? mp.day.slice(0, 10) : '';
+  for (const g of MP_GAMES) {
+    if (count(mp.n?.[g])) s.n[g] = count(mp.n[g]); if (Array.isArray(mp.wins?.[g])) s.wins[g] = three(mp.wins[g]); if (count(mp.earned?.[g], 1e9)) s.earned[g] = count(mp.earned[g], 1e9);
+    if (Array.isArray(mp.run?.[g])) { const [a, b] = mp.run[g].map(v => count(v)); s.run[g] = [a || 0, Math.max(a || 0, b || 0)]; }
+  }
+  for (const [k, v] of Object.entries(mp.vs && typeof mp.vs === 'object' ? mp.vs : {}).filter(([k, v]) => /^[0-9a-f]{16}$/.test(k) && v && typeof v === 'object').slice(-MP_RIVALS)) { const own = {}; for (const g of MP_GAMES) if (Array.isArray(v[g])) own[g] = three(v[g]); if (Object.keys(own).length) s.vs[k] = own; }
+  return s;
+}
 
 export const giftReady = (s, now) => s.gift !== today(now);
 
@@ -441,10 +480,7 @@ export function restore(raw, now) {
   s.bestBy = {}; for (const k of Object.keys(s.best)) if (s.best[k] > 0 && typeof raw.bestBy?.[k] === 'string') s.bestBy[k] = cleanName(raw.bestBy[k]);
   s.player = cleanPlayer(raw.player, playerName(s.started));
   s.trends = cleanTrends(raw.trends);
-  // Partien mit Freunden: welche schon ausgezahlt sind, wie viele es heute waren und die Bilanz
-  const mp = raw.mp && typeof raw.mp === 'object' ? raw.mp : {}, count = v => Math.floor(num(v, 0, 0, 1e6));
-  s.mp = { paid: (Array.isArray(mp.paid) ? mp.paid : []).filter(x => typeof x === 'string' && x.length < 80).slice(-MP_KEEP), day: typeof mp.day === 'string' ? mp.day.slice(0, 10) : '', n: {}, wins: {} };
-  for (const g of Object.keys(MP_PAY)) { if (count(mp.n?.[g])) s.mp.n[g] = count(mp.n[g]); if (Array.isArray(mp.wins?.[g])) s.mp.wins[g] = [0, 1, 2].map(i => count(mp.wins[g][i])); }
+  s.mp = cleanMp(raw.mp);
   s.inbox = cleanInbox(raw.inbox, now); s.notify = cleanNotify(raw.notify);
   s.eggs = {}; for (const [id, n] of Object.entries(raw.eggs || {})) if (known(EGGS, id) && num(n, 0) >= 1) s.eggs[id] = Math.floor(num(n, 1, 1, 999));
   // Quatsch-Besuch: gesammelte und der gerade da ist
