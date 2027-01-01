@@ -20,7 +20,7 @@ export function E(x, y, rx, ry = rx, rot = 0) {
 
 /** Rechteck mit runden Ecken. */
 export function R(x, y, w, h, r = 8) {
-  r = Math.min(r, w / 2, h / 2);
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
   const p = new Path2D();
   p.moveTo(x + r, y);
   p.arcTo(x + w, y, x + w, y + h, r);

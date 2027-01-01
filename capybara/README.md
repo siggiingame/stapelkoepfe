@@ -138,6 +138,20 @@ Ist die App offen oder erst kurz im Hintergrund, kommen Mitteilungen ohne weiter
 
 Die Capybaras quieken beim Antippen, schnurren beim Streicheln, jubeln über ihr Lieblingsessen und gähnen vor dem Schlafen. Babys klingen höher. In den Einstellungen lassen sich die Stimmen getrennt von den anderen Tönen ausschalten.
 
+## Capy-Insel
+
+Der runde Insel-Knopf auf der Wiese führt auf eine eigene, frei begehbare Insel. Man läuft durch Tippen, Halten oder mit den Pfeiltasten.
+
+- 25 Orte, dazu drei ferne Inseln, ein Labyrinth und begehbare Häuser, die man selbst einrichtet. Neue Orte tauchen aus den Wolken auf, sobald die Geschichte weitergeht.
+- Die Geschichte „Das Geheimnis der Herzinsel“ hat zehn Kapitel mit 122 Aufgaben. Nachlesen kann man sie im Album.
+- 30 Bewohner mit Tagesablauf, eigenem Spiel, Lieblingsessen, zehn Freundschaftsstufen, drei Bitten und einem Ausflug.
+- Sammeln, Bauen, Kochen, Angeln, Feld, Markt, 12 kleine Spiele, Möbel, Fische und Fundstücke. Am Markt gibt es höchstens 120 Münzen am Tag.
+- Ein Inseltag dauert 24 Minuten echte Zeit. Ab 18:30 Uhr Inselzeit kann man bis zum Morgen schlafen.
+
+Am Herz-Knopf lädt man einen Freund als Inselpartner ein. Beide dürfen alles verändern, gleichzeitig oder nacheinander. Andere Freunde kann man als Gäste zulassen: Sie laufen herum und winken, ändern aber nichts.
+
+Technisch ist der Stand so gebaut, dass zwei Geräte ihn in jeder Reihenfolge zusammenführen können (`js/insel/stand.js`): Jeder Eintrag trägt seine Zeit, Mengen zählt jeder für sich. Er geht verschlüsselt über dieselben Server wie Nachrichten (`js/insel/funk.js`), den Schlüssel kennen nur Eingeladene. Die Regeln stehen in `spiel.js`, Texte in `geschichte.js` und `leute.js`, Karten in `karten.js`.
+
 ## Freunde
 
 Auf der Wiese führt der runde Knopf mit den zwei Capybaras zu den Freunden. Dort suchst du dir einen Freundesnamen aus. Wer deinen Namen kennt, findet dich, kann deine Bande auf seiner Wiese besuchen und streicheln und dir eine Freundschaftsanfrage schicken. Freunde können sich Nachrichten schreiben und Essen oder Kleidung schenken. Ein Geschenk steht als blaues Päckchen auf der Wiese. Mit „Einladen“ schickst du einen Link, der gleich nach dir sucht. Unter „Alle Spieler“ stehen alle, die sich in die Spielerliste eingetragen haben, mit Freundesname und Stufe. Ein Tipp auf einen Namen zeigt die Bande. Beim Aussuchen des Namens ist das Häkchen dafür gesetzt, abschalten geht jederzeit unter „Alle Spieler“.

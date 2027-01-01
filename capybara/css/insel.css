@@ -1,0 +1,103 @@
+/* Die Capy-Insel */
+.insel { position: absolute; inset: 0; overflow: hidden; background: #58c1f2; user-select: none; -webkit-user-select: none; }
+.insel::after { content: ""; position: absolute; inset: 0; background: #2a1a30; opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 30; }
+.insel.dunkel::after { opacity: 1; }
+.iwelt, .igrund, .iszene { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.iszene { z-index: 12; }
+.ikopf { position: absolute; z-index: 3; top: calc(var(--st) + 8px); left: calc(var(--sl) + 10px); right: calc(var(--sr) + 82px); display: flex; gap: 8px; align-items: flex-start; pointer-events: none; }
+.ikopf > * { pointer-events: auto; flex: none; }
+.iauftrag { position: relative; flex: 0 1 auto !important; min-width: 0; min-height: 46px; max-width: 340px; padding: 5px 13px 7px; text-align: left; background: var(--cream); border: 3px solid var(--ink); border-radius: 18px; box-shadow: 0 3px 0 var(--ink); display: grid; align-content: center; }
+.iauftrag small { font: 900 11px/1.2 "Nunito", sans-serif; color: var(--soft); }
+.iauftrag b { text-wrap: balance; font: 400 16px/1.12 var(--title); overflow-wrap: anywhere; }
+.iauftrag i { position: absolute; right: -8px; bottom: -11px; padding: 1px 8px 2px; background: var(--yuzu); border: 2.5px solid var(--ink); border-radius: 11px; font: 900 13px/1.3 "Nunito", sans-serif; }
+.iseite { position: absolute; z-index: 3; top: calc(var(--st) + 8px); right: calc(var(--sr) + 10px); display: grid; gap: 9px; justify-items: end; }
+.iseite .round, .iunten .round { position: relative; }
+.iseite .round .ico, .iunten .round .ico { width: 30px; height: 30px; }
+.izeit { min-width: 62px; padding: 4px 9px 5px; text-align: center; background: var(--cream); border: 3px solid var(--ink); border-radius: 15px; display: grid; }
+.izeit b { font: 400 17px/1.1 var(--title); font-variant-numeric: tabular-nums; }
+.izeit small { font: 900 11px/1.1 "Nunito", sans-serif; color: var(--soft); }
+.iunten { position: absolute; z-index: 3; left: calc(var(--sl) + 12px); right: calc(var(--sr) + 12px); bottom: calc(max(var(--sb), 8px) + 8px); display: flex; align-items: center; justify-content: space-between; gap: 10px; pointer-events: none; }
+.iunten > * { pointer-events: auto; }
+.igeste { flex: none; }
+.itat { min-height: 58px; max-width: calc(100% - 66px); font-size: 20px; }
+.iw { display: inline-flex; gap: 8px; align-items: center; }
+.ida { position: absolute; z-index: 3; left: calc(var(--sl) + 12px); bottom: calc(max(var(--sb), 8px) + 78px); display: grid; gap: 6px; pointer-events: none; }
+.iplus { display: flex; align-items: center; gap: 5px; width: max-content; padding: 2px 11px 2px 5px; background: var(--cream); border: 2.5px solid var(--ink); border-radius: 15px; animation: iplus 1.7s both; }
+.iplus b { font: 400 17px/1 var(--title); } .iplus small { color: var(--soft); font-weight: 900; }
+@keyframes iplus { 0% { opacity: 0; transform: translateY(14px) scale(.8); } 12% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-10px); } }
+.insel.redet > .iunten, .insel.redet > .iseite, .insel.redet > .ikopf, .insel.redet > .ida, .insel.setzt > .iunten, .insel.setzt > .iseite { visibility: hidden; }
+.irede { position: absolute; z-index: 14; left: 0; right: 0; bottom: calc(max(var(--sb), 10px) + 6px); margin: 0 auto; width: min(100% - 20px, 620px); min-height: 118px; padding: 16px 18px 26px 112px; background: #fffaf0; border: 4px solid var(--ink); border-radius: 26px; box-shadow: 0 5px 0 var(--ink); cursor: pointer; animation: irein .22s both; }
+.irede.still { padding-left: 22px; text-align: center; background: #fff3d8; }
+.irede.still p { font-style: normal; }
+@keyframes irein { from { opacity: 0; transform: translateY(20px); } }
+.ikopfbild { position: absolute; left: 11px; top: 14px; width: 92px; height: 92px; overflow: hidden; border: 3.5px solid var(--ink); border-radius: 50%; background: #bfe7f7; }
+.ikopfbild canvas { width: 100% !important; height: 100% !important; }
+.itext b { display: block; font: 400 20px/1.1 var(--title); margin-bottom: 4px; }
+.itext p { font: 900 17px/1.34 "Nunito", sans-serif; min-height: 2.68em; text-wrap: pretty; }
+.iwahl { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.irede .iwahl:not(:empty) { margin-bottom: -6px; }
+.irede.bereit::after { content: ""; position: absolute; right: 22px; bottom: 11px; border: 9px solid transparent; border-top: 11px solid var(--ink); border-bottom: 0; animation: ihops .8s infinite alternate; }
+@keyframes ihops { to { transform: translateY(4px); } }
+.iweg { position: absolute; right: 10px; top: -44px; min-height: 36px; padding: 4px 13px; background: var(--cream); border: 3px solid var(--ink); border-radius: 14px; font: 900 13px/1 "Nunito", sans-serif; }
+.iabspann { position: absolute; z-index: 15; right: calc(var(--sr) + 12px); bottom: calc(max(var(--sb), 8px) + 8px); }
+.ikapitel { position: absolute; z-index: 16; inset: 0; display: grid; align-content: center; justify-items: center; gap: 8px; padding: 20px; text-align: center; background: rgba(42, 26, 48, .74); color: #fff; animation: irein .3s both; }
+.ikapitel small { font: 900 18px/1 "Nunito", sans-serif; color: #ffe27a; } .ikapitel b { font: 400 36px/1.1 var(--title); text-wrap: balance; }
+.istart { position: absolute; left: 0; right: 0; bottom: calc(max(var(--sb), 10px) + 6px); margin: 0 auto; width: min(100% - 24px, 440px); max-height: calc(100% - var(--st) - 76px); overflow-y: auto; padding: 18px; display: grid; gap: 11px; background: var(--cream); border: 4px solid var(--ink); border-radius: 26px; box-shadow: 0 5px 0 var(--ink); text-align: center; }
+.istart label { display: grid; gap: 5px; font-weight: 900; text-align: left; }
+.istart input, .iform input, .iform textarea { width: 100%; min-height: 50px; padding: 8px 14px; background: #fff; border: 3px solid var(--ink); border-radius: 16px; font: 900 18px/1.3 "Nunito", sans-serif; color: var(--ink); user-select: text; -webkit-user-select: text; resize: none; }
+.iform { display: grid; gap: 10px; }
+.iwarte { justify-self: center; text-align: center; } .iwarte .ico { width: 92px; height: 92px; animation: iwieg 2s infinite ease-in-out; }
+@keyframes iwieg { 50% { transform: translateY(-7px) rotate(3deg); } }
+.isetz { position: absolute; z-index: 5; left: 0; right: 0; bottom: calc(max(var(--sb), 8px) + 8px); margin: 0 auto; width: max-content; max-width: calc(100% - 20px); display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 10px 14px 14px; background: var(--cream); border: 3px solid var(--ink); border-radius: 22px; }
+.isetz[hidden] { display: none; } .isetz p { width: 100%; text-align: center; font-weight: 900; }
+
+.iliste { display: grid; gap: 9px; }
+.iz { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: #fff; border: 3px solid var(--edge); border-radius: 18px; }
+.iz.auf { margin-top: 9px; } .iz.an { border-color: var(--ink); background: #fff6d6; }
+.ibild { flex: none; width: 64px; display: grid; place-items: center; overflow: hidden; } .ibild .ico { width: 40px; height: 40px; }
+.iz2 { flex: 1; min-width: 0; display: grid; gap: 2px; } .iz2 b { font: 400 17px/1.15 var(--title); } .iz2 p { font: 700 14px/1.3 "Nunito", sans-serif; } .iz2 small { color: var(--soft); font-weight: 900; font-size: 12px; }
+.iz .btn { flex: none; }
+.ikosten { display: flex; flex-wrap: wrap; gap: 3px 9px; justify-content: inherit; font: 900 14px/1 "Nunito", sans-serif; } .ikosten span { display: inline-flex; align-items: center; gap: 2px; } .ikosten .fehlt { color: #c2303f; }
+.pop .ikosten { justify-content: center; font-size: 17px; }
+.ibalken { position: relative; height: 20px; margin-top: 3px; background: #f0e2c8; border: 2.5px solid var(--ink); border-radius: 11px; overflow: hidden; }
+.ibalken i { position: absolute; inset: 0 auto 0 0; background: var(--leaf); } .ibalken span { position: relative; display: block; text-align: center; font: 900 12px/15px "Nunito", sans-serif; }
+.ibalken.gross { height: 30px; border-radius: 15px; } .ibalken.gross span { font-size: 14px; line-height: 24px; }
+.ileer { padding: 16px 8px; text-align: center; font-weight: 900; color: var(--soft); display: grid; gap: 10px; }
+.ihin { font: 700 15px/1.35 "Nunito", sans-serif; text-align: center; margin: 7px 0; min-height: 1.35em; text-wrap: balance; }
+.ikarte { display: grid; justify-items: center; } .ikarte canvas { border: 4px solid var(--ink); border-radius: 20px; }
+.iorte { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; } .iorte .chip { flex: none; padding: 0 11px; }
+.iwaren { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; } .iwaren.roll { max-height: 46vh; overflow-y: auto; padding: 6px 4px; }
+.iware { position: relative; display: grid; justify-items: center; align-content: start; gap: 2px; padding: 7px 3px; min-height: 84px; background: #fff; border: 3px solid var(--edge); border-radius: 16px; }
+.iware.an { border-color: var(--ink); background: #fff1b8; } .iware.weg { opacity: .6; } .iware[aria-disabled="true"] { opacity: .5; }
+.iware b { position: absolute; right: -4px; top: -6px; min-width: 24px; padding: 2px 6px; background: var(--cream); border: 2.5px solid var(--ink); border-radius: 12px; font: 900 13px/1.1 "Nunito", sans-serif; }
+.iware small { font: 900 12px/1.1 "Nunito", sans-serif; text-align: center; overflow-wrap: anywhere; hyphens: auto; }
+.ifrage { width: 60px; height: 60px; display: grid; place-items: center; background: #efe2cb; border-radius: 50%; font: 400 30px/1 var(--title); color: #a78f74; }
+.ileute { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 9px; }
+.imensch { position: relative; display: grid; justify-items: center; align-content: start; gap: 2px; padding: 6px 4px 8px; background: #fff; border: 3px solid var(--ink); border-radius: 18px; } .imensch.weg { border-color: var(--edge); background: var(--sand); opacity: 1; }
+.imensch b { font: 400 15px/1.1 var(--title); } .imensch small { display: flex; align-items: center; gap: 3px; font-weight: 900; } .imensch .ico { width: 17px; height: 17px; }
+.iperson { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; } .iperson p { font-weight: 900; margin: 4px 0; } .iperson canvas { flex: none; }
+.ifakten { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 12px; } .ifakt { display: grid; gap: 4px; align-content: start; justify-items: center; text-align: center; padding: 8px 4px; background: #fff; border: 3px solid var(--edge); border-radius: 15px; } .ifakt small { color: var(--soft); font-weight: 900; font-size: 12px; } .ifakt b { display: grid; justify-items: center; font: 900 14px/1.15 "Nunito", sans-serif; }
+.igesch { margin: 8px 0; padding: 12px 16px; background: #fff3d8; border: 3px solid var(--edge); border-radius: 18px; font: 700 16px/1.45 "Nunito", sans-serif; overflow-wrap: anywhere; } .igesch footer { margin-top: 5px; font-size: 13px; font-weight: 900; color: var(--soft); }
+.ipaar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; justify-items: center; gap: 8px; } .ipaar > div { display: grid; justify-items: center; text-align: center; gap: 2px; } .ipaar b { font: 400 18px/1.1 var(--title); overflow-wrap: anywhere; } .ipaar small { font-weight: 900; color: var(--soft); }
+.iherz { position: relative; } .iherz .ico { width: 62px; height: 62px; } .iherz span { position: absolute; inset: 0; display: grid; place-items: center; font: 400 24px/1 var(--title); color: #fff; }
+.ialbum { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 11px; } .ifoto { display: grid; justify-items: center; gap: 3px; padding: 7px 7px 10px; background: #fff; border: 3px solid var(--ink); border-radius: 8px; text-align: center; } .ifoto:nth-child(odd) { transform: rotate(-1.2deg); } .ifoto b { font: 900 13px/1.15 "Nunito", sans-serif; } .ifoto small { color: var(--soft); font-weight: 900; font-size: 11px; } .ifoto canvas { max-width: 100%; }
+.igesten { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; } .isprueche { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; } .isprueche .chip { flex: none; padding: 0 10px; }
+.inach { margin-bottom: 9px; background: #fff; border: 3px solid var(--edge); border-radius: 16px; padding: 4px 12px; } .inach summary { min-height: 44px; display: flex; align-items: center; font: 400 17px/1.15 var(--title); cursor: pointer; } .inach > div { padding: 6px 0 12px; border-top: 2px solid var(--edge); } .inach p { font: 700 15px/1.4 "Nunito", sans-serif; margin-top: 5px; } .inach .still { color: var(--soft); } .inach .btn { margin: 6px 0; }
+.ibau { display: grid; justify-items: center; }
+
+.imini { position: absolute; inset: 0; z-index: 40; background: #58c1f2; animation: irein .2s both; } .imini.weg { opacity: 0; transition: opacity .2s; }
+.mk { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.mkopf { position: absolute; top: calc(var(--st) + 8px); left: calc(var(--sl) + 10px); right: calc(var(--sr) + 10px); display: flex; align-items: center; gap: 9px; pointer-events: none; } .mkopf > .round { pointer-events: auto; flex: none; }
+.mkopf b { min-width: 0; padding: 6px 13px 8px; background: var(--cream); border: 3px solid var(--ink); border-radius: 16px; font: 400 16px/1.1 var(--title); } .mi { margin-left: auto; flex: none; padding: 7px 11px; background: var(--yuzu); border: 3px solid var(--ink); border-radius: 15px; font: 900 15px/1 "Nunito", sans-serif; font-variant-numeric: tabular-nums; white-space: pre; } .mi:empty { display: none; }
+.mkarte { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); margin: 0 auto; width: min(100% - 40px, 360px); display: grid; gap: 10px; justify-items: center; text-align: center; padding: 20px; background: var(--cream); border: 4px solid var(--ink); border-radius: 26px; box-shadow: 0 6px 0 var(--ink); animation: ipop .25s both; } .mkarte b { font: 400 30px/1 var(--title); } .mkarte p { font: 900 16px/1.35 "Nunito", sans-serif; text-wrap: balance; }
+@keyframes ipop { from { transform: translateY(-50%) scale(.8); opacity: 0; } }
+@media (orientation: landscape) and (max-height: 520px) {
+  .iseite { grid-auto-flow: column; align-items: start; } .iseite .izeit { order: 9; } .ikopf { right: 380px; } .irede { min-height: 96px; } .itext p { min-height: 0; } .istart { right: 14px; left: auto; margin: 0; top: calc(var(--st) + 10px); bottom: auto; max-height: calc(100% - 24px); } .mkarte { padding: 12px 20px; gap: 6px; }
+}
+@media (max-width: 350px) { .iz .btn.small { padding: 5px 9px 7px; font-size: 14px; } .ibild { width: 50px; } .irede { padding-left: 98px; } .ikopfbild { width: 78px; height: 78px; } .itext p { font-size: 15px; } }
+@media (prefers-reduced-motion: reduce) { .irede, .imini, .mkarte, .ikapitel, .iwarte .ico, .irede.bereit::after { animation: none; } }
+.sheet .pill { white-space: nowrap; flex: none; }
+.sheet header > .pill { padding: 5px 13px 6px; display: inline-flex; align-items: center; }
+.ileer .btn { color: var(--ink); }
+.igesten { grid-template-columns: repeat(4, minmax(0, 1fr)); } .iware canvas { max-width: 100%; }
+@media (max-width: 400px) { .iz { flex-wrap: wrap; justify-content: flex-end; } .iz2 { flex-basis: 130px; } }

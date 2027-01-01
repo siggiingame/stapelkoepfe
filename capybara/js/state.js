@@ -18,6 +18,7 @@ import { EGGS } from './eggs.js';
 import { cleanTrends } from './trends.js';
 import { PAY, DAILY_COINS, BOSS_COINS, BONUS_MAX, GAME_FACTOR, roundPay, MP_GAMES, MP_DAY, isDuel, mpCoins } from './rewards.js';
 import { cleanInbox, cleanNotify, blankNotify, cleanTold } from './needs.js';
+import { leereInseln, putzInseln } from './insel/stand.js';
 export { FREE_FURS };
 export { track };
 
@@ -97,7 +98,7 @@ export function newGame(now) {
     stats: blankStats(), sets: {}, boxes: blankBoxes(), unbox: null, q: null, w: null, earn: null, deals: {}, daily: null, boss: null, trips: [], finds: {}, cards: {},
     herd: [], bonds: {}, fed: null, nest: null, album: { v: Object.fromEntries(FREE_FURS.map(f => [f, true])), m: {} },
     quatsch: { got: {}, cur: null, next: now + 10 * 60e3 }, eggs: {}, trends: {},
-    mp: blankMp(), inbox: [], notify: blankNotify(),
+    mp: blankMp(), inbox: [], notify: blankNotify(), insel: leereInseln(),
   };
 }
 
@@ -480,7 +481,7 @@ export function restore(raw, now) {
   s.bestBy = {}; for (const k of Object.keys(s.best)) if (s.best[k] > 0 && typeof raw.bestBy?.[k] === 'string') s.bestBy[k] = cleanName(raw.bestBy[k]);
   s.player = cleanPlayer(raw.player, playerName(s.started));
   s.trends = cleanTrends(raw.trends);
-  s.mp = cleanMp(raw.mp);
+  s.mp = cleanMp(raw.mp); s.insel = putzInseln(raw.insel, now);
   s.inbox = cleanInbox(raw.inbox, now); s.notify = cleanNotify(raw.notify);
   s.eggs = {}; for (const [id, n] of Object.entries(raw.eggs || {})) if (known(EGGS, id) && num(n, 0) >= 1) s.eggs[id] = Math.floor(num(n, 1, 1, 999));
   // Quatsch-Besuch: gesammelte und der gerade da ist

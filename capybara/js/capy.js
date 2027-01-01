@@ -26,7 +26,7 @@ const TUFT = P('M-19 -92 C-26 -108 -20 -120 -10 -124 C-11 -116 -8 -112 -4 -110 C
 export const REST = {
   hop: 0, lean: 0, sx: 1, sy: 1, lookX: 0, lookY: 0, tilt: 0, headY: 0,
   lid: 0, squint: 0, eyes: 'open', brow: 0, mouth: 'smile', open: 0, chew: 0,
-  arm: 0, armL: null, armR: null, blush: 0.8, ear: 0, dirt: 0, hold: 0, t: 0, towel: false,
+  arm: 0, armL: null, armR: null, blush: 0.8, ear: 0, dirt: 0, hold: 0, t: 0, towel: false, step: 0,
 };
 
 function eye(c, f, p, side) {
@@ -146,7 +146,7 @@ export function drawCapy(c, look, pose) {
   line(c, BODY, 5.5);
   if (form?.over && !body) form.over(c, f);
   body?.over?.(c);
-  for (const s of [-1, 1]) at(c, s * 78, -16, () => { c.scale(s, 1); cel(c, FOOT, f.snout, f.snoutS, -4, -5, 5.5); });
+  for (const s of [-1, 1]) at(c, s * 78, -16 - Math.max(0, s * p.step) * 26, () => { c.scale(s, 1); cel(c, FOOT, f.snout, f.snoutS, -4, -5, 5.5); });
   body?.front?.(c);
   back?.straps?.(c);
   const rest = -0.44;

@@ -48,6 +48,7 @@ const TIPS = {
 
 const app = {
   s: null, stage: null, nestTick: 0, slot: 'hat', dark: 0, trying: null, shelfKey: '', idle: 0,
+  openFriends: () => openFriends(),
   get friends() { return friends; }, // für die Fehlersuche
 
   /* ---------- Mitteilungen ---------- */
@@ -129,7 +130,7 @@ const app = {
   enter(room) {
     for (const id of Object.keys(ROOMS)) { const t = $(`t-${id}`); if (id === room) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); }
     const tools = $('tools'), side = $('side'); tools.replaceChildren(); side.replaceChildren(); this.shelfKey = ''; this.bedKey = '';
-    if (room === 'wiese') side.append(h('button', { class: 'round', 'aria-label': 'Landschaft wechseln', icon: 'hill', onclick: () => { play('tap'); placeSheet(); } }), h('button', { class: 'round', id: 'nestbtn', hidden: !this.s.nest, 'aria-label': 'Nest', onclick: () => { play('tap'); familySheet(this, 'mischen'); } }, ico('nest'), h('span', { class: 'badge new', hidden: true, text: '!' })), h('button', { class: 'round', 'aria-label': 'Fotomodus', icon: 'camera', onclick: () => { play('tap'); photoSheet(this); } }), h('button', { class: 'round', id: 'dancebtn', 'aria-label': 'Tanzparty', icon: 'note', onclick: () => { if (this.stage.party()) { play('yay'); buzz('combo'); } } }), h('button', { class: 'round', id: 'tripbtn', hidden: !this.s.trips?.length, 'aria-label': 'Reisen', onclick: () => { play('tap'); familySheet(this, 'reisen'); } }, ico('trip'), h('span', { class: 'badge new', hidden: true, text: '!' })), h('button', { class: 'round', 'aria-label': 'Boxen', icon: 'box', onclick: () => { play('tap'); boxSheet(this); } }), h('button', { class: 'round', id: 'questbtn', 'aria-label': 'Aufgaben und Laden', onclick: () => { play('tap'); market(this); } }, ico('quest'), h('span', { class: 'badge new', hidden: true })), h('button', { class: 'round', id: 'friendsbtn', 'aria-label': 'Freunde', onclick: () => openFriends() }, ico('friends'), h('span', { class: 'badge new', hidden: true })));
+    if (room === 'wiese') side.append(h('button', { class: 'round inselbtn', id: 'inselbtn', 'aria-label': 'Capy-Insel', onclick: () => { play('whoosh'); openInsel(); } }, ico('insel'), h('span', { class: 'badge new', hidden: true, text: '!' })), h('button', { class: 'round', 'aria-label': 'Landschaft wechseln', icon: 'hill', onclick: () => { play('tap'); placeSheet(); } }), h('button', { class: 'round', id: 'nestbtn', hidden: !this.s.nest, 'aria-label': 'Nest', onclick: () => { play('tap'); familySheet(this, 'mischen'); } }, ico('nest'), h('span', { class: 'badge new', hidden: true, text: '!' })), h('button', { class: 'round', 'aria-label': 'Fotomodus', icon: 'camera', onclick: () => { play('tap'); photoSheet(this); } }), h('button', { class: 'round', id: 'dancebtn', 'aria-label': 'Tanzparty', icon: 'note', onclick: () => { if (this.stage.party()) { play('yay'); buzz('combo'); } } }), h('button', { class: 'round', id: 'tripbtn', hidden: !this.s.trips?.length, 'aria-label': 'Reisen', onclick: () => { play('tap'); familySheet(this, 'reisen'); } }, ico('trip'), h('span', { class: 'badge new', hidden: true, text: '!' })), h('button', { class: 'round', 'aria-label': 'Boxen', icon: 'box', onclick: () => { play('tap'); boxSheet(this); } }), h('button', { class: 'round', id: 'questbtn', 'aria-label': 'Aufgaben und Laden', onclick: () => { play('tap'); market(this); } }, ico('quest'), h('span', { class: 'badge new', hidden: true })), h('button', { class: 'round', id: 'friendsbtn', 'aria-label': 'Freunde', onclick: () => openFriends() }, ico('friends'), h('span', { class: 'badge new', hidden: true })));
     if (room === 'kueche') { tools.append(h('div', { class: 'shelf', id: 'shelf' })); this.shelf(); dragFood($('shelf')); }
     if (room === 'bett') { tools.append(h('div', { class: 'bedbar', id: 'bedbar' })); this.bedbar(room); }
     if (room === 'schrank') { tools.append(h('div', { class: 'closet', id: 'closet' })); this.closet(); side.append(h('button', { class: 'round', 'aria-label': 'Boxen', icon: 'box', onclick: () => { play('tap'); boxSheet(this, this.slot === 'fur' ? 'fur' : 'wear'); } }), h('button', { class: 'round', 'aria-label': 'Zufälliges Outfit', icon: 'dice', onclick: () => this.surprise() }), h('button', { class: 'round', 'aria-label': 'Alles ausziehen', icon: 'naked', onclick: () => this.undress() })); }
@@ -288,6 +289,7 @@ const app = {
     const tb = $('tripbtn'); if (tb) { const back = (this.s?.trips || []).some(t => t.end <= Date.now()); tb.hidden = !this.s?.trips?.length; tb.querySelector('.badge').hidden = !back; tb.setAttribute('aria-label', back ? 'Reisen, jemand ist zurück' : 'Reisen'); }
     const nb = $('nestbtn'); if (nb) { const ready = !!this.s?.nest && !nestLeft(this.s, Date.now()); nb.hidden = !this.s?.nest; nb.querySelector('.badge').hidden = !ready; nb.setAttribute('aria-label', ready ? 'Nest, das Baby ist da' : 'Nest'); }
     if (qb) { const g = qb.querySelector('.badge'); g.textContent = qn; g.hidden = !qn; qb.setAttribute('aria-label', qn ? `Aufgaben und Laden, ${qn} zum Abholen` : 'Aufgaben und Laden'); }
+    const ib = $('inselbtn')?.querySelector('.badge'); if (ib) ib.hidden = !friends?.funk?.offen.length;
     if (!b) return;
     const badge = b.querySelector('.badge'); badge.textContent = n > 9 ? '9+' : n; badge.hidden = !n; b.setAttribute('aria-label', n ? `Freunde, ${n} neu` : 'Freunde');
   },
@@ -373,6 +375,11 @@ function readInvite() {
   const g = location.hash.match(/geh=([^&]+)/); if (g) { try { going = decodeURIComponent(g[1]); } catch { going = ''; } history.replaceState(null, '', location.pathname + location.search); return; }
   const m = location.hash.match(/freund=([^&]+)/); if (!m) return; try { invite = decodeURIComponent(m[1]); } catch { invite = m[1]; }
   history.replaceState(null, '', location.pathname + location.search);
+}
+let inselLaeuft = false;
+/** Die Insel wird erst geladen, wenn sie gebraucht wird. Die Freunde dürfen danach dazukommen. */
+async function openInsel() {
+  if (inselLaeuft || gameOpen() || !app.s.capys.length) return; inselLaeuft = true; try { const m = await import('./insel/insel.js'); if (localStorage.getItem('capybande-freunde')) await Promise.race([loadFriends(), new Promise(r => setTimeout(r, 2500))]); if (!gameOpen()) await m.oeffne(app, () => friends); } catch (e) { console.error(e); toast('Die Insel lässt sich gerade nicht öffnen.', 'close', 3000); } finally { inselLaeuft = false; }
 }
 function useInvite() { if (going && app.s.capys.length) { const g = going; going = ''; app.open(g); return; } if (!invite || !app.s.capys.length || gameOpen()) return; const name = invite; invite = ''; openFriends(name); }
 addEventListener('hashchange', () => { readInvite(); useInvite(); });
